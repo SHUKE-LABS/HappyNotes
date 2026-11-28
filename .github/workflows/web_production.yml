@@ -39,7 +39,7 @@ jobs:
           sed -i "s/VERSION_PLACEHOLDER/$VERSION_INFO/" .env
           sed -i "s/SEQ_API_KEY_PLACEHOLDER/${{ secrets.SEQ_API_KEY }}/" .env
           flutter config --enable-web
-          flutter build web --release --base-href "/"
+          flutter build web --release --base-href "/" --no-web-resources-cdn
 
       - name: Create CNAME file
         run: echo 'happynotes.shukebeta.com' > ./build/web/CNAME
