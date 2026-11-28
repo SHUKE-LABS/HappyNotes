@@ -36,4 +36,4 @@ if [[ -n "${SEQ_API_KEY:-}" ]]; then
     sed -i "s/SEQ_API_KEY_PLACEHOLDER/${SEQ_API_KEY}/" .env
 fi
 
-flutter/bin/flutter build web --base-href="/" --release
+flutter/bin/flutter build web --base-href="/" --release --no-web-resources-cdn
