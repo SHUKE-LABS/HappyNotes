@@ -78,7 +78,7 @@ void main() {
       () async {
     final cachedNote = _note(1);
     await seedWarmCache(cachedNote);
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([], 0));
 
     await provider.ensureInitialData();
@@ -87,7 +87,7 @@ void main() {
     expect(provider.notes.single.id, cachedNote.id);
     expect(provider.lastSyncedAt, isNotNull);
     expect(provider.hasRemoteChanges, isFalse);
-    verify(notesService.myChangedSince(1700000001, 1, 1)).called(1);
+    verify(notesService.myChangedSince(1700000001, 20, 1)).called(1);
     verifyNever(notesService.myLatest(any, any));
   });
 
@@ -95,7 +95,7 @@ void main() {
       () async {
     await seedWarmCache(_note(1));
     final refreshedNote = _note(2, createdAt: 1700000010, content: 'new');
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([refreshedNote], 1));
     when(notesService.myChangedSince(1700000001, 60, 1))
         .thenAnswer((_) async => NotesResult([refreshedNote], 1));
@@ -116,11 +116,11 @@ void main() {
   test('advances the cursor past a remote deletion during refresh', () async {
     await seedWarmCache(_note(1));
     final deletedNote = _note(
-      2,
-      createdAt: 1699990000,
+      1,
+      createdAt: 1700000000,
       deletedAt: 1700000010,
     );
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([deletedNote], 1));
     when(notesService.myChangedSince(1700000001, 60, 1))
         .thenAnswer((_) async => NotesResult([deletedNote], 1));
@@ -137,18 +137,18 @@ void main() {
     expect(provider.hasRemoteChanges, isFalse);
 
     final reloadedProvider = NotesProvider(notesService, cache);
-    when(notesService.myChangedSince(1700000011, 1, 1))
+    when(notesService.myChangedSince(1700000011, 20, 1))
         .thenAnswer((_) async => NotesResult([], 0));
     await reloadedProvider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
     expect(reloadedProvider.hasRemoteChanges, isFalse);
-    verify(notesService.myChangedSince(1700000011, 1, 1)).called(1);
+    verify(notesService.myChangedSince(1700000011, 20, 1)).called(1);
   });
 
   test('keeps the banner when a requested refresh is still offline', () async {
     await seedWarmCache(_note(1));
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([_note(2)], 1));
     when(notesService.myLatest(10, 1)).thenThrow(Exception('still offline'));
 
@@ -164,7 +164,7 @@ void main() {
 
   test('keeps cached notes visible when the probe is unavailable', () async {
     await seedWarmCache(_note(1));
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenThrow(Exception('offline'));
 
     await provider.ensureInitialData();
@@ -189,7 +189,7 @@ void main() {
   test('login-transition memory clearing does not erase persisted cache',
       () async {
     await seedWarmCache(_note(1));
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([], 0));
     await provider.ensureInitialData();
 
@@ -203,7 +203,7 @@ void main() {
   test('auth logout clears storage even without a prior auth callback',
       () async {
     await seedWarmCache(_note(1));
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([], 0));
     await provider.ensureInitialData();
 
@@ -232,9 +232,9 @@ void main() {
     expect(provider.notes.single.id, 2);
   });
 
-  test('keeps the last full-sync cursor after a local add', () async {
+  test('advances the cursor past a local add when reloading', () async {
     await seedWarmCache(_note(1));
-    when(notesService.myChangedSince(1700000001, 1, 1))
+    when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([], 0));
     await provider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -246,12 +246,114 @@ void main() {
     final snapshot = await cache.read(7);
     expect(snapshot!.syncCursor, 1700000000);
 
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([created], 1));
     final reloadedProvider = NotesProvider(notesService, cache);
     await reloadedProvider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
-    verify(notesService.myChangedSince(1700000001, 1, 1)).called(2);
-    verifyNever(notesService.myChangedSince(1700000101, 1, 1));
+    expect(reloadedProvider.hasRemoteChanges, isFalse);
+    expect((await cache.read(7))!.syncCursor, 1700000100);
+    verify(notesService.myChangedSince(1700000001, 20, 1)).called(2);
+    verifyNever(notesService.myChangedSince(1700000101, 20, 1));
+  });
+
+  test('raises the banner when a local write is mixed with a remote change',
+      () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    final created = _note(2, createdAt: 1700000100, content: 'created');
+    when(notesService.post(any)).thenAnswer((_) async => created);
+    await provider.addNote('created');
+
+    final remote = _note(3, createdAt: 1700000200, content: 'remote');
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([created, remote], 2));
+    final reloadedProvider = NotesProvider(notesService, cache);
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(reloadedProvider.hasRemoteChanges, isTrue);
+    expect((await cache.read(7))!.syncCursor, 1700000000);
+  });
+
+  test('matches a local edit and advances the cursor when reloading', () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    final edited = _note(
+      1,
+      createdAt: 1700000000,
+      updatedAt: 1700000020,
+      content: 'edited',
+    );
+    provider.updateLocalCache(edited);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([edited], 1));
+    final reloadedProvider = NotesProvider(notesService, cache);
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(reloadedProvider.hasRemoteChanges, isFalse);
+    expect((await cache.read(7))!.syncCursor, 1700000020);
+  });
+
+  test('matches a local deletion that is absent from the snapshot', () async {
+    await cache.writePage(
+      userId: 7,
+      pageNumber: 1,
+      pageSize: 10,
+      totalNotes: 2,
+      notes: [_note(1), _note(2, createdAt: 1699999990)],
+      markSynced: true,
+    );
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    final deleted = _note(
+      2,
+      createdAt: 1699999990,
+      deletedAt: 1700000030,
+    );
+    when(notesService.delete(2)).thenAnswer((_) async => 2);
+    final deleteResult = await provider.deleteNote(2);
+    expect(deleteResult.isSuccess, isTrue);
+
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([deleted], 1));
+    final reloadedProvider = NotesProvider(notesService, cache);
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(reloadedProvider.hasRemoteChanges, isFalse);
+    expect((await cache.read(7))!.syncCursor, 1700000030);
+  });
+
+  test('raises the banner for probe overflow without requesting another page',
+      () async {
+    await seedWarmCache(_note(1));
+    final changedNotes = List<Note>.generate(
+        21, (index) => _note(index + 2, createdAt: 1700000100 + index));
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult(changedNotes, 21));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(provider.hasRemoteChanges, isTrue);
+    verify(notesService.myChangedSince(1700000001, 20, 1)).called(1);
+    verifyNever(notesService.myChangedSince(1700000001, 20, 2));
   });
 
   test('discards a late page from the previous user', () async {

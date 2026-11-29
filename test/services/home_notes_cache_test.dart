@@ -159,8 +159,36 @@ void main() {
     expect(afterUpdate.syncedAtMillis, syncedAtMillis);
 
     await cache.removeNote(userId: userId, pageSize: 10, noteId: 2);
-    expect(
-        (await cache.read(userId))!.firstPage.map((note) => note.id), <int>[1, 3]);
+    expect((await cache.read(userId))!.firstPage.map((note) => note.id),
+        <int>[1, 3]);
+  });
+
+  test('advances the cursor without replacing pages or lowering it', () async {
+    await cache.writePage(
+      userId: userId,
+      pageNumber: 1,
+      pageSize: 2,
+      totalNotes: 3,
+      notes: [_note(1), _note(2, createdAt: 1699999990)],
+      markSynced: true,
+    );
+    await cache.writePage(
+      userId: userId,
+      pageNumber: 2,
+      pageSize: 2,
+      totalNotes: 3,
+      notes: [_note(3, createdAt: 1699999980)],
+    );
+
+    await cache.advanceSyncCursor(userId: userId, syncCursor: 1700000010);
+    final advanced = await cache.read(userId);
+    expect(advanced!.syncCursor, 1700000010);
+    expect(advanced.pages.keys, containsAll(<int>[1, 2]));
+
+    await cache.advanceSyncCursor(userId: userId, syncCursor: 1700000001);
+    final unchanged = await cache.read(userId);
+    expect(unchanged!.syncCursor, 1700000010);
+    expect(unchanged.pages.keys, containsAll(<int>[1, 2]));
   });
 
   test('does not create a snapshot when adding without an existing cache',
