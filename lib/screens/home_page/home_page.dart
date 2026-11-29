@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
@@ -43,9 +44,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         final provider = Provider.of<NotesProvider>(context, listen: false);
-        if (provider.notes.isEmpty && !provider.isLoadingList) {
-          provider.loadPage(1);
-        }
+        provider.ensureInitialData();
       }
     });
   }
@@ -234,40 +233,48 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
 
     if (notesProvider.notes.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: refreshPage,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 200),
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'No notes available. Create a new note to get started.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16),
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Pull down to refresh',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
+      return Column(
+        children: [
+          _buildSyncStatus(notesProvider),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: refreshPage,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  SizedBox(height: 200),
+                  Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'No notes available. Create a new note to get started.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16),
+                        ),
+                        SizedBox(height: 12),
+                        Text(
+                          'Pull down to refresh',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _buildSyncStatus(notesProvider),
         Expanded(
           child: NoteList(
             groupedNotes: notesProvider.groupedNotes,
@@ -335,5 +342,46 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
       ],
     );
+  }
+
+  Widget _buildSyncStatus(NotesProvider notesProvider) {
+    final lastSyncedAt = notesProvider.lastSyncedAt;
+    final children = <Widget>[];
+
+    if (lastSyncedAt != null) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Last synced ${DateFormat('HH:mm').format(lastSyncedAt)}',
+              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (notesProvider.hasRemoteChanges) {
+      children.add(
+        MaterialBanner(
+          content: const Text('New content — tap to refresh'),
+          actions: [
+            TextButton(
+              onPressed: notesProvider.isLoadingList
+                  ? null
+                  : () {
+                      notesProvider.refreshFromServer();
+                    },
+              child: const Text('Refresh'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Column(children: children);
   }
 }

@@ -58,7 +58,7 @@ void main() async {
         // Create individual providers first
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(
-          create: (_) => NotesProvider(di.locator()),
+          create: (_) => NotesProvider(di.locator(), di.locator()),
         ),
         ChangeNotifierProvider(
           create: (_) => SearchProvider(di.locator()),

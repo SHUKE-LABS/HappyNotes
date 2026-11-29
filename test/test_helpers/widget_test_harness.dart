@@ -36,7 +36,9 @@ Widget buildWidgetTestHarness(Widget child) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ChangeNotifierProvider(create: (_) => NotesProvider(di.locator())),
+      ChangeNotifierProvider(
+        create: (_) => NotesProvider(di.locator(), di.locator()),
+      ),
       ChangeNotifierProvider(
         create: (_) => SearchProvider(di.locator()),
       ),

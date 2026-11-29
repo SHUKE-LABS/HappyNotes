@@ -43,6 +43,14 @@ class NotesService {
     return _getPagedNotesResult(apiResult);
   }
 
+  // Fetch my notes changed at or after a server timestamp.
+  Future<NotesResult> myChangedSince(
+      int since, int pageSize, int pageNumber) async {
+    var apiResult =
+        (await NotesApi.myChangedSince(since, pageSize, pageNumber)).data;
+    return _getPagedNotesResult(apiResult);
+  }
+
   // fetch tag notes (mine or all)
   Future<NotesResult> tagNotes(String tag, int pageSize, int pageNumber) async {
     var params = {'tag': tag, 'pageSize': pageSize, 'pageNumber': pageNumber};

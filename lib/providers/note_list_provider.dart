@@ -1,4 +1,5 @@
 import 'package:happy_notes/app_config.dart';
+import 'package:flutter/foundation.dart';
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/providers/provider_base.dart';
@@ -47,6 +48,22 @@ abstract class NoteListProvider extends AuthAwareProvider {
   /// This should call the appropriate service method for the specific note type
   Future<NotesResult> fetchNotes(int pageSize, int pageNumber);
 
+  /// Hook for concrete providers to persist a successfully loaded page.
+  @protected
+  Future<void> onPageLoaded(int pageNumber, NotesResult result) async {}
+
+  /// Whether [onPageLoaded] has side effects that must be awaited.
+  @protected
+  bool get shouldPersistLoadedPage => false;
+
+  /// Whether a completed request still belongs to the active provider state.
+  @protected
+  bool shouldApplyPageResult(int pageNumber, NotesResult result) => true;
+
+  /// Clean up a completed request that was discarded as stale.
+  @protected
+  Future<void> onPageDiscarded(int pageNumber, NotesResult result) async {}
+
   /// Abstract getter that subclasses must implement to provide NotesService
   NotesService get notesService;
 
@@ -62,11 +79,18 @@ abstract class NoteListProvider extends AuthAwareProvider {
     );
 
     if (result != null) {
+      if (!shouldApplyPageResult(pageNumber, result)) {
+        await onPageDiscarded(pageNumber, result);
+        return;
+      }
       _currentPage = pageNumber;
       _notes = result.notes;
       _totalNotes = result.totalNotes;
       _error = null;
       notifyListeners();
+      if (shouldPersistLoadedPage) {
+        await onPageLoaded(pageNumber, result);
+      }
     }
   }
 
@@ -191,6 +215,14 @@ abstract class NoteListProvider extends AuthAwareProvider {
     _isLoading = false;
     _error = null;
     _isAutoLoading = false;
+    notifyListeners();
+  }
+
+  /// Clear a transient load error while retaining successfully rendered notes.
+  @protected
+  void clearListError() {
+    if (_error == null) return;
+    _error = null;
     notifyListeners();
   }
 

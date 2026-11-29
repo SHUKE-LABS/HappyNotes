@@ -57,6 +57,11 @@ class NotesApi {
     return await _dio.get('/notes/myLatest$pager');
   }
 
+  static Future<Response> myChangedSince(
+      int since, int pageSize, int pageNumber) async {
+    return await _dio.get('/notes/myChangedSince/$since/$pageSize/$pageNumber');
+  }
+
   static Future<Response> memories(Map<String, dynamic> params) async {
     return await _dio.get('/notes/memories?localTimeZone=${params['localTimeZone']}');
   }

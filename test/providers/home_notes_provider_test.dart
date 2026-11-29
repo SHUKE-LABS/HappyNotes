@@ -1,0 +1,245 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:happy_notes/app_constants.dart';
+import 'package:happy_notes/app_config.dart';
+import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/entities/user_settings.dart';
+import 'package:happy_notes/models/notes_result.dart';
+import 'package:happy_notes/providers/notes_provider.dart';
+import 'package:happy_notes/screens/account/user_session.dart';
+import 'package:happy_notes/services/home_notes_cache.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'notes_provider_test.mocks.dart';
+import '../test_helpers/seq_logger_setup.dart';
+
+Note _note(int id, {int createdAt = 1700000000, String content = 'note'}) {
+  return Note(
+    id: id,
+    userId: 7,
+    content: content,
+    isPrivate: false,
+    isLong: false,
+    isMarkdown: false,
+    createdAt: createdAt,
+    updatedAt: null,
+    deletedAt: null,
+    tags: const [],
+  );
+}
+
+void main() {
+  late MockNotesService notesService;
+  late HomeNotesCache cache;
+  late NotesProvider provider;
+
+  setUp(() {
+    setupSeqLoggerForTesting();
+    SharedPreferences.setMockInitialValues({});
+    AppConfig.setConfigValue(AppConstants.pageSize, '10');
+    UserSession().id = 7;
+    UserSession().userSettings = [
+      UserSettings(
+        id: 1,
+        userId: 7,
+        settingName: AppConstants.pageSize,
+        settingValue: '10',
+      ),
+    ];
+    notesService = MockNotesService();
+    cache = HomeNotesCache();
+    provider = NotesProvider(notesService, cache);
+  });
+
+  tearDown(() {
+    UserSession().id = null;
+    UserSession().userSettings = null;
+    AppConfig.clearConfigOverrides();
+  });
+
+  Future<void> seedWarmCache(Note note) async {
+    await cache.writePage(
+      userId: 7,
+      pageNumber: 1,
+      pageSize: 10,
+      totalNotes: 1,
+      notes: [note],
+      markSynced: true,
+    );
+  }
+
+  test('hydrates warm cache and probes once without a full list request',
+      () async {
+    final cachedNote = _note(1);
+    await seedWarmCache(cachedNote);
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(provider.notes.single.id, cachedNote.id);
+    expect(provider.lastSyncedAt, isNotNull);
+    expect(provider.hasRemoteChanges, isFalse);
+    verify(notesService.myChangedSince(1700000001, 1, 1)).called(1);
+    verifyNever(notesService.myLatest(any, any));
+  });
+
+  test('raises the banner state for a remote change and refreshes it',
+      () async {
+    await seedWarmCache(_note(1));
+    final refreshedNote = _note(2, createdAt: 1700000010, content: 'new');
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([refreshedNote], 1));
+    when(notesService.myLatest(10, 1))
+        .thenAnswer((_) async => NotesResult([refreshedNote], 1));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(provider.hasRemoteChanges, isTrue);
+
+    await provider.refreshFromServer();
+
+    expect(provider.hasRemoteChanges, isFalse);
+    expect(provider.notes.single.content, 'new');
+    verify(notesService.myLatest(10, 1)).called(1);
+  });
+
+  test('keeps the banner when a requested refresh is still offline', () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([_note(2)], 1));
+    when(notesService.myLatest(10, 1)).thenThrow(Exception('still offline'));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(provider.hasRemoteChanges, isTrue);
+
+    await provider.refreshFromServer();
+
+    expect(provider.hasRemoteChanges, isTrue);
+    expect(provider.notes.single.id, 1);
+  });
+
+  test('keeps cached notes visible when the probe is unavailable', () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenThrow(Exception('offline'));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(provider.notes.single.id, 1);
+    expect(provider.listError, isNull);
+    verifyNever(notesService.myLatest(any, any));
+  });
+
+  test('treats an empty cache as cold and does not use a device-clock cursor',
+      () async {
+    when(notesService.myLatest(10, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+
+    await provider.ensureInitialData();
+
+    verify(notesService.myLatest(10, 1)).called(1);
+    verifyNever(notesService.myChangedSince(any, any, any));
+  });
+
+  test('login-transition memory clearing does not erase persisted cache',
+      () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await provider.ensureInitialData();
+
+    provider.clearNotesCache();
+    expect(await cache.read(7), isNotNull);
+
+    await provider.onLogout();
+    expect(await cache.read(7), isNull);
+  });
+
+  test('auth logout clears storage even without a prior auth callback',
+      () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await provider.ensureInitialData();
+
+    await provider.onAuthStateChanged(false);
+
+    expect(await cache.read(7), isNull);
+  });
+
+  test('page-size changes invalidate the old cache before loading', () async {
+    await seedWarmCache(_note(1));
+    UserSession().userSettings = [
+      UserSettings(
+        id: 1,
+        userId: 7,
+        settingName: AppConstants.pageSize,
+        settingValue: '20',
+      ),
+    ];
+    when(notesService.myLatest(20, 1))
+        .thenAnswer((_) async => NotesResult([_note(2)], 1));
+
+    await provider.ensureInitialData();
+
+    verify(notesService.myLatest(20, 1)).called(1);
+    verifyNever(notesService.myChangedSince(any, any, any));
+    expect(provider.notes.single.id, 2);
+  });
+
+  test('discards a late page from the previous user', () async {
+    final oldStarted = Completer<void>();
+    final oldResponse = Completer<NotesResult>();
+    when(notesService.myLatest(10, 1)).thenAnswer((_) {
+      oldStarted.complete();
+      return oldResponse.future;
+    });
+
+    final oldLoad = provider.ensureInitialData();
+    await oldStarted.future;
+
+    UserSession().id = 8;
+    final newNote = _note(8, content: 'new user');
+    when(notesService.myLatest(10, 1))
+        .thenAnswer((_) async => NotesResult([newNote], 1));
+
+    await provider.ensureInitialData();
+    expect(provider.notes.single.id, 8);
+
+    oldResponse.complete(NotesResult([_note(7, content: 'old user')], 1));
+    await oldLoad;
+
+    expect(provider.notes.single.id, 8);
+    expect(await cache.read(7), isNull);
+    expect((await cache.read(8))!.firstPage.single.id, 8);
+  });
+
+  test('persists successful add, edit, and delete operations', () async {
+    final created = _note(3, createdAt: 1700000020, content: 'created');
+    when(notesService.post(any)).thenAnswer((_) async => created);
+
+    final result = await provider.addNote('created');
+
+    expect(result, created);
+    expect((await cache.read(7))!.firstPage.single.content, 'created');
+    verify(notesService.post(any)).called(1);
+
+    final edited = _note(3, createdAt: 1700000020, content: 'edited');
+    provider.updateLocalCache(edited);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect((await cache.read(7))!.firstPage.single.content, 'edited');
+
+    when(notesService.delete(3)).thenAnswer((_) async => 3);
+    final deleteResult = await provider.deleteNote(3);
+
+    expect(deleteResult.isSuccess, isTrue);
+    expect(await cache.read(7), isNull);
+    verify(notesService.delete(3)).called(1);
+  });
+}
