@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.6.0 (2026-11-29)
+## v2.7.0 … v2.6.0 (2026-11-29)
 
 ### Features
 - feat(web): add startup splash and local CanvasKit (#87)
+- feat(home): add local-first note cache (#88)
 
 ## v2.5.0 … v2.4.1 (2026-11-28)
 
