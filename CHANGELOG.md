@@ -2,10 +2,13 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.7.5 (2026-11-30)
+## v2.7.6 … v2.7.5 (2026-11-30)
 
 ### Fixes
 - fix(memories): step across DST by calendar day (#99)
+
+### Performance
+- perf(web): load timezone database as an asset (#100)
 
 ## v2.7.4 … v2.6.0 (2026-11-29)
 
