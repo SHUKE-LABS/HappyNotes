@@ -6,6 +6,7 @@ import '../components/controllers/tag_cloud_controller.dart';
 import '../../providers/memories_provider.dart';
 import '../../providers/note_list_provider.dart';
 import '../../utils/navigation_helper.dart';
+import '../../utils/calendar_date.dart';
 import '../search/search_results_page.dart';
 import '../../utils/util.dart';
 import '../account/user_session.dart';
@@ -71,12 +72,12 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
   }
 
   void _goToPreviousDay() {
-    final previousDay = widget.date.subtract(const Duration(days: 1));
+    final previousDay = addCalendarDays(widget.date, -1);
     _navigateToDate(previousDay);
   }
 
   void _goToNextDay() {
-    final nextDay = widget.date.add(const Duration(days: 1));
+    final nextDay = addCalendarDays(widget.date, 1);
     _navigateToDate(nextDay);
   }
 
