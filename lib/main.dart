@@ -35,9 +35,6 @@ void main() async {
   // Ensure Flutter binding is initialized
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Load the IANA timezone database before note date keys are rendered.
-  TimezoneHelper.initialize();
-
   // Initialize dependencies
   di.init();
 
@@ -49,6 +46,13 @@ void main() async {
 
   // Initialize logging
   SeqLogger.initialize();
+
+  // Native clients keep the existing initialized-before-render behavior. Web
+  // starts this load after the first frame below so the asset is not on the
+  // critical path for the initial page.
+  if (!kIsWeb) {
+    await TimezoneHelper.initialize();
+  }
 
   // Disable browser context menu for Flutter web double selection fix
   if (kIsWeb) {
@@ -114,6 +118,12 @@ void main() async {
       ),
     ),
   );
+
+  if (kIsWeb) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(TimezoneHelper.initialize());
+    });
+  }
 }
 
 class HappyNotesApp extends StatefulWidget {
@@ -199,7 +209,8 @@ class HappyNotesState extends State<HappyNotesApp> {
           mainMenuKey.currentState?.switchToPage(indexNotes);
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (context) => NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+              builder: (context) =>
+                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
             ),
           );
         } else {
@@ -214,7 +225,8 @@ class HappyNotesState extends State<HappyNotesApp> {
           );
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (context) => NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+              builder: (context) =>
+                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
             ),
           );
         }
@@ -230,7 +242,10 @@ class HappyNotesState extends State<HappyNotesApp> {
       title: 'Happy Notes',
       theme: ThemeData(
         fontFamily: AppConfig.fontFamily,
-        textTheme: Theme.of(context).textTheme.apply(fontFamily: AppConfig.fontFamily).copyWith(
+        textTheme: Theme.of(context)
+            .textTheme
+            .apply(fontFamily: AppConfig.fontFamily)
+            .copyWith(
               titleLarge: const TextStyle(fontSize: 19.0),
               titleMedium: const TextStyle(fontSize: 17.0),
               titleSmall: const TextStyle(fontSize: 15.0),

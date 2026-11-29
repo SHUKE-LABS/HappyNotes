@@ -5,10 +5,25 @@ import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/providers/provider_base.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/utils/operation_result.dart';
+import 'package:happy_notes/utils/timezone_helper.dart';
 import '../screens/components/list_grouper.dart';
 
 /// Abstract base class for providers that manage paginated note lists with date grouping
 abstract class NoteListProvider extends AuthAwareProvider {
+  NoteListProvider() {
+    TimezoneHelper.readiness.addListener(_onTimezoneReady);
+  }
+
+  void _onTimezoneReady() {
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    TimezoneHelper.readiness.removeListener(_onTimezoneReady);
+    super.dispose();
+  }
+
   // Note list state
   List<Note> _notes = [];
   List<Note> get notes => _notes;
@@ -101,7 +116,10 @@ abstract class NoteListProvider extends AuthAwareProvider {
 
   /// Check if can auto-load next page
   bool canAutoLoadNext() {
-    return _autoPageEnabled && !_isLoading && !_isAutoLoading && _currentPage < totalPages;
+    return _autoPageEnabled &&
+        !_isLoading &&
+        !_isAutoLoading &&
+        _currentPage < totalPages;
   }
 
   /// Auto-load next page (triggered by pull-up gesture)
@@ -134,7 +152,10 @@ abstract class NoteListProvider extends AuthAwareProvider {
 
   /// Check if can auto-load previous page
   bool canAutoLoadPrevious() {
-    return _autoPageEnabled && !_isLoading && !_isAutoLoading && _currentPage > 1;
+    return _autoPageEnabled &&
+        !_isLoading &&
+        !_isAutoLoading &&
+        _currentPage > 1;
   }
 
   /// Enable or disable auto-pagination
@@ -171,7 +192,8 @@ abstract class NoteListProvider extends AuthAwareProvider {
   }
 
   /// Toggle note privacy with optimistic update and rollback on failure
-  Future<OperationResult<void>> setNotePrivacy(int noteId, bool isPrivate) async {
+  Future<OperationResult<void>> setNotePrivacy(
+      int noteId, bool isPrivate) async {
     // Store original state for rollback
     final noteIndex = _notes.indexWhere((note) => note.id == noteId);
     if (noteIndex == -1) return OperationResult.error('Note not found');

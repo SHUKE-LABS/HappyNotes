@@ -9,15 +9,17 @@ import '../providers/notes_provider_test.mocks.dart';
 import '../test_helpers/service_locator.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('NotesProvider Performance Tests', () {
     late NotesProvider provider;
     late MockNotesService mockNotesService;
 
-    setUp(() {
+    setUp(() async {
       setupTestServiceLocator();
       // Production initializes the IANA database before rendering. Keep that
       // one-time startup cost out of the grouping measurement below.
-      TimezoneHelper.initialize();
+      await TimezoneHelper.initialize();
       mockNotesService = MockNotesService();
       provider = NotesProvider(mockNotesService);
     });
@@ -43,8 +45,8 @@ void main() {
                 tags: [],
               ));
 
-      when(mockNotesService.myLatest(10, 1))
-          .thenAnswer((_) async => NotesResult(largeNotesList.take(10).toList(), 1000));
+      when(mockNotesService.myLatest(10, 1)).thenAnswer(
+          (_) async => NotesResult(largeNotesList.take(10).toList(), 1000));
 
       final stopwatch = Stopwatch()..start();
 
@@ -73,7 +75,8 @@ void main() {
       groupingSamples.sort();
 
       final median = groupingSamples[groupingSamples.length ~/ 2];
-      expect(median, lessThan(const Duration(milliseconds: 100).inMicroseconds));
+      expect(
+          median, lessThan(const Duration(milliseconds: 100).inMicroseconds));
     });
 
     test('should optimize memory usage with pagination', () async {
@@ -93,7 +96,8 @@ void main() {
                 tags: [],
               ));
 
-      when(mockNotesService.myLatest(pageSize, any)).thenAnswer((invocation) async {
+      when(mockNotesService.myLatest(pageSize, any))
+          .thenAnswer((invocation) async {
         final page = invocation.positionalArguments[1] as int;
         final startIndex = (page - 1) * pageSize;
         return NotesResult(
@@ -127,7 +131,8 @@ void main() {
       // Should maintain only current page in memory, not all pages
       expect(provider.notes.length, pageSize);
       expect(provider.currentPage, 10);
-      expect(stopwatch.elapsedMilliseconds, lessThan(500)); // Should be reasonable
+      expect(
+          stopwatch.elapsedMilliseconds, lessThan(500)); // Should be reasonable
     });
 
     test('should debounce rapid successive calls', () async {
@@ -165,7 +170,8 @@ void main() {
                 tags: [],
               ));
 
-      when(mockNotesService.myLatest(10, 1)).thenAnswer((_) async => NotesResult(initialNotes, 5));
+      when(mockNotesService.myLatest(10, 1))
+          .thenAnswer((_) async => NotesResult(initialNotes, 5));
       final updatedNote = Note(
         id: initialNotes[0].id,
         userId: initialNotes[0].userId,
@@ -215,7 +221,8 @@ void main() {
     });
 
     test('should handle listener notifications efficiently', () async {
-      when(mockNotesService.myLatest(10, 1)).thenAnswer((_) async => NotesResult([], 0));
+      when(mockNotesService.myLatest(10, 1))
+          .thenAnswer((_) async => NotesResult([], 0));
 
       var listenerCallCount = 0;
       final stopwatch = Stopwatch();
@@ -232,12 +239,15 @@ void main() {
       await provider.loadPage(1);
 
       // All listeners should be called efficiently
-      expect(listenerCallCount, 300); // Three notifications per listener (start loading, end loading, data update)
-      expect(stopwatch.elapsedMilliseconds, lessThan(50)); // Should be fast even with many listeners
+      expect(listenerCallCount,
+          300); // Three notifications per listener (start loading, end loading, data update)
+      expect(stopwatch.elapsedMilliseconds,
+          lessThan(50)); // Should be fast even with many listeners
     });
 
     test('should clean up resources properly', () async {
-      when(mockNotesService.myLatest(10, 1)).thenAnswer((_) async => NotesResult([], 0));
+      when(mockNotesService.myLatest(10, 1))
+          .thenAnswer((_) async => NotesResult([], 0));
 
       // Add listeners
       void listener1() {}
