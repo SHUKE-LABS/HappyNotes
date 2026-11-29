@@ -257,7 +257,6 @@ void main() {
         // Setup slow purge operation
         when(mockNotesService.purgeDeleted()).thenAnswer((_) async {
           await Future.delayed(const Duration(milliseconds: 100));
-          return 1;
         });
         when(mockNotesService.latestDeleted(10, 1)).thenAnswer((_) async => NotesResult([], 0));
 
@@ -528,7 +527,6 @@ void main() {
         // Simulate purging state
         when(mockNotesService.purgeDeleted()).thenAnswer((_) async {
           await Future.delayed(const Duration(milliseconds: 10));
-          return 1;
         });
         when(mockNotesService.latestDeleted(10, 1)).thenAnswer((_) async => NotesResult([], 0));
 

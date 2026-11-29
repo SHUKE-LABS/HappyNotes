@@ -3,12 +3,13 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
-import 'dart:async' as _i5;
+import 'dart:async' as _i6;
 
 import 'package:happy_notes/entities/note.dart' as _i3;
-import 'package:happy_notes/models/note_model.dart' as _i6;
+import 'package:happy_notes/entities/public_note.dart' as _i4;
+import 'package:happy_notes/models/note_model.dart' as _i7;
 import 'package:happy_notes/models/notes_result.dart' as _i2;
-import 'package:happy_notes/services/notes_services.dart' as _i4;
+import 'package:happy_notes/services/notes_services.dart' as _i5;
 import 'package:mockito/mockito.dart' as _i1;
 
 // ignore_for_file: type=lint
@@ -45,16 +46,26 @@ class _FakeNote_1 extends _i1.SmartFake implements _i3.Note {
         );
 }
 
+class _FakePublicNote_2 extends _i1.SmartFake implements _i4.PublicNote {
+  _FakePublicNote_2(
+    Object parent,
+    Invocation parentInvocation,
+  ) : super(
+          parent,
+          parentInvocation,
+        );
+}
+
 /// A class which mocks [NotesService].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockNotesService extends _i1.Mock implements _i4.NotesService {
+class MockNotesService extends _i1.Mock implements _i5.NotesService {
   MockNotesService() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  _i5.Future<_i2.NotesResult> latest(
+  _i6.Future<_i2.NotesResult> latest(
     int? pageSize,
     int? pageNumber,
   ) =>
@@ -66,7 +77,7 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             pageNumber,
           ],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #latest,
@@ -76,10 +87,10 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             ],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i2.NotesResult> myLatest(
+  _i6.Future<_i2.NotesResult> myLatest(
     int? pageSize,
     int? pageNumber,
   ) =>
@@ -91,7 +102,7 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             pageNumber,
           ],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #myLatest,
@@ -101,10 +112,38 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             ],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i2.NotesResult> tagNotes(
+  _i6.Future<_i2.NotesResult> myChangedSince(
+    int? since,
+    int? pageSize,
+    int? pageNumber,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #myChangedSince,
+          [
+            since,
+            pageSize,
+            pageNumber,
+          ],
+        ),
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+          this,
+          Invocation.method(
+            #myChangedSince,
+            [
+              since,
+              pageSize,
+              pageNumber,
+            ],
+          ),
+        )),
+      ) as _i6.Future<_i2.NotesResult>);
+
+  @override
+  _i6.Future<_i2.NotesResult> tagNotes(
     String? tag,
     int? pageSize,
     int? pageNumber,
@@ -118,7 +157,7 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             pageNumber,
           ],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #tagNotes,
@@ -129,10 +168,10 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             ],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i2.NotesResult> searchNotes(
+  _i6.Future<_i2.NotesResult> searchNotes(
     String? query,
     int? pageSize,
     int? pageNumber,
@@ -146,7 +185,7 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             pageNumber,
           ],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #searchNotes,
@@ -157,70 +196,72 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             ],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i2.NotesResult> memories() => (super.noSuchMethod(
+  _i6.Future<_i2.NotesResult> memories() => (super.noSuchMethod(
         Invocation.method(
           #memories,
           [],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #memories,
             [],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i2.NotesResult> memoriesOn(String? yyyyMMdd) => (super.noSuchMethod(
+  _i6.Future<_i2.NotesResult> memoriesOn(String? yyyyMMdd) =>
+      (super.noSuchMethod(
         Invocation.method(
           #memoriesOn,
           [yyyyMMdd],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #memoriesOn,
             [yyyyMMdd],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i2.NotesResult> getLinkedNotes(int? noteId) => (super.noSuchMethod(
+  _i6.Future<_i2.NotesResult> getLinkedNotes(int? noteId) =>
+      (super.noSuchMethod(
         Invocation.method(
           #getLinkedNotes,
           [noteId],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #getLinkedNotes,
             [noteId],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<_i3.Note> post(_i6.NoteModel? noteModel) => (super.noSuchMethod(
+  _i6.Future<_i3.Note> post(_i7.NoteModel? noteModel) => (super.noSuchMethod(
         Invocation.method(
           #post,
           [noteModel],
         ),
-        returnValue: _i5.Future<_i3.Note>.value(_FakeNote_1(
+        returnValue: _i6.Future<_i3.Note>.value(_FakeNote_1(
           this,
           Invocation.method(
             #post,
             [noteModel],
           ),
         )),
-      ) as _i5.Future<_i3.Note>);
+      ) as _i6.Future<_i3.Note>);
 
   @override
-  _i5.Future<_i3.Note> update(
+  _i6.Future<_i3.Note?> update(
     int? noteId,
     String? content,
     bool? isPrivate,
@@ -236,55 +277,76 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             isMarkdown,
           ],
         ),
-        returnValue: _i5.Future<_i3.Note>.value(_FakeNote_1(
-          this,
-          Invocation.method(
-            #update,
-            [
-              noteId,
-              content,
-              isPrivate,
-              isMarkdown,
-            ],
-          ),
-        )),
-      ) as _i5.Future<_i3.Note>);
+        returnValue: _i6.Future<_i3.Note?>.value(),
+      ) as _i6.Future<_i3.Note?>);
 
   @override
-  _i5.Future<int> delete(int? noteId) => (super.noSuchMethod(
+  _i6.Future<int> delete(int? noteId) => (super.noSuchMethod(
         Invocation.method(
           #delete,
           [noteId],
         ),
-        returnValue: _i5.Future<int>.value(0),
-      ) as _i5.Future<int>);
+        returnValue: _i6.Future<int>.value(0),
+      ) as _i6.Future<int>);
 
   @override
-  _i5.Future<int> undelete(int? noteId) => (super.noSuchMethod(
+  _i6.Future<int> undelete(int? noteId) => (super.noSuchMethod(
         Invocation.method(
           #undelete,
           [noteId],
         ),
-        returnValue: _i5.Future<int>.value(0),
-      ) as _i5.Future<int>);
+        returnValue: _i6.Future<int>.value(0),
+      ) as _i6.Future<int>);
 
   @override
-  _i5.Future<_i3.Note> get(int? noteId) => (super.noSuchMethod(
+  _i6.Future<void> setIsPrivate(
+    int? noteId,
+    bool? isPrivate,
+  ) =>
+      (super.noSuchMethod(
+        Invocation.method(
+          #setIsPrivate,
+          [
+            noteId,
+            isPrivate,
+          ],
+        ),
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
+
+  @override
+  _i6.Future<_i3.Note> get(int? noteId) => (super.noSuchMethod(
         Invocation.method(
           #get,
           [noteId],
         ),
-        returnValue: _i5.Future<_i3.Note>.value(_FakeNote_1(
+        returnValue: _i6.Future<_i3.Note>.value(_FakeNote_1(
           this,
           Invocation.method(
             #get,
             [noteId],
           ),
         )),
-      ) as _i5.Future<_i3.Note>);
+      ) as _i6.Future<_i3.Note>);
 
   @override
-  _i5.Future<_i2.NotesResult> latestDeleted(
+  _i6.Future<_i4.PublicNote> getPublic(int? noteId) => (super.noSuchMethod(
+        Invocation.method(
+          #getPublic,
+          [noteId],
+        ),
+        returnValue: _i6.Future<_i4.PublicNote>.value(_FakePublicNote_2(
+          this,
+          Invocation.method(
+            #getPublic,
+            [noteId],
+          ),
+        )),
+      ) as _i6.Future<_i4.PublicNote>);
+
+  @override
+  _i6.Future<_i2.NotesResult> latestDeleted(
     int? pageSize,
     int? pageNumber,
   ) =>
@@ -296,7 +358,7 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             pageNumber,
           ],
         ),
-        returnValue: _i5.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
+        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
           this,
           Invocation.method(
             #latestDeleted,
@@ -306,14 +368,15 @@ class MockNotesService extends _i1.Mock implements _i4.NotesService {
             ],
           ),
         )),
-      ) as _i5.Future<_i2.NotesResult>);
+      ) as _i6.Future<_i2.NotesResult>);
 
   @override
-  _i5.Future<int> purgeDeleted() => (super.noSuchMethod(
+  _i6.Future<void> purgeDeleted() => (super.noSuchMethod(
         Invocation.method(
           #purgeDeleted,
           [],
         ),
-        returnValue: _i5.Future<int>.value(0),
-      ) as _i5.Future<int>);
+        returnValue: _i6.Future<void>.value(),
+        returnValueForMissingStub: _i6.Future<void>.value(),
+      ) as _i6.Future<void>);
 }

@@ -1,18 +1,64 @@
+import 'dart:async';
+
+import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/services/seq_logger.dart';
+import 'package:happy_notes/services/home_notes_cache.dart';
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/providers/note_list_provider.dart';
 import 'package:happy_notes/exceptions/api_exception.dart';
+import 'package:happy_notes/utils/operation_result.dart';
+
+class _FetchContext {
+  final int? userId;
+  final int pageSize;
+  final bool usedCache;
+  final int generation;
+
+  const _FetchContext({
+    required this.userId,
+    required this.pageSize,
+    required this.usedCache,
+    required this.generation,
+  });
+}
 
 class NotesProvider extends NoteListProvider {
-  final NotesService _notesService;
+  // HappyNotes.Api clamps paged note requests to Constants.MaxPageSize.
+  static const int _maxChangedSincePageSize = 60;
 
-  NotesProvider(this._notesService);
+  final NotesService _notesService;
+  final HomeNotesCache _homeNotesCache;
+
+  NotesProvider(this._notesService, [HomeNotesCache? homeNotesCache])
+      : _homeNotesCache = homeNotesCache ?? HomeNotesCache();
+
+  final Map<int, List<Note>> _cachedPages = {};
+  final Map<NotesResult, _FetchContext> _fetchContexts = {};
+  int? _cachedTotalNotes;
+  int? _cachedPageSize;
+  int? _cacheUserId;
+  int? _syncCursor;
+  DateTime? _lastSyncedAt;
+  bool _hasRemoteChanges = false;
+  bool _homeInitialized = false;
+  Future<void>? _initializationFuture;
+  bool _forceNetworkFetch = false;
+  bool _resetCacheOnNextPage = false;
+  int _loadGeneration = 0;
+
+  bool get hasRemoteChanges => _hasRemoteChanges;
+  DateTime? get lastSyncedAt => _lastSyncedAt;
+  bool get isHomeInitialized => _homeInitialized;
 
   @override
   NotesService get notesService => _notesService;
+
+  @override
+  bool get shouldPersistLoadedPage => true;
 
   // Loading state for add operations
   bool _isLoadingAdd = false;
@@ -28,7 +74,119 @@ class NotesProvider extends NoteListProvider {
   /// Implement abstract method from NoteListProvider
   @override
   Future<NotesResult> fetchNotes(int pageSize, int pageNumber) async {
-    return await _notesService.myLatest(pageSize, pageNumber);
+    final userId = UserSession().id;
+    if (!_forceNetworkFetch &&
+        _cacheUserId == userId &&
+        _cachedPageSize == pageSize) {
+      final cachedPage = _cachedPages[pageNumber];
+      if (cachedPage != null) {
+        final result = NotesResult(List<Note>.from(cachedPage),
+            _cachedTotalNotes ?? cachedPage.length);
+        _fetchContexts[result] = _FetchContext(
+          userId: userId,
+          pageSize: pageSize,
+          usedCache: true,
+          generation: _loadGeneration,
+        );
+        return result;
+      }
+    }
+
+    final result = await _notesService.myLatest(pageSize, pageNumber);
+    _fetchContexts[result] = _FetchContext(
+      userId: userId,
+      pageSize: pageSize,
+      usedCache: false,
+      generation: _loadGeneration,
+    );
+    return result;
+  }
+
+  @override
+  bool shouldApplyPageResult(int pageNumber, NotesResult result) {
+    final context = _fetchContexts[result];
+    return context != null &&
+        context.generation == _loadGeneration &&
+        context.userId == UserSession().id;
+  }
+
+  @override
+  Future<void> onPageDiscarded(int pageNumber, NotesResult result) async {
+    final context = _fetchContexts.remove(result);
+    if (context == null) return;
+    if (context.userId != null && context.userId != UserSession().id) {
+      await _homeNotesCache.clear(context.userId!);
+    }
+  }
+
+  @override
+  Future<void> onPageLoaded(int pageNumber, NotesResult result) async {
+    final context = _fetchContexts.remove(result);
+    if (context == null) return;
+
+    final fetchUserId = context.userId;
+    final userChanged = UserSession().id != fetchUserId;
+    if (userChanged || context.generation != _loadGeneration) {
+      if (userChanged && fetchUserId != null) {
+        await _homeNotesCache.clear(fetchUserId);
+      }
+      // The base provider applies the result before invoking this hook. Do
+      // not clear a newer user's notes if they have already replaced it.
+      if (identical(notes, result.notes)) {
+        clearNotesCache();
+      }
+      return;
+    }
+    _homeInitialized = pageNumber == 1 || _homeInitialized;
+    if (context.usedCache) return;
+
+    // UserSession is cleared by AccountService.logout before auth listeners
+    // run. Never write a late network response back under a remembered user.
+    final userId = UserSession().id;
+    if (userId == null) return;
+
+    _cacheUserId = userId;
+    final resetFollowingPages = _resetCacheOnNextPage && pageNumber == 1;
+    final syncCursor = pageNumber == 1
+        ? await _resolveFullSyncCursor(_syncCursor, result.notes)
+        : null;
+    if (UserSession().id != userId) return;
+    await _homeNotesCache.writePage(
+      userId: userId,
+      pageNumber: pageNumber,
+      pageSize: context.pageSize,
+      totalNotes: result.totalNotes,
+      notes: result.notes,
+      resetFollowingPages: resetFollowingPages,
+      markSynced: pageNumber == 1,
+      syncCursor: syncCursor,
+    );
+
+    // Logout or account switching can happen while SharedPreferences is
+    // writing. Remove a late write and avoid applying its in-memory state to a
+    // newer session.
+    if (UserSession().id != userId) {
+      await _homeNotesCache.clear(userId);
+      if (_cacheUserId == userId) {
+        clearNotesCache();
+      }
+      return;
+    }
+
+    if (resetFollowingPages) {
+      _cachedPages.removeWhere((key, _) => key > 1);
+    }
+    if (pageNumber <= HomeNotesCache.maxPages) {
+      _cachedPages[pageNumber] = List<Note>.from(result.notes);
+      _cachedPageSize = context.pageSize;
+      _cachedTotalNotes = result.totalNotes;
+    }
+    if (pageNumber == 1) {
+      _syncCursor = syncCursor;
+      _lastSyncedAt = DateTime.now();
+    }
+    _resetCacheOnNextPage = false;
+    notifyListeners();
   }
 
   /// Implement abstract method from NoteListProvider
@@ -40,6 +198,209 @@ class NotesProvider extends NoteListProvider {
   /// Compatibility method for existing code
   Future<void> loadPage(int pageNumber) async {
     await navigateToPage(pageNumber);
+  }
+
+  /// Hydrate the home list once per authenticated session.
+  Future<void> ensureInitialData() {
+    final userId = UserSession().id;
+    if (_homeInitialized && _cacheUserId == userId) {
+      return Future<void>.value();
+    }
+
+    // A token can be replaced without an observable authenticated/anonymous
+    // transition. Do not let the old user's in-memory pages survive that
+    // switch, and remove the old persisted snapshot as a privacy safeguard.
+    if (_cacheUserId != null && _cacheUserId != userId) {
+      final previousUserId = _cacheUserId!;
+      clearNotesCache();
+      _cacheUserId = null;
+      unawaited(_homeNotesCache.clear(previousUserId));
+    }
+
+    final inFlight = _initializationFuture;
+    if (inFlight != null) return inFlight;
+
+    final future = _initializeHome();
+    _initializationFuture = future;
+    return future.whenComplete(() {
+      if (identical(_initializationFuture, future)) {
+        _initializationFuture = null;
+      }
+    });
+  }
+
+  Future<void> _initializeHome() async {
+    final userId = UserSession().id;
+    if (userId == null) {
+      await _loadColdStart();
+      return;
+    }
+
+    _cacheUserId = userId;
+    final pageSize = AppConfig.pageSize;
+    final snapshot = await _homeNotesCache.read(
+      userId,
+      expectedPageSize: pageSize,
+    );
+    if (UserSession().id != userId) return;
+
+    // An empty snapshot has no server-derived cursor. Treat it as cold rather
+    // than inventing a device-clock cursor.
+    if (snapshot == null ||
+        snapshot.firstPage.isEmpty ||
+        snapshot.syncCursor == null) {
+      _cachedPages.clear();
+      _cachedTotalNotes = null;
+      _cachedPageSize = null;
+      _syncCursor = null;
+      await _loadColdStart();
+      return;
+    }
+
+    _cachedPages
+      ..clear()
+      ..addAll(snapshot.pages
+          .map((key, value) => MapEntry(key, List<Note>.from(value))));
+    _cachedTotalNotes = snapshot.totalNotes;
+    _cachedPageSize = snapshot.pageSize;
+    _syncCursor = snapshot.syncCursor;
+    _lastSyncedAt =
+        DateTime.fromMillisecondsSinceEpoch(snapshot.syncedAtMillis);
+
+    await loadPage(1);
+    if (UserSession().id != userId) {
+      clearNotesCache();
+      return;
+    }
+    unawaited(_probeForChanges(userId, snapshot.syncCursor! + 1));
+  }
+
+  Future<void> _loadColdStart() async {
+    _cachedPages.clear();
+    _cachedTotalNotes = null;
+    _cachedPageSize = null;
+    _syncCursor = null;
+    await _runNetwork(() => navigateToPage(1), resetFirstPage: true);
+  }
+
+  Future<int?> _resolveFullSyncCursor(
+      int? previousCursor, List<Note> pageOneNotes) async {
+    var cursor = _latestServerTimestamp(pageOneNotes);
+    cursor = _maxServerTimestamp(cursor, previousCursor);
+    if (previousCursor == null) return cursor;
+
+    try {
+      final changedCursor = await _latestChangedSince(previousCursor + 1);
+      return _maxServerTimestamp(cursor, changedCursor);
+    } catch (error, stackTrace) {
+      // The full list is still useful if the cursor backfill is unavailable.
+      // Retaining the previous cursor makes the next launch probe again.
+      SeqLogger.warning(
+          'NotesProvider: full-sync cursor backfill failed: $error',
+          error,
+          stackTrace);
+      return previousCursor;
+    }
+  }
+
+  Future<int?> _latestChangedSince(int since) async {
+    final firstPage =
+        await _notesService.myChangedSince(since, _maxChangedSincePageSize, 1);
+    var latest = _latestServerTimestamp(firstPage.notes);
+    final totalPages = firstPage.totalNotes <= 0
+        ? 0
+        : (firstPage.totalNotes + _maxChangedSincePageSize - 1) ~/
+            _maxChangedSincePageSize;
+    for (var pageNumber = 2; pageNumber <= totalPages; pageNumber++) {
+      final page = await _notesService.myChangedSince(
+          since, _maxChangedSincePageSize, pageNumber);
+      latest = _maxServerTimestamp(latest, _latestServerTimestamp(page.notes));
+    }
+    return latest;
+  }
+
+  int? _latestServerTimestamp(Iterable<Note> notes) {
+    int? latest;
+    for (final note in notes) {
+      latest = _maxServerTimestamp(latest, note.latestServerTimestamp);
+    }
+    return latest;
+  }
+
+  int? _maxServerTimestamp(int? first, int? second) {
+    if (first == null) return second;
+    if (second == null) return first;
+    return first > second ? first : second;
+  }
+
+  Future<void> _persistUpdatedNote(int userId, Note note) async {
+    await _homeNotesCache.updateNote(userId: userId, note: note);
+    if (UserSession().id != userId) {
+      await _homeNotesCache.clear(userId);
+    }
+  }
+
+  Future<void> _probeForChanges(int userId, int since) async {
+    try {
+      final result = await _notesService.myChangedSince(since, 1, 1);
+      if (UserSession().id != userId) return;
+      final changed = result.totalNotes > 0;
+      if (_hasRemoteChanges != changed) {
+        _hasRemoteChanges = changed;
+        notifyListeners();
+      }
+    } catch (error, stackTrace) {
+      // The cache is the useful offline state; a failed probe must not replace
+      // it with the blocking error view used by a cold full-list load.
+      SeqLogger.warning('NotesProvider: changed-since probe failed: $error',
+          error, stackTrace);
+    }
+  }
+
+  Future<void> _runNetwork(
+    Future<void> Function() operation, {
+    bool resetFirstPage = false,
+  }) async {
+    final previousForce = _forceNetworkFetch;
+    final previousReset = _resetCacheOnNextPage;
+    _forceNetworkFetch = true;
+    _resetCacheOnNextPage = resetFirstPage;
+    try {
+      await operation();
+    } finally {
+      _forceNetworkFetch = previousForce;
+      if (!resetFirstPage) {
+        _resetCacheOnNextPage = previousReset;
+      } else if (_resetCacheOnNextPage) {
+        _resetCacheOnNextPage = false;
+      }
+    }
+  }
+
+  @override
+  Future<void> refresh() async {
+    final hadNotes = notes.isNotEmpty;
+    await _runNetwork(
+      () => super.refresh(),
+      resetFirstPage: currentPage == 1,
+    );
+    if (hadNotes && listError != null) clearListError();
+  }
+
+  /// Refresh page one after the changed-since banner is tapped.
+  Future<void> refreshFromServer() async {
+    final hadNotes = notes.isNotEmpty;
+    await _runNetwork(
+      () => navigateToPage(1),
+      resetFirstPage: true,
+    );
+    final failed = listError != null;
+    if (failed) {
+      if (hadNotes) clearListError();
+      return;
+    }
+    _hasRemoteChanges = false;
+    notifyListeners();
   }
 
   /// Compatibility method for existing code (no parameters)
@@ -59,7 +420,9 @@ class NotesProvider extends NoteListProvider {
 
   /// Add a new note with optimistic updates
   Future<Note?> addNote(String content,
-      {bool isPrivate = false, bool isMarkdown = false, String publishDateTime = ''}) async {
+      {bool isPrivate = false,
+      bool isMarkdown = false,
+      String publishDateTime = ''}) async {
     if (_isLoadingAdd) return null;
 
     _isLoadingAdd = true;
@@ -88,6 +451,30 @@ class NotesProvider extends NoteListProvider {
         notifyListeners();
       }
 
+      final userId = UserSession().id;
+      if (userId != null) {
+        _cacheUserId = userId;
+        await _homeNotesCache.addNote(
+          userId: userId,
+          pageSize: AppConfig.pageSize,
+          note: createdNote,
+        );
+        if (UserSession().id != userId) {
+          await _homeNotesCache.clear(userId);
+          return createdNote;
+        }
+        _cachedPageSize = AppConfig.pageSize;
+        _cachedTotalNotes = (_cachedTotalNotes ?? (notes.length - 1)) + 1;
+        final firstPage = List<Note>.from(_cachedPages[1] ?? const <Note>[])
+          ..removeWhere((note) => note.id == createdNote.id)
+          ..add(createdNote);
+        firstPage.sort((a, b) {
+          final created = b.createdAt.compareTo(a.createdAt);
+          return created != 0 ? created : b.id.compareTo(a.id);
+        });
+        _cachedPages[1] = firstPage.take(AppConfig.pageSize).toList();
+      }
+
       return createdNote;
     } on ApiException catch (e) {
       _addError = e.toString();
@@ -111,6 +498,54 @@ class NotesProvider extends NoteListProvider {
     } catch (e) {
       return false;
     }
+  }
+
+  @override
+  Future<OperationResult<void>> deleteNote(int noteId) async {
+    final result = await super.deleteNote(noteId);
+    if (result.isSuccess) {
+      final userId = UserSession().id;
+      if (userId != null) {
+        _cacheUserId = userId;
+        await _homeNotesCache.removeNote(
+          userId: userId,
+          pageSize: AppConfig.pageSize,
+          noteId: noteId,
+        );
+        if (UserSession().id != userId) {
+          await _homeNotesCache.clear(userId);
+          return result;
+        }
+        for (final page in _cachedPages.values) {
+          page.removeWhere((note) => note.id == noteId);
+        }
+        if (_cachedTotalNotes != null && _cachedTotalNotes! > 0) {
+          _cachedTotalNotes = _cachedTotalNotes! - 1;
+        }
+      }
+    }
+    return result;
+  }
+
+  @override
+  Future<OperationResult<void>> setNotePrivacy(
+      int noteId, bool isPrivate) async {
+    final result = await super.setNotePrivacy(noteId, isPrivate);
+    if (result.isSuccess) {
+      Note? updated;
+      for (final note in notes) {
+        if (note.id == noteId) {
+          updated = note;
+          break;
+        }
+      }
+      final userId = UserSession().id;
+      if (updated != null && userId != null) {
+        _cacheUserId = userId;
+        await _persistUpdatedNote(userId, updated);
+      }
+    }
+    return result;
   }
 
   /// Get a specific note by ID
@@ -139,16 +574,67 @@ class NotesProvider extends NoteListProvider {
   @override
   void clearNotesCache() {
     SeqLogger.info('NotesProvider: Clearing all data');
+    _loadGeneration++;
     _isLoadingAdd = false;
     _addError = null;
     super.clearNotesCache();
+    _cachedPages.clear();
+    _cachedTotalNotes = null;
+    _cachedPageSize = null;
+    _syncCursor = null;
+    _lastSyncedAt = null;
+    _hasRemoteChanges = false;
+    _homeInitialized = false;
+    _initializationFuture = null;
     SeqLogger.info('NotesProvider: Data cleared');
+  }
+
+  @override
+  Future<void> onLogout() async {
+    final userId = _cacheUserId;
+    _cacheUserId = null;
+    _syncCursor = null;
+    if (userId != null) {
+      await _homeNotesCache.clear(userId);
+    }
+  }
+
+  @override
+  Future<void> onAuthStateChanged(bool isAuthenticated) async {
+    if (isAuthenticated) {
+      await super.onAuthStateChanged(true);
+      return;
+    }
+
+    // AuthAwareProvider only invokes onLogout after it has observed a login.
+    // The explicit fallback also covers a logout that races initial auth
+    // restoration, while keeping the persistent wipe out of login clears.
+    final rememberedUserId = _cacheUserId;
+    await super.onAuthStateChanged(false);
+    if (rememberedUserId != null && _cacheUserId == rememberedUserId) {
+      await onLogout();
+    }
+  }
+
+  @override
+  void updateLocalCache(Note updatedNote) {
+    super.updateLocalCache(updatedNote);
+    final userId = UserSession().id;
+    if (userId != null) {
+      _cacheUserId = userId;
+      unawaited(_persistUpdatedNote(userId, updatedNote));
+    }
   }
 
   /// Load initial data when user logs in
   @override
   Future<void> onLogin() async {
     SeqLogger.info('NotesProvider: Loading initial data after login');
-    await loadInitialData();
+    await ensureInitialData();
+  }
+
+  @override
+  Future<void> loadInitialData() async {
+    await ensureInitialData();
   }
 }

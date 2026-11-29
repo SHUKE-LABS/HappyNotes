@@ -82,6 +82,37 @@ void main() {
     });
   });
 
+  group('NotesService.myChangedSince', () {
+    test('fetches the authenticated changed-since feed', () async {
+      fakeDio.getResponse = {
+        'successful': true,
+        'data': {
+          'totalCount': 1,
+          'dataList': [
+            {
+              'id': 42,
+              'userId': 7,
+              'content': 'changed content',
+              'isPrivate': false,
+              'isLong': false,
+              'isMarkdown': false,
+              'createdAt': 1700000000,
+              'updatedAt': 1700000042,
+              'deletedAt': null,
+              'tags': '',
+            },
+          ],
+        },
+      };
+
+      final result = await notesService.myChangedSince(1700000001, 1, 1);
+
+      expect(result.totalNotes, 1);
+      expect(result.notes.single.updatedAt, 1700000042);
+      expect(fakeDio.lastGetPath, '/notes/myChangedSince/1700000001/1/1');
+    });
+  });
+
   group('NotesService.getPublic', () {
     test('fetches and parses the anonymous public note response', () async {
       fakeDio.getResponse = {

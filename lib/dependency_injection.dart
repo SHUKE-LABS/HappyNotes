@@ -15,6 +15,7 @@ import 'package:happy_notes/services/client_version_update_service.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
 import 'package:happy_notes/services/google_auth_service.dart';
 import 'package:happy_notes/services/image_service.dart';
+import 'package:happy_notes/services/home_notes_cache.dart';
 import 'package:happy_notes/services/mastodon_application_service.dart';
 import 'package:happy_notes/services/mastodon_service.dart';
 import 'package:happy_notes/services/mastodon_user_account_service.dart';
@@ -66,6 +67,7 @@ void _registerServices() {
   locator.registerLazySingleton(() => HtmlToMarkdownConverter());
   locator.registerLazySingleton(() => ClipboardService());
   locator.registerLazySingleton(() => ImageService());
+  locator.registerLazySingleton(() => HomeNotesCache());
   locator.registerLazySingleton(() => GoogleAuthService());
   locator.registerLazySingleton(() => AccountService(
         accountApi: locator(),
