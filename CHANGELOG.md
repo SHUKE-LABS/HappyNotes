@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.7.5 (2026-11-30)
+
+### Fixes
+- fix(memories): step across DST by calendar day (#99)
+
 ## v2.7.4 … v2.6.0 (2026-11-29)
 
 ### Features
