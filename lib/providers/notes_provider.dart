@@ -27,6 +27,9 @@ class _FetchContext {
 }
 
 class NotesProvider extends NoteListProvider {
+  // HappyNotes.Api clamps paged note requests to Constants.MaxPageSize.
+  static const int _maxChangedSincePageSize = 60;
+
   final NotesService _notesService;
   final HomeNotesCache _homeNotesCache;
 
@@ -38,6 +41,7 @@ class NotesProvider extends NoteListProvider {
   int? _cachedTotalNotes;
   int? _cachedPageSize;
   int? _cacheUserId;
+  int? _syncCursor;
   DateTime? _lastSyncedAt;
   bool _hasRemoteChanges = false;
   bool _homeInitialized = false;
@@ -143,6 +147,10 @@ class NotesProvider extends NoteListProvider {
 
     _cacheUserId = userId;
     final resetFollowingPages = _resetCacheOnNextPage && pageNumber == 1;
+    final syncCursor = pageNumber == 1
+        ? await _resolveFullSyncCursor(_syncCursor, result.notes)
+        : null;
+    if (UserSession().id != userId) return;
     await _homeNotesCache.writePage(
       userId: userId,
       pageNumber: pageNumber,
@@ -151,6 +159,7 @@ class NotesProvider extends NoteListProvider {
       notes: result.notes,
       resetFollowingPages: resetFollowingPages,
       markSynced: pageNumber == 1,
+      syncCursor: syncCursor,
     );
 
     // Logout or account switching can happen while SharedPreferences is
@@ -173,6 +182,7 @@ class NotesProvider extends NoteListProvider {
       _cachedTotalNotes = result.totalNotes;
     }
     if (pageNumber == 1) {
+      _syncCursor = syncCursor;
       _lastSyncedAt = DateTime.now();
     }
     _resetCacheOnNextPage = false;
@@ -242,6 +252,7 @@ class NotesProvider extends NoteListProvider {
       _cachedPages.clear();
       _cachedTotalNotes = null;
       _cachedPageSize = null;
+      _syncCursor = null;
       await _loadColdStart();
       return;
     }
@@ -252,6 +263,7 @@ class NotesProvider extends NoteListProvider {
           .map((key, value) => MapEntry(key, List<Note>.from(value))));
     _cachedTotalNotes = snapshot.totalNotes;
     _cachedPageSize = snapshot.pageSize;
+    _syncCursor = snapshot.syncCursor;
     _lastSyncedAt =
         DateTime.fromMillisecondsSinceEpoch(snapshot.syncedAtMillis);
 
@@ -267,7 +279,58 @@ class NotesProvider extends NoteListProvider {
     _cachedPages.clear();
     _cachedTotalNotes = null;
     _cachedPageSize = null;
+    _syncCursor = null;
     await _runNetwork(() => navigateToPage(1), resetFirstPage: true);
+  }
+
+  Future<int?> _resolveFullSyncCursor(
+      int? previousCursor, List<Note> pageOneNotes) async {
+    var cursor = _latestServerTimestamp(pageOneNotes);
+    cursor = _maxServerTimestamp(cursor, previousCursor);
+    if (previousCursor == null) return cursor;
+
+    try {
+      final changedCursor = await _latestChangedSince(previousCursor + 1);
+      return _maxServerTimestamp(cursor, changedCursor);
+    } catch (error, stackTrace) {
+      // The full list is still useful if the cursor backfill is unavailable.
+      // Retaining the previous cursor makes the next launch probe again.
+      SeqLogger.warning(
+          'NotesProvider: full-sync cursor backfill failed: $error',
+          error,
+          stackTrace);
+      return previousCursor;
+    }
+  }
+
+  Future<int?> _latestChangedSince(int since) async {
+    final firstPage =
+        await _notesService.myChangedSince(since, _maxChangedSincePageSize, 1);
+    var latest = _latestServerTimestamp(firstPage.notes);
+    final totalPages = firstPage.totalNotes <= 0
+        ? 0
+        : (firstPage.totalNotes + _maxChangedSincePageSize - 1) ~/
+            _maxChangedSincePageSize;
+    for (var pageNumber = 2; pageNumber <= totalPages; pageNumber++) {
+      final page = await _notesService.myChangedSince(
+          since, _maxChangedSincePageSize, pageNumber);
+      latest = _maxServerTimestamp(latest, _latestServerTimestamp(page.notes));
+    }
+    return latest;
+  }
+
+  int? _latestServerTimestamp(Iterable<Note> notes) {
+    int? latest;
+    for (final note in notes) {
+      latest = _maxServerTimestamp(latest, note.latestServerTimestamp);
+    }
+    return latest;
+  }
+
+  int? _maxServerTimestamp(int? first, int? second) {
+    if (first == null) return second;
+    if (second == null) return first;
+    return first > second ? first : second;
   }
 
   Future<void> _persistUpdatedNote(int userId, Note note) async {
@@ -518,6 +581,7 @@ class NotesProvider extends NoteListProvider {
     _cachedPages.clear();
     _cachedTotalNotes = null;
     _cachedPageSize = null;
+    _syncCursor = null;
     _lastSyncedAt = null;
     _hasRemoteChanges = false;
     _homeInitialized = false;
@@ -529,6 +593,7 @@ class NotesProvider extends NoteListProvider {
   Future<void> onLogout() async {
     final userId = _cacheUserId;
     _cacheUserId = null;
+    _syncCursor = null;
     if (userId != null) {
       await _homeNotesCache.clear(userId);
     }

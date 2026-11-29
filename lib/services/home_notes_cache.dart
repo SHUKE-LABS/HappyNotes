@@ -146,6 +146,7 @@ class HomeNotesCache {
     required List<Note> notes,
     bool resetFollowingPages = false,
     bool markSynced = false,
+    int? syncCursor,
   }) async {
     if (pageNumber < 1 || pageNumber > maxPages || pageSize <= 0) return;
     if (pageNumber == 1 && notes.isEmpty && totalNotes <= 0) {
@@ -173,8 +174,9 @@ class HomeNotesCache {
       syncedAtMillis: isFullSync
           ? DateTime.now().millisecondsSinceEpoch
           : reusable?.syncedAtMillis ?? DateTime.now().millisecondsSinceEpoch,
-      syncCursor:
-          isFullSync ? _latestServerTimestamp(notes) : reusable?.syncCursor,
+      syncCursor: isFullSync
+          ? syncCursor ?? _latestServerTimestamp(notes)
+          : reusable?.syncCursor,
       pages: pages,
     );
     await _write(userId, snapshot);

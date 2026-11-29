@@ -15,7 +15,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'notes_provider_test.mocks.dart';
 import '../test_helpers/seq_logger_setup.dart';
 
-Note _note(int id, {int createdAt = 1700000000, String content = 'note'}) {
+Note _note(int id,
+    {int createdAt = 1700000000,
+    String content = 'note',
+    int? updatedAt,
+    int? deletedAt}) {
   return Note(
     id: id,
     userId: 7,
@@ -24,8 +28,8 @@ Note _note(int id, {int createdAt = 1700000000, String content = 'note'}) {
     isLong: false,
     isMarkdown: false,
     createdAt: createdAt,
-    updatedAt: null,
-    deletedAt: null,
+    updatedAt: updatedAt,
+    deletedAt: deletedAt,
     tags: const [],
   );
 }
@@ -93,6 +97,8 @@ void main() {
     final refreshedNote = _note(2, createdAt: 1700000010, content: 'new');
     when(notesService.myChangedSince(1700000001, 1, 1))
         .thenAnswer((_) async => NotesResult([refreshedNote], 1));
+    when(notesService.myChangedSince(1700000001, 60, 1))
+        .thenAnswer((_) async => NotesResult([refreshedNote], 1));
     when(notesService.myLatest(10, 1))
         .thenAnswer((_) async => NotesResult([refreshedNote], 1));
 
@@ -105,6 +111,39 @@ void main() {
     expect(provider.hasRemoteChanges, isFalse);
     expect(provider.notes.single.content, 'new');
     verify(notesService.myLatest(10, 1)).called(1);
+  });
+
+  test('advances the cursor past a remote deletion during refresh', () async {
+    await seedWarmCache(_note(1));
+    final deletedNote = _note(
+      2,
+      createdAt: 1699990000,
+      deletedAt: 1700000010,
+    );
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([deletedNote], 1));
+    when(notesService.myChangedSince(1700000001, 60, 1))
+        .thenAnswer((_) async => NotesResult([deletedNote], 1));
+    when(notesService.myLatest(10, 1))
+        .thenAnswer((_) async => NotesResult([_note(1)], 1));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(provider.hasRemoteChanges, isTrue);
+
+    await provider.refreshFromServer();
+
+    expect((await cache.read(7))!.syncCursor, 1700000010);
+    expect(provider.hasRemoteChanges, isFalse);
+
+    final reloadedProvider = NotesProvider(notesService, cache);
+    when(notesService.myChangedSince(1700000011, 1, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(reloadedProvider.hasRemoteChanges, isFalse);
+    verify(notesService.myChangedSince(1700000011, 1, 1)).called(1);
   });
 
   test('keeps the banner when a requested refresh is still offline', () async {
