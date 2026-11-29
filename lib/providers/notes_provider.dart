@@ -29,6 +29,7 @@ class _FetchContext {
 class NotesProvider extends NoteListProvider {
   // HappyNotes.Api clamps paged note requests to Constants.MaxPageSize.
   static const int _maxChangedSincePageSize = 60;
+  static const int _changedSinceProbePageSize = 20;
 
   final NotesService _notesService;
   final HomeNotesCache _homeNotesCache;
@@ -342,9 +343,45 @@ class NotesProvider extends NoteListProvider {
 
   Future<void> _probeForChanges(int userId, int since) async {
     try {
-      final result = await _notesService.myChangedSince(since, 1, 1);
+      final result = await _notesService.myChangedSince(
+          since, _changedSinceProbePageSize, 1);
       if (UserSession().id != userId) return;
-      final changed = result.totalNotes > 0;
+
+      var changed = result.totalNotes > _changedSinceProbePageSize;
+      if (!changed) {
+        final snapshot = await _homeNotesCache.read(userId);
+        if (UserSession().id != userId) return;
+        if (snapshot == null) {
+          changed = result.totalNotes > 0;
+        } else {
+          final cachedNotes = <int, Note>{
+            for (final page in snapshot.pages.values)
+              for (final note in page) note.id: note,
+          };
+          changed = result.notes.any((note) {
+            final cached = cachedNotes[note.id];
+            if (cached == null) return !note.isDeleted;
+            return cached.createdAt != note.createdAt ||
+                cached.updatedAt != note.updatedAt ||
+                cached.deletedAt != note.deletedAt;
+          });
+        }
+      }
+
+      if (!changed) {
+        final latest = _latestServerTimestamp(result.notes);
+        if (latest != null) {
+          _syncCursor = _maxServerTimestamp(_syncCursor, latest);
+          if (UserSession().id != userId) return;
+          await _homeNotesCache.advanceSyncCursor(
+              userId: userId, syncCursor: _syncCursor!);
+          if (UserSession().id != userId) {
+            await _homeNotesCache.clear(userId);
+            return;
+          }
+        }
+      }
+
       if (_hasRemoteChanges != changed) {
         _hasRemoteChanges = changed;
         notifyListeners();

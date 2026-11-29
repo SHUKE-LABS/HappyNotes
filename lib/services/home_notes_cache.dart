@@ -230,6 +230,26 @@ class HomeNotesCache {
     );
   }
 
+  /// Advance the changed-since cursor without replacing any cached pages.
+  Future<void> advanceSyncCursor({
+    required int userId,
+    required int syncCursor,
+  }) async {
+    final existing = await read(userId);
+    if (existing == null) return;
+
+    final currentCursor = existing.syncCursor;
+    final nextCursor = currentCursor == null || syncCursor > currentCursor
+        ? syncCursor
+        : currentCursor;
+    if (nextCursor == currentCursor) return;
+
+    await _write(
+      userId,
+      existing.copyWith(syncCursor: nextCursor),
+    );
+  }
+
   Future<void> removeNote({
     required int userId,
     required int pageSize,
