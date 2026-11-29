@@ -1,4 +1,5 @@
 import '../utils/util.dart';
+import '../app_config.dart';
 import 'user.dart'; // Assuming User class is defined in user.dart
 
 class Note {
@@ -15,8 +16,16 @@ class Note {
   User? user;
   List<String>? tags;
 
-  String get createdDate => Util.formatUnixTimestampToLocalDate(createdAt, 'yyyy-MM-dd');
-  String get createdTime => Util.formatUnixTimestampToLocalDate(createdAt, 'HH:mm');
+  String get createdDate => Util.formatUnixTimestampToLocalDate(
+        createdAt,
+        'yyyy-MM-dd',
+        timezone: AppConfig.timezone,
+      );
+  String get createdTime => Util.formatUnixTimestampToLocalDate(
+        createdAt,
+        'HH:mm',
+        timezone: AppConfig.timezone,
+      );
 
   /// The newest server timestamp that can identify a change to this note.
   ///

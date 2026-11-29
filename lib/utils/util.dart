@@ -4,6 +4,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:intl/intl.dart';
 
 import '../app_config.dart';
+import 'timezone_helper.dart';
 
 class Util {
   static void showError(
@@ -156,16 +157,15 @@ class Util {
   }
 
   static String formatUnixTimestampToLocalDate(
-      int unixTimestamp, String strFormat) {
-    // Convert Unix timestamp (seconds since epoch) to TZDateTime
+      int unixTimestamp, String strFormat,
+      {String? timezone}) {
     final dateTime = DateTime.fromMillisecondsSinceEpoch(unixTimestamp * 1000);
 
-    final dateFormat = DateFormat(strFormat);
+    if (timezone != null) {
+      return TimezoneHelper.formatDateTime(dateTime, timezone, strFormat);
+    }
 
-    // Format the TZDateTime object to a string
-    final formattedDate = dateFormat.format(dateTime);
-
-    return formattedDate;
+    return DateFormat(strFormat).format(dateTime);
   }
 
   static String getErrorMessage(dynamic apiResult) {

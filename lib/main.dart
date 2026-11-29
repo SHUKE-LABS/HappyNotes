@@ -29,10 +29,14 @@ import 'dart:io' show Platform;
 import 'app_config.dart';
 import 'utils/client_platform.dart';
 import 'utils/public_note_route.dart';
+import 'utils/timezone_helper.dart';
 
 void main() async {
   // Ensure Flutter binding is initialized
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Load the IANA timezone database before note date keys are rendered.
+  TimezoneHelper.initialize();
 
   // Initialize dependencies
   di.init();
