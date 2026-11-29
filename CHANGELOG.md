@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.7.1 … v2.6.0 (2026-11-29)
+## v2.7.2 … v2.6.0 (2026-11-29)
 
 ### Features
 - feat(web): add startup splash and local CanvasKit (#87)
@@ -10,6 +10,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Fixes
 - fix(home): ignore cached own writes in change probe (#91)
+- fix(memories): use configured timezone for note days (#93)
 
 ## v2.5.0 … v2.4.1 (2026-11-28)
 
