@@ -17,12 +17,16 @@ class _FetchContext {
   final int pageSize;
   final bool usedCache;
   final int generation;
+  final int? fullSyncCursor;
+  final bool fullSyncCursorBackfillFailed;
 
   const _FetchContext({
     required this.userId,
     required this.pageSize,
     required this.usedCache,
     required this.generation,
+    this.fullSyncCursor,
+    this.fullSyncCursorBackfillFailed = false,
   });
 }
 
@@ -76,6 +80,7 @@ class NotesProvider extends NoteListProvider {
   @override
   Future<NotesResult> fetchNotes(int pageSize, int pageNumber) async {
     final userId = UserSession().id;
+    final generation = _loadGeneration;
     if (!_forceNetworkFetch &&
         _cacheUserId == userId &&
         _cachedPageSize == pageSize) {
@@ -87,9 +92,30 @@ class NotesProvider extends NoteListProvider {
           userId: userId,
           pageSize: pageSize,
           usedCache: true,
-          generation: _loadGeneration,
+          generation: generation,
         );
         return result;
+      }
+    }
+
+    // Take the changed-since snapshot before page 1. A change committed while
+    // myLatest is in flight must remain visible to the next launch probe.
+    int? fullSyncCursor;
+    var fullSyncCursorBackfillFailed = false;
+    final previousCursor = pageNumber == 1 ? _syncCursor : null;
+    if (previousCursor != null) {
+      try {
+        final changedCursor = await _latestChangedSince(previousCursor + 1);
+        fullSyncCursor = _maxServerTimestamp(previousCursor, changedCursor);
+      } catch (error, stackTrace) {
+        // The full list is still useful if the cursor backfill is unavailable.
+        // Retaining the previous cursor makes the next launch probe again.
+        SeqLogger.warning(
+            'NotesProvider: full-sync cursor backfill failed: $error',
+            error,
+            stackTrace);
+        fullSyncCursor = previousCursor;
+        fullSyncCursorBackfillFailed = true;
       }
     }
 
@@ -98,7 +124,9 @@ class NotesProvider extends NoteListProvider {
       userId: userId,
       pageSize: pageSize,
       usedCache: false,
-      generation: _loadGeneration,
+      generation: generation,
+      fullSyncCursor: fullSyncCursor,
+      fullSyncCursorBackfillFailed: fullSyncCursorBackfillFailed,
     );
     return result;
   }
@@ -149,7 +177,7 @@ class NotesProvider extends NoteListProvider {
     _cacheUserId = userId;
     final resetFollowingPages = _resetCacheOnNextPage && pageNumber == 1;
     final syncCursor = pageNumber == 1
-        ? await _resolveFullSyncCursor(_syncCursor, result.notes)
+        ? _resolveLoadedFullSyncCursor(context, result.notes)
         : null;
     if (UserSession().id != userId) return;
     await _homeNotesCache.writePage(
@@ -284,24 +312,13 @@ class NotesProvider extends NoteListProvider {
     await _runNetwork(() => navigateToPage(1), resetFirstPage: true);
   }
 
-  Future<int?> _resolveFullSyncCursor(
-      int? previousCursor, List<Note> pageOneNotes) async {
-    var cursor = _latestServerTimestamp(pageOneNotes);
-    cursor = _maxServerTimestamp(cursor, previousCursor);
-    if (previousCursor == null) return cursor;
-
-    try {
-      final changedCursor = await _latestChangedSince(previousCursor + 1);
-      return _maxServerTimestamp(cursor, changedCursor);
-    } catch (error, stackTrace) {
-      // The full list is still useful if the cursor backfill is unavailable.
-      // Retaining the previous cursor makes the next launch probe again.
-      SeqLogger.warning(
-          'NotesProvider: full-sync cursor backfill failed: $error',
-          error,
-          stackTrace);
-      return previousCursor;
+  int? _resolveLoadedFullSyncCursor(
+      _FetchContext context, List<Note> pageOneNotes) {
+    if (context.fullSyncCursorBackfillFailed) {
+      return context.fullSyncCursor;
     }
+    return _maxServerTimestamp(
+        context.fullSyncCursor, _latestServerTimestamp(pageOneNotes));
   }
 
   Future<int?> _latestChangedSince(int since) async {

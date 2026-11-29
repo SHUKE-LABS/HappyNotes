@@ -146,10 +146,73 @@ void main() {
     verify(notesService.myChangedSince(1700000011, 20, 1)).called(1);
   });
 
+  test('keeps the cursor behind a change arriving during full refresh',
+      () async {
+    await seedWarmCache(_note(1));
+    final lateNote = _note(2, createdAt: 1700000010, content: 'late');
+    var lateChangeVisible = false;
+
+    when(notesService.myChangedSince(1700000001, 20, 1)).thenAnswer((_) async =>
+        lateChangeVisible ? NotesResult([lateNote], 1) : NotesResult([], 0));
+    when(notesService.myChangedSince(1700000011, 20, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    when(notesService.myChangedSince(1700000001, 60, 1)).thenAnswer((_) async =>
+        lateChangeVisible ? NotesResult([lateNote], 1) : NotesResult([], 0));
+    when(notesService.myLatest(10, 1)).thenAnswer((_) async {
+      // Simulate a note committed after the prefetch but before page 1 returns.
+      lateChangeVisible = true;
+      return NotesResult([_note(1)], 1);
+    });
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await provider.refreshFromServer();
+
+    final snapshot = await cache.read(7);
+    expect(snapshot!.syncCursor, lessThan(lateNote.createdAt));
+
+    final reloadedProvider = NotesProvider(notesService, cache);
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    expect(reloadedProvider.hasRemoteChanges, isTrue);
+    verifyInOrder([
+      notesService.myChangedSince(1700000001, 20, 1),
+      notesService.myChangedSince(1700000001, 60, 1),
+      notesService.myLatest(10, 1),
+      notesService.myChangedSince(1700000001, 20, 1),
+    ]);
+  });
+
+  test('retains the previous cursor when full-sync backfill fails', () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    when(notesService.myChangedSince(1700000001, 60, 1))
+        .thenThrow(Exception('backfill unavailable'));
+    when(notesService.myLatest(10, 1)).thenAnswer(
+        (_) async => NotesResult([_note(2, createdAt: 1700000100)], 1));
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await provider.refreshFromServer();
+
+    expect((await cache.read(7))!.syncCursor, 1700000000);
+
+    final reloadedProvider = NotesProvider(notesService, cache);
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    verify(notesService.myChangedSince(1700000001, 20, 1)).called(2);
+    verifyNever(notesService.myChangedSince(1700000101, 20, 1));
+  });
+
   test('keeps the banner when a requested refresh is still offline', () async {
     await seedWarmCache(_note(1));
     when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([_note(2)], 1));
+    when(notesService.myChangedSince(1700000001, 60, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
     when(notesService.myLatest(10, 1)).thenThrow(Exception('still offline'));
 
     await provider.ensureInitialData();
