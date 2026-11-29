@@ -10,6 +10,7 @@ import '../components/note_view.dart';
 import '../trash_bin/trash_bin_page.dart';
 import '../../providers/notes_provider.dart';
 import '../../utils/util.dart';
+import '../../utils/timezone_helper.dart';
 import '../../services/seq_logger.dart';
 import '../../services/note_update_coordinator.dart';
 import '../../dependency_injection.dart';
@@ -126,7 +127,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final coordinator = locator<NoteUpdateCoordinator>();
 
     try {
-      SeqLogger.info('NoteDetail._saveNote calling NotesService.update for noteId=$noteId');
+      SeqLogger.info(
+          'NoteDetail._saveNote calling NotesService.update for noteId=$noteId');
       final updatedNote = await notesService.update(
         noteId,
         noteModel.content,
@@ -135,7 +137,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       );
 
       if (updatedNote != null) {
-        SeqLogger.info('NoteDetail._saveNote success: updated note ${updatedNote.id}');
+        SeqLogger.info(
+            'NoteDetail._saveNote success: updated note ${updatedNote.id}');
 
         // Update local note for UI consistency
         note = updatedNote;
@@ -144,7 +147,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
         // Notify all relevant providers about the note update
         coordinator.notifyNoteUpdated(updatedNote);
       } else {
-        SeqLogger.info('NoteDetail._saveNote: no changes detected for noteId=$noteId');
+        SeqLogger.info(
+            'NoteDetail._saveNote: no changes detected for noteId=$noteId');
       }
 
       if (_editingFromDetailPage) {
@@ -171,7 +175,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       });
 
       if (mounted) {
-        Util.showError(scaffoldMessenger, 'Failed to update note: ${e.toString()}');
+        Util.showError(
+            scaffoldMessenger, 'Failed to update note: ${e.toString()}');
       }
       // Don't pop on error - let user retry
     }
@@ -199,7 +204,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
-    final success = await notesProvider.undeleteNote(note?.id ?? widget.noteId!);
+    final success =
+        await notesProvider.undeleteNote(note?.id ?? widget.noteId!);
 
     if (success) {
       navigator.pop(true);
@@ -229,7 +235,6 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     return true;
   }
 
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -252,18 +257,22 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
           _saveNoteHandler = () => _saveNote(nm);
           return PopScope(
             canPop: false,
-            onPopInvokedWithResult: (didPop, result) => _onPopInvoked(context, didPop),
+            onPopInvokedWithResult: (didPop, result) =>
+                _onPopInvoked(context, didPop),
             child: Scaffold(
               appBar: PreferredSize(
                 preferredSize: const Size.fromHeight(kToolbarHeight),
-                child: Consumer<NoteModel>(builder: (context, noteModel, child) {
+                child:
+                    Consumer<NoteModel>(builder: (context, noteModel, child) {
                   _saveNoteHandler = () => _saveNote(noteModel);
 
                   return AppBar(
                     title: Text(
                       '${note?.id} - ${noteModel.isPrivate ? 'Private' : 'Public'}${noteModel.isMarkdown ? ' with M↓' : ''}',
                       style: TextStyle(
-                        color: noteModel.isPrivate ? Colors.blue.shade700 : Colors.orange.shade700,
+                        color: noteModel.isPrivate
+                            ? Colors.blue.shade700
+                            : Colors.orange.shade700,
                       ),
                     ),
                     actions: [
@@ -279,28 +288,35 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                               await DialogService.showConfirmDialog(
                                 context,
                                 title: 'Delete note',
-                                text: 'Each note is a story, are you sure you want to delete it?',
+                                text:
+                                    'Each note is a story, are you sure you want to delete it?',
                                 yesCallback: _deleteNote,
                               );
                             } else if (value == 'undelete') {
                               await DialogService.showConfirmDialog(
                                 context,
                                 title: 'Undelete note',
-                                text: 'Are you sure you want to undelete this note?',
+                                text:
+                                    'Are you sure you want to undelete this note?',
                                 yesCallback: _undeleteNote,
                               );
                             } else if (value == 'trash_bin') {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (context) => const TrashBinPage()),
+                                MaterialPageRoute(
+                                    builder: (context) => const TrashBinPage()),
                               );
                             }
                           },
                           itemBuilder: (BuildContext context) {
                             return [
                               PopupMenuItem<String>(
-                                value: note?.deletedAt != null ? 'undelete' : 'delete',
-                                child: Text(note?.deletedAt != null ? 'Undelete' : 'Delete'),
+                                value: note?.deletedAt != null
+                                    ? 'undelete'
+                                    : 'delete',
+                                child: Text(note?.deletedAt != null
+                                    ? 'Undelete'
+                                    : 'Delete'),
                               ),
                               const PopupMenuDivider(),
                               const PopupMenuItem<String>(
@@ -316,59 +332,63 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                 }),
               ),
               body: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Publish time
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 8.0),
-                      child: Text(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Publish time
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 8.0),
+                    child: AnimatedBuilder(
+                      animation: TimezoneHelper.readiness,
+                      builder: (context, _) => Text(
                         'Published on ${note?.createdDate} at ${note?.createdTime}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Colors.grey[600],
                             ),
                       ),
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
-                        child: Consumer<NoteModel>(
-                          builder: (context, noteModel, child) {
-                            if (note == null) {
-                              return const Text("Note doesn't exist, or, you don't have permission to read it.");
-                            }
-                            return Column(
-                              children: [
-                                if (note?.deletedAt != null)
-                                  Container(
-                                    width: double.infinity,
-                                    color: Colors.red.withValues(alpha: 0.2),
-                                    padding: const EdgeInsets.all(8.0),
-                                    child: const Text(
-                                      'You are viewing a deleted note',
-                                      style: TextStyle(color: Colors.red),
-                                      textAlign: TextAlign.center,
-                                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
+                      child: Consumer<NoteModel>(
+                        builder: (context, noteModel, child) {
+                          if (note == null) {
+                            return const Text(
+                                "Note doesn't exist, or, you don't have permission to read it.");
+                          }
+                          return Column(
+                            children: [
+                              if (note?.deletedAt != null)
+                                Container(
+                                  width: double.infinity,
+                                  color: Colors.red.withValues(alpha: 0.2),
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: const Text(
+                                    'You are viewing a deleted note',
+                                    style: TextStyle(color: Colors.red),
+                                    textAlign: TextAlign.center,
                                   ),
-                                Expanded(
-                                  child: _isEditing
-                                      ? NoteEdit(
-                                          note: note!,
-                                          onSubmit: _saveNoteHandler,
-                                          isSaving: _isSaving,
-                                        )
-                                      : GestureDetector(
-                                          onDoubleTap: _enterEditingMode,
-                                          child: NoteView(note: note!),
-                                        ),
                                 ),
-                              ],
-                            );
-                          },
-                        ),
+                              Expanded(
+                                child: _isEditing
+                                    ? NoteEdit(
+                                        note: note!,
+                                        onSubmit: _saveNoteHandler,
+                                        isSaving: _isSaving,
+                                      )
+                                    : GestureDetector(
+                                        onDoubleTap: _enterEditingMode,
+                                        child: NoteView(note: note!),
+                                      ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
+              ),
             ),
           );
         });

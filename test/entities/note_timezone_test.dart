@@ -20,8 +20,10 @@ Note _note(int createdAt) {
 }
 
 void main() {
-  setUp(() {
-    TimezoneHelper.initialize();
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    await TimezoneHelper.initialize();
     UserSession().userSettings = [
       UserSettings(
         id: 1,
@@ -54,6 +56,15 @@ void main() {
 
     expect(note.createdDate, '1999-07-05');
     expect(note.createdTime, '00:30');
+  });
+
+  test('formats the historical Auckland note at the configured local time', () {
+    final createdAt =
+        DateTime.utc(1999, 11, 28, 18).millisecondsSinceEpoch ~/ 1000;
+    final note = _note(createdAt);
+
+    expect(note.createdDate, '1999-11-29');
+    expect(note.createdTime, '07:00');
   });
 
   test('grouping keys use the configured timezone', () {

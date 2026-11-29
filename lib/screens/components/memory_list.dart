@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../entities/note.dart';
 import '../../screens/memories/memories_on_day.dart';
+import '../../utils/timezone_helper.dart';
 import 'memory_list_item.dart';
 
 class MemoryList extends StatelessWidget {
@@ -15,6 +16,13 @@ class MemoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: TimezoneHelper.readiness,
+      builder: (context, _) => _buildList(context),
+    );
+  }
+
+  Widget _buildList(BuildContext context) {
     // Group notes by date
     final notesByDate = <String, List<Note>>{};
     for (var note in notes) {
@@ -39,7 +47,8 @@ class MemoryList extends StatelessWidget {
                 onTap: () => _navigateToMemoriesOnDay(context, date),
                 child: Container(
                   color: const Color(0xFFEBDDFF), // Light purple background
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 8.0, horizontal: 16.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [

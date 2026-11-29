@@ -5,6 +5,7 @@ import 'package:happy_notes/screens/components/tag_widget.dart';
 import 'package:happy_notes/utils/navigation_helper.dart';
 
 import '../../../entities/note.dart';
+import '../../../utils/timezone_helper.dart';
 import '../markdown_body_here.dart';
 import 'note_list.dart';
 
@@ -24,36 +25,42 @@ class NoteListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget child = _buildContent(context);
+    return AnimatedBuilder(
+      animation: TimezoneHelper.readiness,
+      builder: (context, _) {
+        Widget child = _buildContent(context);
 
-    if (config.enableDismiss && callbacks.onDelete != null) {
-      return Slidable(
-        key: Key(note.id.toString()),
-        endActionPane: ActionPane(
-          motion: const DrawerMotion(),
-          extentRatio: 0.4,
-          children: [
-            SlidableAction(
-              onPressed: (_) => callbacks.onTogglePrivacy?.call(note),
-              backgroundColor: note.isPrivate ? Colors.green : Colors.blueGrey,
-              foregroundColor: Colors.white,
-              icon: note.isPrivate ? Icons.lock_open : Icons.lock,
-              label: note.isPrivate ? 'Public' : 'Private',
+        if (config.enableDismiss && callbacks.onDelete != null) {
+          return Slidable(
+            key: Key(note.id.toString()),
+            endActionPane: ActionPane(
+              motion: const DrawerMotion(),
+              extentRatio: 0.4,
+              children: [
+                SlidableAction(
+                  onPressed: (_) => callbacks.onTogglePrivacy?.call(note),
+                  backgroundColor:
+                      note.isPrivate ? Colors.green : Colors.blueGrey,
+                  foregroundColor: Colors.white,
+                  icon: note.isPrivate ? Icons.lock_open : Icons.lock,
+                  label: note.isPrivate ? 'Public' : 'Private',
+                ),
+                SlidableAction(
+                  onPressed: (_) => callbacks.onDelete!(note),
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                  icon: Icons.delete,
+                  label: 'Delete',
+                ),
+              ],
             ),
-            SlidableAction(
-              onPressed: (_) => callbacks.onDelete!(note),
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-              icon: Icons.delete,
-              label: 'Delete',
-            ),
-          ],
-        ),
-        child: child,
-      );
-    }
+            child: child,
+          );
+        }
 
-    return child;
+        return child;
+      },
+    );
   }
 
   Widget _buildContent(BuildContext context) {
@@ -65,13 +72,16 @@ class NoteListItem extends StatelessWidget {
           onDoubleTap: () => callbacks.onDoubleTap?.call(note),
           child: Container(
             color: config.backgroundColor,
-            padding: config.padding ?? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: config.padding ??
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildMetadata(context),
                 SelectionArea(child: _buildNoteContent()),
-                if ((note.tags?.isNotEmpty == true || note.isLong) && !config.showRestoreButton) _buildFooter(),
+                if ((note.tags?.isNotEmpty == true || note.isLong) &&
+                    !config.showRestoreButton)
+                  _buildFooter(),
               ],
             ),
           ),
@@ -86,7 +96,8 @@ class NoteListItem extends StatelessWidget {
                     color: Colors.blue,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
                   child: const Text(
                     'Restore',
                     style: TextStyle(
@@ -108,7 +119,9 @@ class NoteListItem extends StatelessWidget {
     final showDate = config.showDate;
     final showAuthor = config.showAuthor;
     final author =
-        (note.user == null || !showAuthor || note.userId == UserSession().id) ? '' : '${note.user!.username} ';
+        (note.user == null || !showAuthor || note.userId == UserSession().id)
+            ? ''
+            : '${note.user!.username} ';
     final date = showDate ? '${note.createdDate} ' : '';
 
     return Semantics(
@@ -180,13 +193,16 @@ class NoteListItem extends StatelessWidget {
             children: note.tags!
                 .map((tag) => TagWidget(
                       tag: tag,
-                      onTap: onTagTap != null ? () => onTagTap!(note, tag) : null,
+                      onTap:
+                          onTagTap != null ? () => onTagTap!(note, tag) : null,
                     ))
                 .toList(),
           )
         else
-          const Text(' '), // a placeholder to make sure "View more" will show at the end of the row
-        if (note.isLong) const Text('View more', style: TextStyle(color: Colors.blue)),
+          const Text(
+              ' '), // a placeholder to make sure "View more" will show at the end of the row
+        if (note.isLong)
+          const Text('View more', style: TextStyle(color: Colors.blue)),
       ],
     );
   }

@@ -1,10 +1,19 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../services/seq_logger.dart';
+
 class TimezoneHelper {
+  static const String assetPath = 'packages/timezone/data/latest.tzf';
+
   static bool _isInitialized = false;
+  static Future<void>? _initialization;
+  static final ValueNotifier<bool> _readiness = ValueNotifier<bool>(false);
   static final Map<String, tz.Location?> _locations = {};
+
+  static ValueListenable<bool> get readiness => _readiness;
 
   // List of timezones with their names and UTC offsets
   static const List<Map<String, String>> timezones = [
@@ -48,15 +57,54 @@ class TimezoneHelper {
     {'name': 'Pacific/Kiritimati', 'offset': '+14:00'},
   ];
 
-  /// Initializes the bundled IANA timezone database once.
-  static void initialize() {
-    if (_isInitialized) return;
-    tz_data.initializeTimeZones();
-    _isInitialized = true;
+  /// Initializes the IANA timezone database from the application asset once.
+  ///
+  /// Callers can safely share the returned future while a load is in flight.
+  /// Until the asset is ready, timezone formatting deliberately falls back to
+  /// device-local time.
+  static Future<void> initialize({AssetBundle? assetBundle}) {
+    if (_isInitialized) return Future<void>.value();
+    return _initialization ??= _loadDatabase(assetBundle ?? rootBundle);
+  }
+
+  static Future<void> _loadDatabase(AssetBundle assetBundle) async {
+    try {
+      final data = await assetBundle.load(assetPath);
+      tz.initializeDatabase(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+      _locations.clear();
+      _isInitialized = true;
+      _readiness.value = true;
+    } catch (error, stackTrace) {
+      _logInitializationFailure(error, stackTrace);
+    } finally {
+      _initialization = null;
+    }
+  }
+
+  static void _logInitializationFailure(Object error, StackTrace stackTrace) {
+    try {
+      SeqLogger.severe(
+          'Failed to load timezone database asset', error, stackTrace);
+    } catch (_) {
+      debugPrint('Failed to load timezone database asset: $error');
+    }
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _initialization = null;
+    _isInitialized = false;
+    _locations.clear();
+    _readiness.value = false;
+    tz.timeZoneDatabase.clear();
   }
 
   static tz.Location? _locationFor(String timezone) {
-    initialize();
+    // A lookup before the asset is loaded is a normal first-frame fallback,
+    // not an unknown timezone. Do not poison the cache with a null entry.
+    if (!_isInitialized) return null;
     if (_locations.containsKey(timezone)) return _locations[timezone];
 
     try {

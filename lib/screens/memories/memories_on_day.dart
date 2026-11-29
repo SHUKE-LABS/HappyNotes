@@ -7,6 +7,7 @@ import '../../providers/memories_provider.dart';
 import '../../providers/note_list_provider.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/calendar_date.dart';
+import '../../utils/timezone_helper.dart';
 import '../search/search_results_page.dart';
 import '../../utils/util.dart';
 import '../account/user_session.dart';
@@ -134,66 +135,73 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Fixed date header with Add Memory button
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), // Reduced vertical padding
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              // Removed bottom border to avoid visual duplication with meta line dividers
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    DateFormat('EEEE').format(widget.date),
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+      body: AnimatedBuilder(
+        animation: TimezoneHelper.readiness,
+        builder: (context, _) => Column(
+          children: [
+            // Fixed date header with Add Memory button
+            Container(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 16, vertical: 8), // Reduced vertical padding
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                // Removed bottom border to avoid visual duplication with meta line dividers
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      DateFormat('EEEE').format(widget.date),
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                     ),
                   ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    final newNote = await Navigator.push<Note>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => NewNote(isPrivate: true, date: widget.date),
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final newNote = await Navigator.push<Note>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              NewNote(isPrivate: true, date: widget.date),
+                        ),
+                      );
+                      if (newNote != null) {
+                        _onNoteSaved(newNote);
+                      }
+                    },
+                    icon: const Icon(Icons.schedule, size: 18),
+                    label: const Text('Add Memory'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo[100],
+                      foregroundColor: Colors.indigo[800],
+                      elevation: 2,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                    );
-                    if (newNote != null) {
-                      _onNoteSaved(newNote);
-                    }
-                  },
-                  icon: const Icon(Icons.schedule, size: 18),
-                  label: const Text('Add Memory'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.indigo[100],
-                    foregroundColor: Colors.indigo[800],
-                    elevation: 2,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          // Scrollable content area
-          Expanded(
-            child: Consumer<MemoriesProvider>(
-              builder: (context, provider, child) {
-                final dateString = DateFormat('yyyyMMdd').format(widget.date);
-                final isLoading = provider.isLoadingForDate(dateString);
-                final notes = provider.memoriesOnDate(dateString);
-                final error = provider.getErrorForDate(dateString);
+            // Scrollable content area
+            Expanded(
+              child: Consumer<MemoriesProvider>(
+                builder: (context, provider, child) {
+                  final dateString = DateFormat('yyyyMMdd').format(widget.date);
+                  final isLoading = provider.isLoadingForDate(dateString);
+                  final notes = provider.memoriesOnDate(dateString);
+                  final error = provider.getErrorForDate(dateString);
 
-                return _buildBody(isLoading, notes, error);
-              },
+                  return _buildBody(isLoading, notes, error);
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -236,15 +244,15 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             Text(
               'No memories on this day',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.grey[600],
-              ),
+                    color: Colors.grey[600],
+                  ),
             ),
             const SizedBox(height: 8),
             Text(
               'Tap "Add Memory" above to create your first memory',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.grey[500],
-              ),
+                    color: Colors.grey[500],
+                  ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -267,7 +275,8 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
       value: memoriesProvider,
       child: NoteList(
         groupedNotes: groupedNotes,
-        showDateHeader: false, // Remove duplicate date header since we have fixed header above
+        showDateHeader:
+            false, // Remove duplicate date header since we have fixed header above
         callbacks: ListItemCallbacks<Note>(
           onTap: (note) async {
             await Navigator.push<bool>(
@@ -295,19 +304,23 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             final provider = context.read<MemoriesProvider>();
             final result = await provider.deleteNote(note.id);
             if (!result.isSuccess && mounted) {
-              Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+              Util.showError(
+                  ScaffoldMessenger.of(context), result.errorMessage!);
             }
           },
           onTogglePrivacy: (note) async {
             final provider = context.read<MemoriesProvider>();
-            final result = await provider.setNotePrivacy(note.id, !note.isPrivate);
+            final result =
+                await provider.setNotePrivacy(note.id, !note.isPrivate);
             if (!result.isSuccess && mounted) {
-              Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+              Util.showError(
+                  ScaffoldMessenger.of(context), result.errorMessage!);
             }
           },
         ),
         noteCallbacks: NoteListCallbacks(
-          onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
+          onTagTap: (note, tag) =>
+              NavigationHelper.onTagTap(context, note, tag),
           onRefresh: () async {
             final provider = context.read<MemoriesProvider>();
             final dateString = DateFormat('yyyyMMdd').format(widget.date);
