@@ -193,6 +193,28 @@ void main() {
     expect(provider.notes.single.id, 2);
   });
 
+  test('keeps the last full-sync cursor after a local add', () async {
+    await seedWarmCache(_note(1));
+    when(notesService.myChangedSince(1700000001, 1, 1))
+        .thenAnswer((_) async => NotesResult([], 0));
+    await provider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    final created = _note(2, createdAt: 1700000100, content: 'created');
+    when(notesService.post(any)).thenAnswer((_) async => created);
+    await provider.addNote('created');
+
+    final snapshot = await cache.read(7);
+    expect(snapshot!.syncCursor, 1700000000);
+
+    final reloadedProvider = NotesProvider(notesService, cache);
+    await reloadedProvider.ensureInitialData();
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
+    verify(notesService.myChangedSince(1700000001, 1, 1)).called(2);
+    verifyNever(notesService.myChangedSince(1700000101, 1, 1));
+  });
+
   test('discards a late page from the previous user', () async {
     final oldStarted = Completer<void>();
     final oldResponse = Completer<NotesResult>();
@@ -221,25 +243,26 @@ void main() {
   });
 
   test('persists successful add, edit, and delete operations', () async {
+    await seedWarmCache(_note(1));
     final created = _note(3, createdAt: 1700000020, content: 'created');
     when(notesService.post(any)).thenAnswer((_) async => created);
 
     final result = await provider.addNote('created');
 
     expect(result, created);
-    expect((await cache.read(7))!.firstPage.single.content, 'created');
+    expect((await cache.read(7))!.firstPage.first.content, 'created');
     verify(notesService.post(any)).called(1);
 
     final edited = _note(3, createdAt: 1700000020, content: 'edited');
     provider.updateLocalCache(edited);
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect((await cache.read(7))!.firstPage.single.content, 'edited');
+    expect((await cache.read(7))!.firstPage.first.content, 'edited');
 
     when(notesService.delete(3)).thenAnswer((_) async => 3);
     final deleteResult = await provider.deleteNote(3);
 
     expect(deleteResult.isSuccess, isTrue);
-    expect(await cache.read(7), isNull);
+    expect((await cache.read(7))!.firstPage.single.id, 1);
     verify(notesService.delete(3)).called(1);
   });
 }

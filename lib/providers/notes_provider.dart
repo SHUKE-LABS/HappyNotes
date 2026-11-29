@@ -238,7 +238,7 @@ class NotesProvider extends NoteListProvider {
     // than inventing a device-clock cursor.
     if (snapshot == null ||
         snapshot.firstPage.isEmpty ||
-        snapshot.newestServerTimestamp == null) {
+        snapshot.syncCursor == null) {
       _cachedPages.clear();
       _cachedTotalNotes = null;
       _cachedPageSize = null;
@@ -260,9 +260,7 @@ class NotesProvider extends NoteListProvider {
       clearNotesCache();
       return;
     }
-    if (UserSession().id == userId) {
-      unawaited(_probeForChanges(userId, snapshot.newestServerTimestamp! + 1));
-    }
+    unawaited(_probeForChanges(userId, snapshot.syncCursor! + 1));
   }
 
   Future<void> _loadColdStart() async {

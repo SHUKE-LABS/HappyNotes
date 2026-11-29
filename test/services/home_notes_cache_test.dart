@@ -51,7 +51,7 @@ void main() {
     expect(snapshot, isNotNull);
     expect(snapshot!.pages.keys, containsAll(<int>[1, 2]));
     expect(snapshot.totalNotes, 4);
-    expect(snapshot.newestServerTimestamp, 1700000000);
+    expect(snapshot.syncCursor, 1700000000);
     expect(snapshot.firstPage.map((note) => note.id), <int>[1, 2]);
   });
 
@@ -122,24 +122,55 @@ void main() {
       pageSize: 10,
       totalNotes: 1,
       notes: [_note(1)],
+      markSynced: true,
     );
+    final initial = await cache.read(userId);
+    final syncCursor = initial!.syncCursor;
+    final syncedAtMillis = initial.syncedAtMillis;
 
     await cache.addNote(
       userId: userId,
       pageSize: 10,
       note: _note(2, createdAt: 1700000010, content: 'added'),
     );
-    expect((await cache.read(userId))!.firstPage.map((note) => note.id),
-        <int>[2, 1]);
+    final afterAdd = await cache.read(userId);
+    expect(afterAdd!.firstPage.map((note) => note.id), <int>[2, 1]);
+    expect(afterAdd.syncCursor, syncCursor);
+    expect(afterAdd.syncedAtMillis, syncedAtMillis);
+
+    await cache.writePage(
+      userId: userId,
+      pageNumber: 2,
+      pageSize: 10,
+      totalNotes: 2,
+      notes: [_note(3, createdAt: 1700000020)],
+    );
+    final afterSecondPage = await cache.read(userId);
+    expect(afterSecondPage!.syncCursor, syncCursor);
+    expect(afterSecondPage.syncedAtMillis, syncedAtMillis);
 
     await cache.updateNote(
       userId: userId,
       note: _note(2, createdAt: 1700000010, content: 'edited'),
     );
-    expect((await cache.read(userId))!.firstPage.first.content, 'edited');
+    final afterUpdate = await cache.read(userId);
+    expect(afterUpdate!.firstPage.first.content, 'edited');
+    expect(afterUpdate.syncCursor, syncCursor);
+    expect(afterUpdate.syncedAtMillis, syncedAtMillis);
 
     await cache.removeNote(userId: userId, pageSize: 10, noteId: 2);
     expect(
-        (await cache.read(userId))!.firstPage.map((note) => note.id), <int>[1]);
+        (await cache.read(userId))!.firstPage.map((note) => note.id), <int>[1, 3]);
+  });
+
+  test('does not create a snapshot when adding without an existing cache',
+      () async {
+    await cache.addNote(
+      userId: userId,
+      pageSize: 10,
+      note: _note(1, createdAt: 1700000010),
+    );
+
+    expect(await cache.read(userId), isNull);
   });
 }
