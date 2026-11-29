@@ -1,6 +1,11 @@
 import 'package:intl/intl.dart';
+import 'package:timezone/data/latest.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 class TimezoneHelper {
+  static bool _isInitialized = false;
+  static final Map<String, tz.Location?> _locations = {};
+
   // List of timezones with their names and UTC offsets
   static const List<Map<String, String>> timezones = [
     {'name': 'UTC', 'offset': '+00:00'},
@@ -43,25 +48,45 @@ class TimezoneHelper {
     {'name': 'Pacific/Kiritimati', 'offset': '+14:00'},
   ];
 
-  // Formats the given DateTime to the specified timezone
-  static String formatDateTime(DateTime dateTime, String timezone) {
-    final offset = _getTimezoneOffset(timezone);
-    final dateTimeWithOffset = dateTime.toUtc().add(offset);
-    final formatter = DateFormat('yyyy-MM-dd HH:mm:ss');
-    return formatter.format(dateTimeWithOffset);
+  /// Initializes the bundled IANA timezone database once.
+  static void initialize() {
+    if (_isInitialized) return;
+    tz_data.initializeTimeZones();
+    _isInitialized = true;
   }
 
-  // Returns the offset Duration for a given timezone
-  static Duration _getTimezoneOffset(String timezone) {
-    final timezoneInfo = timezones.firstWhere(
-      (tz) => tz['name'] == timezone,
-      orElse: () => {'offset': '+00:00'},
-    );
-    final offsetString = timezoneInfo['offset']!;
-    final offsetHours = int.parse(offsetString.substring(1, 3));
-    final offsetMinutes = int.parse(offsetString.substring(4, 6));
-    final offsetDuration = Duration(hours: offsetHours, minutes: offsetMinutes);
+  static tz.Location? _locationFor(String timezone) {
+    initialize();
+    if (_locations.containsKey(timezone)) return _locations[timezone];
 
-    return offsetString.startsWith('-') ? -offsetDuration : offsetDuration;
+    try {
+      final location = tz.getLocation(timezone);
+      _locations[timezone] = location;
+      return location;
+    } catch (_) {
+      // Settings can outlive the list of selectable zones. Preserve the
+      // device-local behavior instead of silently changing the calendar day
+      // to UTC when an unknown ID is encountered.
+      _locations[timezone] = null;
+      return null;
+    }
+  }
+
+  /// Converts [dateTime] to an IANA timezone, falling back to device-local
+  /// time when [timezone] is not recognized.
+  static DateTime toTimezone(DateTime dateTime, String timezone) {
+    final location = _locationFor(timezone);
+    if (location == null) return dateTime.toLocal();
+    return tz.TZDateTime.from(dateTime.toUtc(), location);
+  }
+
+  /// Formats the given DateTime in an IANA timezone.
+  static String formatDateTime(
+    DateTime dateTime,
+    String timezone, [
+    String format = 'yyyy-MM-dd HH:mm:ss',
+  ]) {
+    final dateTimeInTimezone = toTimezone(dateTime, timezone);
+    return DateFormat(format).format(dateTimeInTimezone);
   }
 }
