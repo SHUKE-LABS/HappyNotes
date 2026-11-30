@@ -7,12 +7,15 @@ import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/exceptions/api_exception.dart';
+import 'package:happy_notes/utils/timezone_helper.dart';
 
 import 'notes_provider_test.mocks.dart';
 import '../test_helpers/service_locator.dart';
 
 @GenerateMocks([NotesService])
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('NotesProvider', () {
     late NotesProvider provider;
     late MockNotesService mockNotesService;
@@ -159,17 +162,23 @@ void main() {
         expect(provider.listError, contains('Network error'));
       });
 
-      test('should group notes by date correctly', () async {
-        final mockResult = NotesResult(mockNotes, 20);
-        when(mockNotesService.myLatest(any, any)).thenAnswer((_) async => mockResult);
+      group('timezone-aware date grouping', () {
+        setUpAll(() async {
+          await TimezoneHelper.initialize();
+        });
 
-        await provider.fetchNotesLegacy();
+        test('should group notes by date correctly', () async {
+          final mockResult = NotesResult(mockNotes, 20);
+          when(mockNotesService.myLatest(any, any)).thenAnswer((_) async => mockResult);
 
-        expect(provider.groupedNotes.length, 2);
-        expect(provider.groupedNotes['2022-01-01']?.length, 1);
-        expect(provider.groupedNotes['2022-01-02']?.length, 1);
-        expect(provider.groupedNotes['2022-01-01']?.first.id, 1);
-        expect(provider.groupedNotes['2022-01-02']?.first.id, 2);
+          await provider.fetchNotesLegacy();
+
+          expect(provider.groupedNotes.length, 2);
+          expect(provider.groupedNotes['2022-01-01']?.length, 1);
+          expect(provider.groupedNotes['2022-01-02']?.length, 1);
+          expect(provider.groupedNotes['2022-01-01']?.first.id, 1);
+          expect(provider.groupedNotes['2022-01-02']?.first.id, 2);
+        });
       });
     });
 
