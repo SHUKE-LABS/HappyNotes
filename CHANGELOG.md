@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.7.7 (2026-12-01)
+## v2.7.8 … v2.7.7 (2026-12-01)
+
+### Fixes
+- fix(web): add viewport meta to splash (#104)
 
 ### Other Changes
 - test: pin timezone-sensitive tests (#102)
