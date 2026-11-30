@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.7.7 (2026-12-01)
+
+### Other Changes
+- test: pin timezone-sensitive tests (#102)
+
 ## v2.7.6 … v2.7.5 (2026-11-30)
 
 ### Fixes
