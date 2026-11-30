@@ -31,7 +31,7 @@ void main() {
         id: 1,
         userId: 1,
         settingName: AppConstants.timezone,
-        settingValue: 'Pacific/Auckland',
+        settingValue: 'Pacific/Kiritimati',
       ),
     ];
     addTearDown(() {
@@ -67,9 +67,11 @@ void main() {
     expect(TimezoneHelper.readiness.value, isFalse);
     final localDate = TimezoneHelper.formatDateTime(
       DateTime.fromMillisecondsSinceEpoch(note.createdAt * 1000),
-      'Pacific/Auckland',
+      'Pacific/Kiritimati',
       'yyyy-MM-dd HH:mm',
     );
+    const configuredDate = '1999-11-29 08:00';
+    expect(localDate, isNot(configuredDate));
     expect(
       find.byWidgetPredicate(
         (widget) => widget is Text && widget.data?.contains(localDate) == true,
@@ -85,10 +87,9 @@ void main() {
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is Text && widget.data?.contains('1999-11-29 07:00') == true,
+            widget is Text && widget.data?.contains(configuredDate) == true,
       ),
       findsOneWidget,
     );
-
   });
 }

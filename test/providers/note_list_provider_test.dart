@@ -4,6 +4,7 @@ import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/providers/note_list_provider.dart';
 import 'package:happy_notes/services/notes_services.dart';
+import 'package:happy_notes/utils/timezone_helper.dart';
 
 import 'notes_provider_test.mocks.dart';
 
@@ -28,6 +29,8 @@ class TestNoteListProvider extends NoteListProvider {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('NoteListProvider Base Class Tests', () {
     late TestNoteListProvider provider;
     late MockNotesService mockNotesService;
@@ -201,6 +204,10 @@ void main() {
     });
 
     group('Date grouping functionality', () {
+      setUpAll(() async {
+        await TimezoneHelper.initialize();
+      });
+
       test('should group notes by date correctly', () async {
         final testNotes = [
           Note(
