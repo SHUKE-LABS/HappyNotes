@@ -4,11 +4,13 @@ import '../entities/mastodon_user_account.dart';
 
 class MastodonUserAccountService {
   final MastodonUserAccountApi _mastodonUserAccountApi;
-  MastodonUserAccountService({required MastodonUserAccountApi mastodonUserAccountApi})
+  MastodonUserAccountService(
+      {required MastodonUserAccountApi mastodonUserAccountApi})
       : _mastodonUserAccountApi = mastodonUserAccountApi;
 
   Future<List<MastodonUserAccount>> getAll() async {
-    List<dynamic> apiResult = (await _mastodonUserAccountApi.getAll()).data['data'];
+    List<dynamic> apiResult =
+        (await _mastodonUserAccountApi.getAll()).data['data'];
     return apiResult.map((json) => MastodonUserAccount.fromJson(json)).toList();
   }
 
@@ -19,7 +21,8 @@ class MastodonUserAccountService {
   }
 
   Future<void> nextSyncType(MastodonUserAccount setting) async {
-    final apiResult = (await _mastodonUserAccountApi.nextSyncType(setting)).data;
+    final apiResult =
+        (await _mastodonUserAccountApi.nextSyncType(setting)).data;
     if (!apiResult['successful']) throw ApiException(apiResult);
   }
 
@@ -42,6 +45,7 @@ class MastodonUserAccountService {
   }
 
   Future<void> setState(String state) async {
-    await _mastodonUserAccountApi.setState(state);
+    final apiResult = (await _mastodonUserAccountApi.setState(state)).data;
+    if (!apiResult['successful']) throw ApiException(apiResult);
   }
 }
