@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +16,8 @@ import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/subscription_service.dart';
 import 'package:happy_notes/widgets/entitlement_status_card.dart';
+
+import '../test_helpers/seq_logger_setup.dart';
 
 class _FakeEntitlementService extends EntitlementService {
   EntitlementStatus status;
@@ -61,12 +65,16 @@ class _FakeSubscriptionService extends SubscriptionService {
   final List<ProductDetails> products;
   int completedPurchases = 0;
 
-  _FakeSubscriptionService({this.products = const []})
-      : super(
+  _FakeSubscriptionService({
+    this.products = const [],
+    TargetPlatform platform = TargetPlatform.iOS,
+    String? basePlanId,
+  }) : super(
           store: _NoopInAppPurchase(),
-          platform: TargetPlatform.iOS,
+          platform: platform,
           isWeb: false,
           productId: 'happynotes.premium',
+          basePlanId: basePlanId,
         );
 
   @override
@@ -131,12 +139,49 @@ PurchaseDetails _purchase({
   )..pendingCompletePurchase = true;
 }
 
+GooglePlayProductDetails _googleProduct({
+  required String basePlanId,
+  required String? offerId,
+  required String offerIdToken,
+  required String formattedPrice,
+  required int priceAmountMicros,
+}) {
+  final wrapper = ProductDetailsWrapper(
+    description: 'Subscription',
+    name: 'Happy Notes Premium',
+    productId: 'happynotes.premium',
+    productType: ProductType.subs,
+    subscriptionOfferDetails: [
+      SubscriptionOfferDetailsWrapper(
+        basePlanId: basePlanId,
+        offerId: offerId,
+        offerTags: const [],
+        offerIdToken: offerIdToken,
+        pricingPhases: [
+          PricingPhaseWrapper(
+            billingCycleCount: 0,
+            billingPeriod: 'P1M',
+            formattedPrice: formattedPrice,
+            priceAmountMicros: priceAmountMicros,
+            priceCurrencyCode: 'NZD',
+            recurrenceMode: RecurrenceMode.infiniteRecurring,
+          ),
+        ],
+      ),
+    ],
+    title: 'Happy Notes Premium',
+  );
+  return GooglePlayProductDetails.fromProductDetails(wrapper).single;
+}
+
 Future<void> _settle() async {
   await Future<void>.delayed(Duration.zero);
   await Future<void>.delayed(Duration.zero);
 }
 
 void main() {
+  setUpAll(setupSeqLoggerForTesting);
+
   testWidgets('renders every entitlement plan in settings-style cards',
       (tester) async {
     final statuses = [
@@ -315,6 +360,91 @@ void main() {
 
     expect(find.text('Happy Notes Premium'), findsOneWidget);
     expect(find.text(r'NZ$9.99'), findsOneWidget);
+    provider.dispose();
+  });
+
+  testWidgets('shows the regular Android base plan price before an offer',
+      (tester) async {
+    final service = _FakeEntitlementService(
+      status: _status(EntitlementPlan.trial, daysLeft: 30),
+      verifiedStatus: _status(EntitlementPlan.premium),
+    );
+    final store = _FakeSubscriptionService(
+      platform: TargetPlatform.android,
+      products: [
+        _googleProduct(
+          basePlanId: 'monthly',
+          offerId: 'intro',
+          offerIdToken: 'offer-token',
+          formattedPrice: r'NZ$0.00',
+          priceAmountMicros: 0,
+        ),
+        _googleProduct(
+          basePlanId: 'monthly',
+          offerId: null,
+          offerIdToken: 'base-plan-token',
+          formattedPrice: r'NZ$9.99',
+          priceAmountMicros: 9990000,
+        ),
+      ],
+    );
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.android,
+    );
+    await provider.refreshStatus();
+    await provider.loadProducts();
+
+    expect(provider.product!.price, r'NZ$9.99');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChangeNotifierProvider<EntitlementProvider>.value(
+          value: provider,
+          child: const SubscriptionPaywall(),
+        ),
+      ),
+    );
+
+    expect(find.text(r'NZ$9.99'), findsOneWidget);
+    expect(find.text(r'NZ$0.00'), findsNothing);
+    provider.dispose();
+  });
+
+  test('hides products when the configured Android base plan is unavailable',
+      () async {
+    final service = _FakeEntitlementService(
+      status: _status(EntitlementPlan.trial, daysLeft: 30),
+      verifiedStatus: _status(EntitlementPlan.premium),
+    );
+    final store = _FakeSubscriptionService(
+      platform: TargetPlatform.android,
+      basePlanId: 'annual',
+      products: [
+        _googleProduct(
+          basePlanId: 'monthly',
+          offerId: null,
+          offerIdToken: 'monthly-token',
+          formattedPrice: r'NZ$9.99',
+          priceAmountMicros: 9990000,
+        ),
+      ],
+    );
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.android,
+    );
+
+    await provider.loadProducts();
+
+    expect(provider.product, isNull);
+    expect(
+      provider.errorMessage,
+      'The configured subscription base plan is not available.',
+    );
     provider.dispose();
   });
 }

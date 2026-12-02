@@ -105,6 +105,15 @@ class AppConfig {
     return _env['SUBSCRIPTION_PRODUCT_ID'] ?? '';
   }
 
+  /// Optional Google Play base plan to sell when a product has multiple plans
+  /// or offers. An empty value lets the subscription service select the
+  /// regular base plan entry returned by Google Play.
+  static String get subscriptionBasePlanId {
+    final override = _overrides[AppConstants.subscriptionBasePlanId];
+    if (override != null) return override;
+    return _env['SUBSCRIPTION_BASE_PLAN_ID'] ?? '';
+  }
+
   /// Name of the running environment ('staging' / 'beta' / 'production').
   /// Defaults to 'production' so local dev env files that predate this field
   /// (development/mbp15/zhw) don't show a non-production indicator.
@@ -225,6 +234,7 @@ class AppConfig {
     AppConstants.imageMaxDimension: () => imageMaxDimension,
     AppConstants.googleServerClientId: () => googleServerClientId,
     AppConstants.subscriptionProductId: () => subscriptionProductId,
+    AppConstants.subscriptionBasePlanId: () => subscriptionBasePlanId,
     AppConstants.envName: () => envName,
   };
 

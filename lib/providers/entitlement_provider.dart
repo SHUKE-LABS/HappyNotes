@@ -120,8 +120,16 @@ class EntitlementProvider extends ChangeNotifier {
     if (_disposed || !isMobilePlatform) return;
     try {
       await initialize();
-      _availableProducts = List<ProductDetails>.unmodifiable(
-          await _subscriptionService.getAvailableProducts());
+      final products = await _subscriptionService.getAvailableProducts();
+      final selected = _subscriptionService.selectProduct(products);
+      if (selected == null) {
+        throw const SubscriptionStoreException(
+          SubscriptionStoreErrorKind.productUnavailable,
+          'The configured subscription base plan is not available.',
+        );
+      }
+      _availableProducts =
+          List<ProductDetails>.unmodifiable(<ProductDetails>[selected]);
       notifyListeners();
     } catch (error) {
       _availableProducts = const [];

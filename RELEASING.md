@@ -60,7 +60,10 @@ Mobile builds query the single store subscription configured by the
 configured in HappyNotes.Api for Apple and Google Play. The paywall displays
 the title and localized price returned by the store; no price is committed to
 the client. An empty value leaves the paywall unavailable until the store
-catalog is configured.
+catalog is configured. If the Google Play product has multiple base plans, set
+`SUBSCRIPTION_BASE_PLAN_ID` to the regular base plan to sell; otherwise the
+first regular base plan returned by Google Play is selected. iOS ignores this
+optional setting.
 
 ## Store-launch baseline
 

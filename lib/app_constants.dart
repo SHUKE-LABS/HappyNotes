@@ -18,4 +18,5 @@ class AppConstants {
   static const String googleServerClientId = 'googleServerClientId';
   static const String envName = 'envName';
   static const String subscriptionProductId = 'subscriptionProductId';
+  static const String subscriptionBasePlanId = 'subscriptionBasePlanId';
 }
