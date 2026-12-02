@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.8.1 (2026-12-03)
+## v2.8.2 … v2.8.1 (2026-12-03)
 
 ### Fixes
 - fix: bound Mastodon authorization polling (#110) (#114)
+- fix: select Android subscription base plan (#115)
 
 ## v2.8.0 … v2.7.9 (2026-12-02)
 
