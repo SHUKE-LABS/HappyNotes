@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/entities/entitlement_status.dart';
+import 'package:happy_notes/exceptions/api_exception.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
@@ -27,10 +28,12 @@ class _FakeEntitlementService extends EntitlementService {
   int googleCalls = 0;
   String? lastAppleTransaction;
   String? lastGoogleToken;
+  final Object? verificationError;
 
   _FakeEntitlementService({
     required this.status,
     required this.verifiedStatus,
+    this.verificationError,
   }) : super(entitlementApi: EntitlementApi(dio: Dio()));
 
   @override
@@ -43,6 +46,7 @@ class _FakeEntitlementService extends EntitlementService {
   Future<EntitlementStatus> verifyApple(String transactionId) async {
     appleCalls++;
     lastAppleTransaction = transactionId;
+    if (verificationError != null) throw verificationError!;
     return verifiedStatus;
   }
 
@@ -50,6 +54,7 @@ class _FakeEntitlementService extends EntitlementService {
   Future<EntitlementStatus> verifyGoogle(String purchaseToken) async {
     googleCalls++;
     lastGoogleToken = purchaseToken;
+    if (verificationError != null) throw verificationError!;
     return verifiedStatus;
   }
 }
@@ -292,6 +297,90 @@ void main() {
     expect(service.googleCalls, 1);
     expect(service.lastGoogleToken, 'google-purchase-token');
     expect(provider.status!.plan, EntitlementPlan.premium);
+    provider.dispose();
+  });
+
+  test('completes a definitive rejection without changing entitlement status',
+      () async {
+    final initial = _status(EntitlementPlan.free);
+    final service = _FakeEntitlementService(
+      status: initial,
+      verifiedStatus: _status(EntitlementPlan.premium),
+      verificationError: ApiException({
+        'errorCode': EntitlementProvider.verificationFailedErrorCode,
+        'message': 'This transaction is no longer valid',
+      }),
+    );
+    final store = _FakeSubscriptionService();
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+
+    await provider.refreshStatus();
+    await provider.initialize();
+    store.emit(
+      _purchase(
+        status: PurchaseStatus.purchased,
+        purchaseId: 'rejected-transaction-1',
+      ),
+    );
+    await _settle();
+
+    expect(provider.status, same(initial));
+    expect(
+      provider.errorKind,
+      EntitlementProviderErrorKind.verificationFailed,
+    );
+    expect(provider.errorMessage, 'This transaction is no longer valid (111)');
+    expect(store.completedPurchases, 1);
+
+    provider.dispose();
+
+    final nextStore = _FakeSubscriptionService();
+    final nextProvider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: nextStore,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+    await nextProvider.initialize();
+    expect(nextProvider.errorMessage, isNull);
+    expect(nextProvider.errorKind, isNull);
+    nextProvider.dispose();
+  });
+
+  test('leaves a network verification failure unfinished', () async {
+    final initial = _status(EntitlementPlan.free);
+    final service = _FakeEntitlementService(
+      status: initial,
+      verifiedStatus: _status(EntitlementPlan.premium),
+      verificationError: DioException(
+        requestOptions: RequestOptions(path: '/entitlements/verify'),
+      ),
+    );
+    final store = _FakeSubscriptionService();
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+
+    await provider.refreshStatus();
+    await provider.initialize();
+    store.emit(
+      _purchase(
+        status: PurchaseStatus.purchased,
+        purchaseId: 'network-failure-transaction-1',
+      ),
+    );
+    await _settle();
+
+    expect(provider.status, same(initial));
+    expect(store.completedPurchases, 0);
     provider.dispose();
   });
 
