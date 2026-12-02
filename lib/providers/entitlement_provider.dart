@@ -270,14 +270,20 @@ class EntitlementProvider extends ChangeNotifier {
       _setError(null);
       await _subscriptionService.completePurchase(purchase);
     } catch (error) {
-      // Leave the transaction unfinished so a transient failure or a 111
-      // rejection can be redelivered and retried on the next launch.
+      final isDefinitiveRejection =
+          ApiException.errorCodeOf(error) == verificationFailedErrorCode;
+      // A definitive server rejection cannot succeed on retry, so finish it;
+      // transport and other verification failures stay unfinished for
+      // redelivery.
       _setErrorFrom(
         error,
-        kind: ApiException.errorCodeOf(error) == verificationFailedErrorCode
+        kind: isDefinitiveRejection
             ? EntitlementProviderErrorKind.verificationFailed
             : null,
       );
+      if (isDefinitiveRejection) {
+        await _subscriptionService.completePurchase(purchase);
+      }
     }
   }
 
