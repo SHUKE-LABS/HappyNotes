@@ -360,6 +360,81 @@ void main() {
 
     expect(find.text('Happy Notes Premium'), findsOneWidget);
     expect(find.text(r'NZ$9.99'), findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
+
+    service.status = _status(EntitlementPlan.free);
+    await provider.refreshStatus();
+    await tester.pump();
+    expect(find.text('Plan: Free'), findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
+
+    provider.dispose();
+  });
+
+  testWidgets('hides the buy button for active paid plans', (tester) async {
+    final futureExpiry = DateTime.now().add(const Duration(days: 365));
+    final service = _FakeEntitlementService(
+      status: _status(EntitlementPlan.lifetime),
+      verifiedStatus: _status(EntitlementPlan.premium),
+    );
+    final store = _FakeSubscriptionService(
+      products: [
+        ProductDetails(
+          id: 'happynotes.premium',
+          title: 'Happy Notes Premium',
+          description: 'Annual subscription',
+          price: r'NZ$9.99',
+          rawPrice: 9.99,
+          currencyCode: 'NZD',
+        ),
+      ],
+    );
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+    await provider.refreshStatus();
+    await provider.loadProducts();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChangeNotifierProvider<EntitlementProvider>.value(
+          value: provider,
+          child: const SubscriptionPaywall(),
+        ),
+      ),
+    );
+
+    expect(find.text('Plan: Lifetime'), findsOneWidget);
+    expect(find.text('Lifetime access.'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+
+    service.status = _status(
+      EntitlementPlan.premium,
+      premiumExpiresAt: futureExpiry,
+    );
+    await provider.refreshStatus();
+    await tester.pump();
+    expect(find.text('Plan: Premium'), findsOneWidget);
+    expect(find.textContaining('Premium until'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+
+    service.status = _status(
+      EntitlementPlan.premium,
+      premiumExpiresAt: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    await provider.refreshStatus();
+    await tester.pump();
+    expect(find.byType(FilledButton), findsOneWidget);
+
+    service.status = _status(EntitlementPlan.premium);
+    await provider.refreshStatus();
+    await tester.pump();
+    expect(find.text('Premium is active.'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+
     provider.dispose();
   });
 

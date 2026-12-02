@@ -58,26 +58,30 @@ class _MobilePurchaseContent extends StatelessWidget {
 
     final product = provider!.product;
     final error = provider!.errorMessage;
+    final hasActivePaidPlan =
+        provider!.status?.hasActivePaidPlan(DateTime.now()) ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (product != null)
-          Card(
-            child: ListTile(
-              title: Text(product.title),
-              subtitle: Text(product.description),
-              trailing: FilledButton(
-                onPressed: provider!.isPurchasing
-                    ? null
-                    : provider!.purchaseSubscription,
-                child: Text(product.price),
+        if (!hasActivePaidPlan) ...[
+          if (product != null)
+            Card(
+              child: ListTile(
+                title: Text(product.title),
+                subtitle: Text(product.description),
+                trailing: FilledButton(
+                  onPressed: provider!.isPurchasing
+                      ? null
+                      : provider!.purchaseSubscription,
+                  child: Text(product.price),
+                ),
               ),
-            ),
-          )
-        else if (provider!.isLoading)
-          const Center(child: CircularProgressIndicator())
-        else
-          const Text('The subscription product is not available.'),
+            )
+          else if (provider!.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else
+            const Text('The subscription product is not available.'),
+        ],
         if (error != null && error.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(

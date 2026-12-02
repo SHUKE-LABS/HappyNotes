@@ -78,6 +78,18 @@ class EntitlementStatus {
   bool get isPremium => plan == EntitlementPlan.premium;
   bool get isLifetime => plan == EntitlementPlan.lifetime;
 
+  bool hasActivePaidPlan(DateTime now) {
+    switch (plan) {
+      case EntitlementPlan.trial:
+      case EntitlementPlan.free:
+        return false;
+      case EntitlementPlan.premium:
+        return premiumExpiresAt == null || premiumExpiresAt!.isAfter(now);
+      case EntitlementPlan.lifetime:
+        return true;
+    }
+  }
+
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
