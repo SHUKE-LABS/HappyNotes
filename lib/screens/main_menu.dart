@@ -62,12 +62,14 @@ class MainMenuState extends State<MainMenu> {
     _reminderInFlight = true;
     try {
       if (!await provider.consumeTrialReminder() || !mounted) return;
+      final status = provider.status;
+      if (status == null) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Your trial is nearly over'),
           content: Text(
-            'Your free trial ends in ${provider.status.daysLeft} days. '
+            'Your free trial ends in ${status.daysLeft} days. '
             'Subscribe in the app to keep using cost-bearing features.',
           ),
           actions: [

@@ -21,7 +21,6 @@ enum EntitlementProviderErrorKind {
 /// Coordinates backend entitlement state with the native store stream.
 class EntitlementProvider extends ChangeNotifier {
   static const int verificationFailedErrorCode = 111;
-  static const int notEntitledErrorCode = 110;
   static const int trialReminderDays = 7;
   static const String _trialReminderKeyPrefix =
       'happy_notes_trial_reminder_shown_';
@@ -33,7 +32,7 @@ class EntitlementProvider extends ChangeNotifier {
   final TargetPlatform _platform;
 
   StreamSubscription<PurchaseDetails>? _purchaseSubscription;
-  EntitlementStatus _status = const EntitlementStatus.empty();
+  EntitlementStatus? _status;
   List<ProductDetails> _availableProducts = const [];
   String? _errorMessage;
   EntitlementProviderErrorKind? _errorKind;
@@ -61,13 +60,7 @@ class EntitlementProvider extends ChangeNotifier {
     }
   }
 
-  EntitlementStatus get status => _status;
-
-  /// Compatibility name for callers that think in terms of subscriptions.
-  EntitlementStatus get subscriptionStatus => _status;
-
-  List<ProductDetails> get availableProducts =>
-      List<ProductDetails>.unmodifiable(_availableProducts);
+  EntitlementStatus? get status => _status;
 
   ProductDetails? get product =>
       _availableProducts.isEmpty ? null : _availableProducts.first;
@@ -79,12 +72,13 @@ class EntitlementProvider extends ChangeNotifier {
   bool get isMobilePlatform =>
       !_isWeb &&
       (_platform == TargetPlatform.android || _platform == TargetPlatform.iOS);
-  bool get hasPremiumFeatures => _status.isPremium || _status.isLifetime;
-
-  bool get shouldShowTrialReminder =>
-      _status.isTrial &&
-      _status.daysLeft > 0 &&
-      _status.daysLeft <= trialReminderDays;
+  bool get shouldShowTrialReminder {
+    final status = _status;
+    return status != null &&
+        status.isTrial &&
+        status.daysLeft > 0 &&
+        status.daysLeft <= trialReminderDays;
+  }
 
   Future<void> onLogin() async {
     await initialize();
@@ -191,11 +185,12 @@ class EntitlementProvider extends ChangeNotifier {
   /// Marks the current seven-day trial reminder as shown. The key includes
   /// the trial end so a future trial cannot be suppressed by an old one.
   Future<bool> consumeTrialReminder() async {
-    if (!shouldShowTrialReminder) return false;
+    final status = _status;
+    if (status == null || !shouldShowTrialReminder) return false;
 
     final preferences = await SharedPreferences.getInstance();
     final userId = _authProvider?.currentUserId?.toString() ?? 'anonymous';
-    final trialEnd = _status.trialEndsAt?.millisecondsSinceEpoch ?? 0;
+    final trialEnd = status.trialEndsAt?.millisecondsSinceEpoch ?? 0;
     final key = '$_trialReminderKeyPrefix$userId-$trialEnd';
     if (preferences.getBool(key) == true) return false;
 
@@ -204,7 +199,7 @@ class EntitlementProvider extends ChangeNotifier {
   }
 
   void clearAllData() {
-    _status = const EntitlementStatus.empty();
+    _status = null;
     _availableProducts = const [];
     _errorMessage = null;
     _errorKind = null;
@@ -324,7 +319,7 @@ class EntitlementProvider extends ChangeNotifier {
 
     final code = ApiException.errorCodeOf(error);
     _setError(
-      error is ApiException ? error.toString() : error.toString(),
+      error.toString(),
       kind: kind ??
           (code == verificationFailedErrorCode
               ? EntitlementProviderErrorKind.verificationFailed

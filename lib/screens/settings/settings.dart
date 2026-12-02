@@ -23,8 +23,8 @@ import '../../utils/timezone_helper.dart';
 import '../../utils/app_version.dart';
 import '../components/timezone_dropdown_item.dart';
 import '../trash_bin/trash_bin_page.dart';
-import '../../entities/entitlement_status.dart';
 import '../../screens/subscription/subscription_paywall.dart';
+import '../../widgets/entitlement_status_card.dart';
 import '../../widgets/get_the_app_entry.dart';
 
 class Settings extends StatefulWidget {
@@ -268,13 +268,15 @@ class SettingsState extends State<Settings> {
             Builder(
               builder: (context) {
                 final provider = Provider.of<EntitlementProvider?>(context);
-                final status =
-                    provider?.status ?? const EntitlementStatus.empty();
-                return ListTile(
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: Text('Plan: ${_planName(status.plan)}'),
-                  subtitle: Text(_planSummary(status)),
-                  trailing: const Icon(Icons.chevron_right),
+                return EntitlementStatusCard(
+                  status: provider?.status,
+                  isLoading: provider?.isLoading ?? false,
+                  errorMessage: provider?.errorMessage,
+                  onRetry: provider == null
+                      ? null
+                      : () {
+                          provider.refreshStatus();
+                        },
                   onTap: () {
                     Navigator.push(
                       context,
@@ -394,27 +396,6 @@ class SettingsState extends State<Settings> {
         ),
       ),
     );
-  }
-
-  String _planName(EntitlementPlan plan) {
-    return switch (plan) {
-      EntitlementPlan.trial => 'Trial',
-      EntitlementPlan.free => 'Free',
-      EntitlementPlan.premium => 'Premium',
-      EntitlementPlan.lifetime => 'Lifetime',
-    };
-  }
-
-  String _planSummary(EntitlementStatus status) {
-    return switch (status.plan) {
-      EntitlementPlan.trial =>
-        '${status.daysLeft} days left in your free trial.',
-      EntitlementPlan.free => 'Basic notes are free.',
-      EntitlementPlan.premium => status.premiumExpiresAt == null
-          ? 'Premium is active.'
-          : 'Premium until ${status.premiumExpiresAt!.toLocal().toIso8601String().split('T').first}.',
-      EntitlementPlan.lifetime => 'Lifetime access.',
-    };
   }
 
   Future<void> _launchGitHub(BuildContext context) async {

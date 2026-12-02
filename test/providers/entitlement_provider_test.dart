@@ -215,7 +215,7 @@ void main() {
 
     expect(service.appleCalls, 1);
     expect(service.lastAppleTransaction, 'apple-transaction-1');
-    expect(provider.status.plan, EntitlementPlan.premium);
+    expect(provider.status!.plan, EntitlementPlan.premium);
     expect(store.completedPurchases, 1);
     provider.dispose();
   });
@@ -246,7 +246,7 @@ void main() {
 
     expect(service.googleCalls, 1);
     expect(service.lastGoogleToken, 'google-purchase-token');
-    expect(provider.status.plan, EntitlementPlan.premium);
+    expect(provider.status!.plan, EntitlementPlan.premium);
     provider.dispose();
   });
 

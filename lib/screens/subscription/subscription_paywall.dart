@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../entities/entitlement_status.dart';
 import '../../providers/entitlement_provider.dart';
 import '../../widgets/entitlement_status_card.dart';
 import '../../widgets/get_the_app_entry.dart';
@@ -19,7 +18,14 @@ class SubscriptionPaywall extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           EntitlementStatusCard(
-            status: provider?.status ?? const EntitlementStatus.empty(),
+            status: provider?.status,
+            isLoading: provider?.isLoading ?? false,
+            errorMessage: provider?.errorMessage,
+            onRetry: provider == null
+                ? null
+                : () {
+                    provider.refreshStatus();
+                  },
           ),
           const SizedBox(height: 16),
           if (kIsWeb)
