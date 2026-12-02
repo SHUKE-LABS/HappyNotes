@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 import '../app_config.dart';
 import '../services/seq_logger.dart';
@@ -30,6 +32,7 @@ class SubscriptionService {
   final TargetPlatform _platform;
   final bool _isWeb;
   final String _productId;
+  final String _basePlanId;
 
   StreamSubscription<List<PurchaseDetails>>? _storeSubscription;
   final StreamController<PurchaseDetails> _purchaseController =
@@ -42,10 +45,12 @@ class SubscriptionService {
     TargetPlatform? platform,
     bool? isWeb,
     String? productId,
+    String? basePlanId,
   })  : _store = store ?? InAppPurchase.instance,
         _platform = platform ?? defaultTargetPlatform,
         _isWeb = isWeb ?? kIsWeb,
-        _productId = (productId ?? AppConfig.subscriptionProductId).trim();
+        _productId = (productId ?? AppConfig.subscriptionProductId).trim(),
+        _basePlanId = (basePlanId ?? AppConfig.subscriptionBasePlanId).trim();
 
   String get productId => _productId;
 
@@ -137,6 +142,59 @@ class SubscriptionService {
     }
   }
 
+  /// Selects the product entry that this app sells from the store response.
+  ///
+  /// Google Play returns one [GooglePlayProductDetails] for each base plan and
+  /// offer. The regular base plan is identified by a null offer ID; its offer
+  /// token is still non-null, so the token cannot be used as the discriminator.
+  ProductDetails? selectProduct(List<ProductDetails> products) {
+    if (products.isEmpty) return null;
+    if (_platform != TargetPlatform.android) return products.first;
+
+    final androidProducts =
+        products.whereType<GooglePlayProductDetails>().toList(growable: false);
+    if (androidProducts.isEmpty) return products.first;
+
+    final productsWithOfferDetails = androidProducts
+        .where((product) => _subscriptionOffer(product) != null)
+        .toList(growable: false);
+    if (productsWithOfferDetails.isEmpty) return products.first;
+
+    if (_basePlanId.isNotEmpty) {
+      for (final product in productsWithOfferDetails) {
+        final offer = _subscriptionOffer(product)!;
+        if (offer.basePlanId == _basePlanId && offer.offerId == null) {
+          return product;
+        }
+      }
+
+      SeqLogger.warning(
+        'SubscriptionService: configured Google Play base plan is '
+        'unavailable: $_basePlanId',
+      );
+      return null;
+    }
+
+    for (final product in productsWithOfferDetails) {
+      if (_subscriptionOffer(product)!.offerId == null) return product;
+    }
+    return products.first;
+  }
+
+  SubscriptionOfferDetailsWrapper? _subscriptionOffer(
+    GooglePlayProductDetails product,
+  ) {
+    final index = product.subscriptionIndex;
+    final offers = product.productDetails.subscriptionOfferDetails;
+    if (index == null ||
+        offers == null ||
+        index < 0 ||
+        index >= offers.length) {
+      return null;
+    }
+    return offers[index];
+  }
+
   Future<void> purchaseSubscription() async {
     if (!isMobilePlatform) {
       throw const SubscriptionStoreException(
@@ -145,10 +203,16 @@ class SubscriptionService {
       );
     }
 
-    final products = await getAvailableProducts();
+    final product = selectProduct(await getAvailableProducts());
+    if (product == null) {
+      throw const SubscriptionStoreException(
+        SubscriptionStoreErrorKind.productUnavailable,
+        'The configured subscription base plan is not available.',
+      );
+    }
     try {
       final initiated = await _store.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: products.single),
+        purchaseParam: PurchaseParam(productDetails: product),
       );
       if (!initiated) {
         throw const SubscriptionStoreException(
