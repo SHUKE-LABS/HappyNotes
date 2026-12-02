@@ -7,7 +7,7 @@ void main() {
       expect(PublicNoteRoute.parse('/note/42')?.noteId, 42);
       expect(
         PublicNoteRoute.parse(
-          'https://happynotes.shukebeta.com/#/note/42',
+          'https://happynotes.shukelabs.com/#/note/42',
         )?.noteId,
         42,
       );
