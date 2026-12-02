@@ -12,7 +12,7 @@ class MastodonApplicationApi {
       'client_name': 'Happy Notes',
       'redirect_uris': AppConfig.mastodonRedirectUri(instanceUrl),
       'scopes': 'read write follow',
-      'website': 'https://happynotes.shukebeta.com'
+      'website': 'https://happynotes.shukelabs.com'
     });
   }
 
