@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.7.9 (2026-12-02)
+
+### Other Changes
+- chore(web): move public origin links to shukelabs.com (#108)
+
 ## v2.7.8 … v2.7.7 (2026-12-01)
 
 ### Fixes
