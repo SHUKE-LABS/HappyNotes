@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.7.9 (2026-12-02)
+## v2.8.0 … v2.7.9 (2026-12-02)
+
+### Features
+- feat: add entitlement subscription paywall (#109)
 
 ### Other Changes
 - chore(web): move public origin links to shukelabs.com (#108)
