@@ -5,6 +5,7 @@ import '../../../services/clipboard_service.dart';
 import '../../../services/image_service.dart';
 import '../../../models/note_model.dart';
 import '../../../utils/util.dart';
+import '../../../services/entitlement_gate.dart';
 import '../../../entities/note.dart';
 import '../image_warning_dialog.dart';
 import 'html_to_markdown_converter.dart';
@@ -34,7 +35,8 @@ class NoteEditController {
   }
 
   void initialize(NoteModel noteModel, Note? note, BuildContext context) {
-    assert(_noteModel == null, 'NoteEditController.initialize() must not be called more than once');
+    assert(_noteModel == null,
+        'NoteEditController.initialize() must not be called more than once');
     // Delay the update to avoid triggering a rebuild during the build phase
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_disposed) return;
@@ -89,17 +91,25 @@ class NoteEditController {
 
     if (imageFile != null) {
       noteModel.setUploading(true);
-      await imageService.uploadImage(
-        imageFile,
-        (text) {
-          noteModel.setUploading(false);
-          noteModel.content += noteModel.content.isEmpty ? text : '\n\n$text';
-        },
-        (error) {
-          noteModel.setUploading(false);
-          Util.showError(scaffoldMessengerState, error);
-        },
-      );
+      try {
+        await imageService.uploadImage(
+          imageFile,
+          (text) {
+            noteModel.setUploading(false);
+            noteModel.content += noteModel.content.isEmpty ? text : '\n\n$text';
+          },
+          (error) {
+            noteModel.setUploading(false);
+            Util.showError(scaffoldMessengerState, error);
+          },
+        );
+      } catch (error) {
+        noteModel.setUploading(false);
+        if (!context.mounted) return;
+        if (!await EntitlementGate.present(context, error)) {
+          Util.showError(scaffoldMessengerState, error.toString());
+        }
+      }
     }
   }
 
@@ -156,6 +166,11 @@ class NoteEditController {
         scaffoldMessengerState,
         'No valid content found in clipboard.',
       );
+    } catch (error) {
+      if (!context.mounted) return;
+      if (!await EntitlementGate.present(context, error)) {
+        Util.showError(scaffoldMessengerState, error.toString());
+      }
     } finally {
       noteModel.setPasting(false);
     }

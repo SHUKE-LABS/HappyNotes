@@ -3,6 +3,8 @@ import 'package:happy_notes/screens/settings/telegram_sync_settings_controller.d
 import '../../dependency_injection.dart';
 import '../../entities/telegram_settings.dart';
 import '../../services/dialog_services.dart';
+import '../../services/entitlement_gate.dart';
+import '../../utils/util.dart';
 import 'add_telegram_setting.dart';
 
 class TelegramSyncSettings extends StatefulWidget {
@@ -13,7 +15,8 @@ class TelegramSyncSettings extends StatefulWidget {
 }
 
 class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
-  final TelegramSyncSettingsController _settingsController = locator<TelegramSyncSettingsController>();
+  final TelegramSyncSettingsController _settingsController =
+      locator<TelegramSyncSettingsController>();
   bool _isLoading = false;
 
   @override
@@ -95,7 +98,8 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                       '${setting.syncType == 4 ? ' - ${setting.syncValue}' : ''}',
                 ),
                 const SizedBox(height: 8),
-                _buildInfoRow('Channel', '${setting.channelName}/${setting.channelId}'),
+                _buildInfoRow(
+                    'Channel', '${setting.channelName}/${setting.channelId}'),
                 const SizedBox(height: 8),
                 _buildInfoRow('Token Remark', setting.tokenRemark ?? ''),
               ],
@@ -104,7 +108,8 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: setting.isActive
                         ? Colors.green.withValues(alpha: 0.1)
@@ -128,7 +133,8 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                 if (!setting.isTested) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.orange.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16),
@@ -150,14 +156,26 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                       _buildActionButton(
                         icon: setting.isActive ? Icons.pause : Icons.play_arrow,
                         label: setting.isActive ? 'Disable' : 'Activate',
-                        iconColor: setting.isActive ? Colors.orange : Colors.green,
+                        iconColor:
+                            setting.isActive ? Colors.orange : Colors.green,
                         compact: isSmallScreen,
                         onPressed: () async {
-                          if (setting.isDisabled) {
-                            await _settingsController.activateTelegramSetting(setting);
-                          }
-                          if (setting.isActive) {
-                            await _settingsController.disableTelegramSetting(setting);
+                          final messenger = ScaffoldMessenger.of(context);
+                          try {
+                            if (setting.isDisabled) {
+                              await _settingsController
+                                  .activateTelegramSetting(setting);
+                            }
+                            if (setting.isActive) {
+                              await _settingsController
+                                  .disableTelegramSetting(setting);
+                            }
+                          } catch (error) {
+                            if (!mounted) return;
+                            if (!await EntitlementGate.present(
+                                context, error)) {
+                              Util.showError(messenger, error.toString());
+                            }
                           }
                           _loadSyncSettings();
                         },
@@ -169,7 +187,8 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                         iconColor: Colors.blue,
                         compact: isSmallScreen,
                         onPressed: () async {
-                          if (await _settingsController.testTelegramSetting(context, setting)) {
+                          if (await _settingsController.testTelegramSetting(
+                              context, setting)) {
                             _loadSyncSettings();
                           }
                         },
@@ -180,8 +199,10 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                       iconColor: Colors.red,
                       compact: isSmallScreen,
                       onPressed: () async {
-                        if (true == await DialogService.showConfirmDialog(context)) {
-                          await _settingsController.deleteTelegramSetting(setting);
+                        if (true ==
+                            await DialogService.showConfirmDialog(context)) {
+                          await _settingsController
+                              .deleteTelegramSetting(setting);
                           _loadSyncSettings();
                         }
                       },
@@ -260,7 +281,8 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         itemCount: _settingsController.telegramSettings.length,
                         itemBuilder: (context, index) {
-                          return _buildSettingCard(_settingsController.telegramSettings[index]);
+                          return _buildSettingCard(
+                              _settingsController.telegramSettings[index]);
                         },
                       ),
               ),

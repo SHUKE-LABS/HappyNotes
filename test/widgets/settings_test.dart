@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:dio/dio.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/app_constants.dart';
+import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
+import 'package:happy_notes/entities/entitlement_status.dart';
 import 'package:happy_notes/entities/user_settings.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
+import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/settings/settings.dart';
+import 'package:happy_notes/services/entitlement_service.dart';
+import 'package:happy_notes/services/subscription_service.dart';
+import 'package:happy_notes/widgets/entitlement_status_card.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
@@ -42,19 +50,88 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
   Future<bool> login(String username, String password) async => false;
 
   @override
-  Future<bool> register(String username, String email, String password) async => false;
+  Future<bool> register(String username, String email, String password) async =>
+      false;
 
   @override
   Future<bool> signInWithGoogle(String idToken) async => false;
 
   @override
-  Future<bool> deleteAccount({String? password, String? idToken}) async => false;
+  Future<bool> deleteAccount({String? password, String? idToken}) async =>
+      false;
 
   @override
   Future<void> logout() async {}
 
   @override
   Future<void> retryAuth() async {}
+}
+
+class _FakeEntitlementService extends EntitlementService {
+  EntitlementStatus? result;
+  Object? failure;
+
+  _FakeEntitlementService({this.result})
+      : super(entitlementApi: EntitlementApi(dio: Dio()));
+
+  @override
+  Future<EntitlementStatus> getStatus() async {
+    final failure = this.failure;
+    if (failure != null) throw failure;
+    return result!;
+  }
+}
+
+class _NoopInAppPurchase implements InAppPurchase {
+  @override
+  noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+EntitlementProvider _provider(_FakeEntitlementService service) {
+  return EntitlementProvider(
+    entitlementService: service,
+    subscriptionService: SubscriptionService(
+      store: _NoopInAppPurchase(),
+      platform: TargetPlatform.android,
+      isWeb: true,
+      productId: 'test.product',
+    ),
+    isWeb: true,
+    platform: TargetPlatform.android,
+  );
+}
+
+EntitlementStatus _status(
+  EntitlementPlan plan, {
+  int daysLeft = 0,
+  DateTime? trialEndsAt,
+  DateTime? premiumExpiresAt,
+}) {
+  return EntitlementStatus(
+    plan: plan,
+    trialEndsAt: trialEndsAt,
+    premiumExpiresAt: premiumExpiresAt,
+    daysLeft: daysLeft,
+    syncPaused: false,
+  );
+}
+
+Future<void> _pumpSettings(
+    WidgetTester tester, EntitlementProvider provider) async {
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: StubAuthProvider()),
+        ChangeNotifierProvider<EntitlementProvider>.value(value: provider),
+      ],
+      child: const MaterialApp(home: Settings()),
+    ),
+  );
+  await tester.pump();
+  await tester.scrollUntilVisible(
+    find.byType(EntitlementStatusCard),
+    500,
+  );
 }
 
 void main() {
@@ -71,10 +148,26 @@ void main() {
         buildSignature: '',
       );
       UserSession().userSettings = [
-        UserSettings(id: 1, userId: 123, settingName: AppConstants.markdownIsEnabled, settingValue: '0'),
-        UserSettings(id: 2, userId: 123, settingName: AppConstants.privateNoteOnlyIsEnabled, settingValue: '0'),
-        UserSettings(id: 3, userId: 123, settingName: AppConstants.pageSize, settingValue: '20'),
-        UserSettings(id: 4, userId: 123, settingName: AppConstants.timezone, settingValue: 'Pacific/Auckland'),
+        UserSettings(
+            id: 1,
+            userId: 123,
+            settingName: AppConstants.markdownIsEnabled,
+            settingValue: '0'),
+        UserSettings(
+            id: 2,
+            userId: 123,
+            settingName: AppConstants.privateNoteOnlyIsEnabled,
+            settingValue: '0'),
+        UserSettings(
+            id: 3,
+            userId: 123,
+            settingName: AppConstants.pageSize,
+            settingValue: '20'),
+        UserSettings(
+            id: 4,
+            userId: 123,
+            settingName: AppConstants.timezone,
+            settingValue: 'Pacific/Auckland'),
       ];
     });
 
@@ -83,7 +176,8 @@ void main() {
       await GetIt.instance.reset();
     });
 
-    testWidgets('rebuild reflects latest settings from user session', (tester) async {
+    testWidgets('rebuild reflects latest settings from user session',
+        (tester) async {
       await tester.pumpWidget(
         ChangeNotifierProvider<AuthProvider>.value(
           value: StubAuthProvider(),
@@ -97,10 +191,26 @@ void main() {
       expect(switches[1].value, isFalse);
 
       UserSession().userSettings = [
-        UserSettings(id: 1, userId: 123, settingName: AppConstants.markdownIsEnabled, settingValue: '1'),
-        UserSettings(id: 2, userId: 123, settingName: AppConstants.privateNoteOnlyIsEnabled, settingValue: '1'),
-        UserSettings(id: 3, userId: 123, settingName: AppConstants.pageSize, settingValue: '20'),
-        UserSettings(id: 4, userId: 123, settingName: AppConstants.timezone, settingValue: 'Pacific/Auckland'),
+        UserSettings(
+            id: 1,
+            userId: 123,
+            settingName: AppConstants.markdownIsEnabled,
+            settingValue: '1'),
+        UserSettings(
+            id: 2,
+            userId: 123,
+            settingName: AppConstants.privateNoteOnlyIsEnabled,
+            settingValue: '1'),
+        UserSettings(
+            id: 3,
+            userId: 123,
+            settingName: AppConstants.pageSize,
+            settingValue: '20'),
+        UserSettings(
+            id: 4,
+            userId: 123,
+            settingName: AppConstants.timezone,
+            settingValue: 'Pacific/Auckland'),
       ];
 
       final dynamic state = tester.state<SettingsState>(find.byType(Settings));
@@ -112,7 +222,8 @@ void main() {
       expect(switches[1].value, isTrue);
     });
 
-    testWidgets('shows sync-target entries including Fanfou and Ember', (tester) async {
+    testWidgets('shows sync-target entries including Fanfou and Ember',
+        (tester) async {
       await tester.pumpWidget(
         ChangeNotifierProvider<AuthProvider>.value(
           value: StubAuthProvider(),
@@ -127,7 +238,78 @@ void main() {
       expect(find.text('Ember Sync'), findsOneWidget);
     });
 
-    testWidgets('opens the account deletion flow from Settings', (tester) async {
+    testWidgets('renders every plan and detail on the Settings surface',
+        (tester) async {
+      final service = _FakeEntitlementService(
+        result: _status(
+          EntitlementPlan.trial,
+          daysLeft: 7,
+          trialEndsAt: DateTime.utc(2027, 1, 2),
+        ),
+      );
+      final provider = _provider(service);
+      await provider.refreshStatus();
+      await _pumpSettings(tester, provider);
+
+      expect(find.text('Plan: Trial'), findsOneWidget);
+      expect(find.text('7 days left in your free trial.'), findsOneWidget);
+
+      service.result = _status(EntitlementPlan.free);
+      await provider.refreshStatus();
+      await tester.pump();
+      expect(find.text('Plan: Free'), findsOneWidget);
+
+      service.result = _status(
+        EntitlementPlan.premium,
+        premiumExpiresAt: DateTime.utc(2027, 1, 2),
+      );
+      await provider.refreshStatus();
+      await tester.pump();
+      expect(find.text('Plan: Premium'), findsOneWidget);
+      expect(find.textContaining('Premium until'), findsOneWidget);
+
+      service.result = _status(EntitlementPlan.lifetime);
+      await provider.refreshStatus();
+      await tester.pump();
+      expect(find.text('Plan: Lifetime'), findsOneWidget);
+      expect(find.text('Lifetime access.'), findsOneWidget);
+      provider.dispose();
+    });
+
+    testWidgets('does not present an unloaded or failed status as Free',
+        (tester) async {
+      final service = _FakeEntitlementService();
+      final provider = _provider(service);
+      service.failure = StateError('status unavailable');
+      await provider.refreshStatus();
+      await _pumpSettings(tester, provider);
+
+      expect(find.text('Plan unavailable'), findsOneWidget);
+      expect(find.textContaining('status unavailable'), findsOneWidget);
+      expect(find.text('Plan: Free'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+
+      service.failure = null;
+      service.result = _status(EntitlementPlan.premium);
+      await provider.refreshStatus();
+      await tester.pump();
+      expect(find.text('Plan: Premium'), findsOneWidget);
+
+      service.failure = StateError('refresh failed');
+      await provider.refreshStatus();
+      await tester.pump();
+      expect(find.text('Plan: Premium'), findsOneWidget);
+      expect(find.textContaining('refresh failed'), findsOneWidget);
+
+      provider.clearAllData();
+      await tester.pump();
+      expect(find.text('Plan unavailable'), findsOneWidget);
+      expect(find.text('Plan: Free'), findsNothing);
+      provider.dispose();
+    });
+
+    testWidgets('opens the account deletion flow from Settings',
+        (tester) async {
       await tester.pumpWidget(
         ChangeNotifierProvider<AuthProvider>.value(
           value: StubAuthProvider(),

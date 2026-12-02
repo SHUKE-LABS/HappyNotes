@@ -1,5 +1,6 @@
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/apis/client_version_policy_api.dart';
+import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/apis/ember_user_account_api.dart';
 import 'package:happy_notes/apis/file_uploader_api.dart';
 import 'package:happy_notes/apis/user_settings_api.dart';
@@ -12,6 +13,7 @@ import 'package:happy_notes/screens/settings/settings_controller.dart';
 import 'package:happy_notes/screens/components/controllers/tag_cloud_controller.dart';
 import 'package:happy_notes/services/account_service.dart';
 import 'package:happy_notes/services/client_version_update_service.dart';
+import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
 import 'package:happy_notes/services/google_auth_service.dart';
 import 'package:happy_notes/services/image_service.dart';
@@ -28,6 +30,7 @@ import 'package:happy_notes/services/notes_services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/services/telegram_settings_service.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
+import 'package:happy_notes/services/subscription_service.dart';
 import 'package:happy_notes/utils/token_utils.dart';
 import 'package:happy_notes/screens/components/controllers/html_to_markdown_converter.dart';
 
@@ -52,6 +55,7 @@ void _registerApis() {
   locator.registerLazySingleton(() => FileUploaderApi());
   locator.registerLazySingleton(() => AccountApi());
   locator.registerLazySingleton(() => ClientVersionPolicyApi());
+  locator.registerLazySingleton(() => EntitlementApi());
   locator.registerLazySingleton(() => UserSettingsApi());
   locator.registerLazySingleton(() => EmberUserAccountApi());
   locator.registerLazySingleton(() => TelegramSettingsApi());
@@ -77,15 +81,27 @@ void _registerServices() {
   locator.registerLazySingleton(
     () => ClientVersionUpdateService(policyApi: locator()),
   );
-  locator.registerLazySingleton(() => UserSettingsService(userSettingsApi: locator()));
-  locator.registerLazySingleton(() => EmberUserAccountService(emberUserAccountApi: locator()));
-  locator.registerLazySingleton(() => TelegramSettingsService(telegramSettingsApi: locator()));
-  locator.registerLazySingleton(() => MastodonApplicationService(mastodonApplicationApi: locator()));
-  locator.registerLazySingleton(() => MastodonUserAccountService(mastodonUserAccountApi: locator()));
   locator.registerLazySingleton(
-      () => MastodonService(mastodonApplicationService: locator(), mastodonUserAccountService: locator()));
-  locator.registerLazySingleton(() => FanfouUserAccountService(fanfouUserAccountApi: locator()));
-  locator.registerLazySingleton(() => FanfouService(fanfouUserAccountService: locator()));
+    () => EntitlementService(entitlementApi: locator()),
+  );
+  locator.registerLazySingleton(() => SubscriptionService());
+  locator.registerLazySingleton(
+      () => UserSettingsService(userSettingsApi: locator()));
+  locator.registerLazySingleton(
+      () => EmberUserAccountService(emberUserAccountApi: locator()));
+  locator.registerLazySingleton(
+      () => TelegramSettingsService(telegramSettingsApi: locator()));
+  locator.registerLazySingleton(
+      () => MastodonApplicationService(mastodonApplicationApi: locator()));
+  locator.registerLazySingleton(
+      () => MastodonUserAccountService(mastodonUserAccountApi: locator()));
+  locator.registerLazySingleton(() => MastodonService(
+      mastodonApplicationService: locator(),
+      mastodonUserAccountService: locator()));
+  locator.registerLazySingleton(
+      () => FanfouUserAccountService(fanfouUserAccountApi: locator()));
+  locator.registerLazySingleton(
+      () => FanfouService(fanfouUserAccountService: locator()));
 
   // Note: NoteUpdateCoordinator will be registered later in main.dart
   // after AppStateProvider is created, due to circular dependency
@@ -96,10 +112,14 @@ void _registerControllers() {
         accountService: locator(),
         userSettingsService: locator(),
       ));
-  locator.registerLazySingleton(() => TelegramSyncSettingsController(telegramSettingService: locator()));
-  locator.registerLazySingleton(() => EmberSyncSettingsController(emberUserAccountService: locator()));
-  locator.registerLazySingleton(() => MastodonSyncSettingsController(mastodonUserAccountService: locator()));
-  locator.registerLazySingleton(() => FanfouSyncSettingsController(fanfouUserAccountService: locator()));
+  locator.registerLazySingleton(
+      () => TelegramSyncSettingsController(telegramSettingService: locator()));
+  locator.registerLazySingleton(
+      () => EmberSyncSettingsController(emberUserAccountService: locator()));
+  locator.registerLazySingleton(() =>
+      MastodonSyncSettingsController(mastodonUserAccountService: locator()));
+  locator.registerLazySingleton(
+      () => FanfouSyncSettingsController(fanfouUserAccountService: locator()));
   locator.registerFactory(() => NewNoteController());
   locator.registerFactory(() => TagCloudController());
 }

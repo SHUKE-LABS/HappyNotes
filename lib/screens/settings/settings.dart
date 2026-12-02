@@ -14,6 +14,7 @@ import 'package:happy_notes/screens/settings/delete_account_page.dart';
 import 'package:happy_notes/entities/user.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
+import 'package:happy_notes/providers/entitlement_provider.dart';
 
 import '../../app_config.dart';
 import '../../app_constants.dart';
@@ -22,6 +23,9 @@ import '../../utils/timezone_helper.dart';
 import '../../utils/app_version.dart';
 import '../components/timezone_dropdown_item.dart';
 import '../trash_bin/trash_bin_page.dart';
+import '../../screens/subscription/subscription_paywall.dart';
+import '../../widgets/entitlement_status_card.dart';
+import '../../widgets/get_the_app_entry.dart';
 
 class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
@@ -115,7 +119,8 @@ class SettingsState extends State<Settings> {
                   ),
                 )
               : IconButton(
-                  icon: (_currentUser?.gravatar != null && _currentUser!.gravatar.isNotEmpty)
+                  icon: (_currentUser?.gravatar != null &&
+                          _currentUser!.gravatar.isNotEmpty)
                       ? CircleAvatar(
                           radius: 18,
                           backgroundImage: NetworkImage(_currentUser!.gravatar),
@@ -131,7 +136,8 @@ class SettingsState extends State<Settings> {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const ProfilePage()),
+                      MaterialPageRoute(
+                          builder: (context) => const ProfilePage()),
                     );
                   },
                 ),
@@ -148,7 +154,8 @@ class SettingsState extends State<Settings> {
                 value: AppConfig.pageSize,
                 onChanged: (int? newValue) async {
                   if (newValue == null) return;
-                  final result = await _settingsController.save(context, AppConstants.pageSize, newValue.toString());
+                  final result = await _settingsController.save(
+                      context, AppConstants.pageSize, newValue.toString());
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -172,7 +179,8 @@ class SettingsState extends State<Settings> {
                   value: AppConfig.timezone,
                   onChanged: (String? newValue) async {
                     if (newValue != null) {
-                      final result = await _settingsController.save(context, AppConstants.timezone, newValue);
+                      final result = await _settingsController.save(
+                          context, AppConstants.timezone, newValue);
                       if (result && mounted) {
                         setState(() {});
                       }
@@ -187,8 +195,8 @@ class SettingsState extends State<Settings> {
               trailing: Switch(
                 value: AppConfig.markdownIsEnabled,
                 onChanged: (bool newValue) async {
-                  final result =
-                      await _settingsController.save(context, AppConstants.markdownIsEnabled, newValue ? "1" : "0");
+                  final result = await _settingsController.save(context,
+                      AppConstants.markdownIsEnabled, newValue ? "1" : "0");
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -202,7 +210,9 @@ class SettingsState extends State<Settings> {
                 value: AppConfig.privateNoteOnlyIsEnabled,
                 onChanged: (bool newValue) async {
                   final result = await _settingsController.save(
-                      context, AppConstants.privateNoteOnlyIsEnabled, newValue ? "1" : "0");
+                      context,
+                      AppConstants.privateNoteOnlyIsEnabled,
+                      newValue ? "1" : "0");
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -215,7 +225,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const TelegramSyncSettings()),
+                  MaterialPageRoute(
+                      builder: (context) => const TelegramSyncSettings()),
                 );
               },
             ),
@@ -225,7 +236,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const MastodonSyncSettings()),
+                  MaterialPageRoute(
+                      builder: (context) => const MastodonSyncSettings()),
                 );
               },
             ),
@@ -235,7 +247,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const FanfouSyncSettings()),
+                  MaterialPageRoute(
+                      builder: (context) => const FanfouSyncSettings()),
                 );
               },
             ),
@@ -252,6 +265,29 @@ class SettingsState extends State<Settings> {
                 );
               },
             ),
+            Builder(
+              builder: (context) {
+                final provider = Provider.of<EntitlementProvider?>(context);
+                return EntitlementStatusCard(
+                  status: provider?.status,
+                  isLoading: provider?.isLoading ?? false,
+                  errorMessage: provider?.errorMessage,
+                  onRetry: provider == null
+                      ? null
+                      : () {
+                          provider.refreshStatus();
+                        },
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SubscriptionPaywall()),
+                    );
+                  },
+                );
+              },
+            ),
+            if (kIsWeb) const GetTheAppEntry(),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.delete_outline),
@@ -267,12 +303,14 @@ class SettingsState extends State<Settings> {
             ListTile(
               leading: const Icon(Icons.person_remove_outlined),
               title: const Text('Delete account'),
-              subtitle: const Text('Permanently delete your account and notes.'),
+              subtitle:
+                  const Text('Permanently delete your account and notes.'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const DeleteAccountPage()),
+                  MaterialPageRoute(
+                      builder: (context) => const DeleteAccountPage()),
                 );
               },
             ),

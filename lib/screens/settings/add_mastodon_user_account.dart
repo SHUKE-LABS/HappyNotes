@@ -4,6 +4,7 @@ import '../../dependency_injection.dart';
 import '../../services/mastodon_service.dart';
 import '../../utils/open_auth_url.dart';
 import '../../utils/util.dart';
+import '../../services/entitlement_gate.dart';
 
 class AddMastodonUserAccount extends StatefulWidget {
   final MastodonUserAccount? setting;
@@ -16,7 +17,8 @@ class AddMastodonUserAccount extends StatefulWidget {
 
 class AddMastodonUserAccountState extends State<AddMastodonUserAccount> {
   final _mastodonService = locator<MastodonService>();
-  final TextEditingController _instanceController = TextEditingController(text: 'https://mastodon.social');
+  final TextEditingController _instanceController =
+      TextEditingController(text: 'https://mastodon.social');
 
   @override
   Widget build(BuildContext context) {
@@ -54,17 +56,22 @@ class AddMastodonUserAccountState extends State<AddMastodonUserAccount> {
     var navigator = Navigator.of(context);
     try {
       var instanceUrl = _instanceController.text.toLowerCase().trim();
-      if (!instanceUrl.startsWith('http://') && !instanceUrl.startsWith('https://')) {
+      if (!instanceUrl.startsWith('http://') &&
+          !instanceUrl.startsWith('https://')) {
         instanceUrl = 'https://$instanceUrl';
       }
       if (instanceUrl.endsWith('/')) {
         instanceUrl = instanceUrl.substring(0, instanceUrl.length - 1);
       }
-      await _mastodonService.authorize(instanceUrl, (url) => openAuthUrl(context, url));
+      await _mastodonService.authorize(
+          instanceUrl, (url) => openAuthUrl(context, url));
       Util.showInfo(scaffoldMessengerState, 'Authorization successful');
       navigator.pop();
     } catch (e) {
-      Util.showError(scaffoldMessengerState, 'Authorization failed: $e');
+      if (!context.mounted) return;
+      if (!await EntitlementGate.present(context, e)) {
+        Util.showError(scaffoldMessengerState, 'Authorization failed: $e');
+      }
     }
   }
 }

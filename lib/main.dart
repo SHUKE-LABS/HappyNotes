@@ -13,6 +13,7 @@ import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/providers/discovery_provider.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/app_state_provider.dart';
+import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/initial_page.dart';
 import 'package:happy_notes/screens/main_menu.dart';
@@ -65,6 +66,13 @@ void main() async {
       providers: [
         // Create individual providers first
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider<EntitlementProvider>(
+          create: (context) => EntitlementProvider(
+            authProvider: Provider.of<AuthProvider>(context, listen: false),
+            entitlementService: di.locator(),
+            subscriptionService: di.locator(),
+          ),
+        ),
         ChangeNotifierProvider(
           create: (_) => NotesProvider(di.locator(), di.locator()),
         ),
