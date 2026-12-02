@@ -1,0 +1,320 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:happy_notes/apis/entitlement_api.dart';
+import 'package:happy_notes/entities/entitlement_status.dart';
+import 'package:happy_notes/providers/entitlement_provider.dart';
+import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
+import 'package:happy_notes/services/entitlement_service.dart';
+import 'package:happy_notes/services/subscription_service.dart';
+import 'package:happy_notes/widgets/entitlement_status_card.dart';
+
+class _FakeEntitlementService extends EntitlementService {
+  EntitlementStatus status;
+  EntitlementStatus verifiedStatus;
+  int statusCalls = 0;
+  int appleCalls = 0;
+  int googleCalls = 0;
+  String? lastAppleTransaction;
+  String? lastGoogleToken;
+
+  _FakeEntitlementService({
+    required this.status,
+    required this.verifiedStatus,
+  }) : super(entitlementApi: EntitlementApi(dio: Dio()));
+
+  @override
+  Future<EntitlementStatus> getStatus() async {
+    statusCalls++;
+    return status;
+  }
+
+  @override
+  Future<EntitlementStatus> verifyApple(String transactionId) async {
+    appleCalls++;
+    lastAppleTransaction = transactionId;
+    return verifiedStatus;
+  }
+
+  @override
+  Future<EntitlementStatus> verifyGoogle(String purchaseToken) async {
+    googleCalls++;
+    lastGoogleToken = purchaseToken;
+    return verifiedStatus;
+  }
+}
+
+class _NoopInAppPurchase implements InAppPurchase {
+  @override
+  noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _FakeSubscriptionService extends SubscriptionService {
+  final StreamController<PurchaseDetails> _updates =
+      StreamController<PurchaseDetails>.broadcast();
+  final List<ProductDetails> products;
+  int completedPurchases = 0;
+
+  _FakeSubscriptionService({this.products = const []})
+      : super(
+          store: _NoopInAppPurchase(),
+          platform: TargetPlatform.iOS,
+          isWeb: false,
+          productId: 'happynotes.premium',
+        );
+
+  @override
+  Stream<PurchaseDetails> get purchaseStream => _updates.stream;
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<List<ProductDetails>> getAvailableProducts() async => products;
+
+  @override
+  Future<void> purchaseSubscription() async {}
+
+  @override
+  Future<void> restorePurchases() async {}
+
+  @override
+  Future<void> completePurchase(PurchaseDetails purchase) async {
+    completedPurchases++;
+    purchase.pendingCompletePurchase = false;
+  }
+
+  void emit(PurchaseDetails purchase) => _updates.add(purchase);
+
+  @override
+  Future<void> dispose() async {
+    await _updates.close();
+  }
+}
+
+EntitlementStatus _status(
+  EntitlementPlan plan, {
+  int daysLeft = 0,
+  DateTime? trialEndsAt,
+  DateTime? premiumExpiresAt,
+}) {
+  return EntitlementStatus(
+    plan: plan,
+    trialEndsAt: trialEndsAt,
+    premiumExpiresAt: premiumExpiresAt,
+    daysLeft: daysLeft,
+    syncPaused: false,
+  );
+}
+
+PurchaseDetails _purchase({
+  required PurchaseStatus status,
+  String? purchaseId,
+  String serverVerificationData = 'server-token',
+}) {
+  return PurchaseDetails(
+    purchaseID: purchaseId,
+    productID: 'happynotes.premium',
+    verificationData: PurchaseVerificationData(
+      localVerificationData: 'local-data',
+      serverVerificationData: serverVerificationData,
+      source: 'test',
+    ),
+    transactionDate: '1700000000000',
+    status: status,
+  )..pendingCompletePurchase = true;
+}
+
+Future<void> _settle() async {
+  await Future<void>.delayed(Duration.zero);
+  await Future<void>.delayed(Duration.zero);
+}
+
+void main() {
+  testWidgets('renders every entitlement plan in settings-style cards',
+      (tester) async {
+    final statuses = [
+      _status(EntitlementPlan.trial, daysLeft: 7),
+      _status(EntitlementPlan.free),
+      _status(EntitlementPlan.premium,
+          premiumExpiresAt: DateTime.utc(2027, 1, 2)),
+      _status(EntitlementPlan.lifetime),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListView(
+          children: [
+            for (final status in statuses)
+              EntitlementStatusCard(status: status),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Plan: Trial'), findsOneWidget);
+    expect(find.text('Plan: Free'), findsOneWidget);
+    expect(find.text('Plan: Premium'), findsOneWidget);
+    expect(find.text('Plan: Lifetime'), findsOneWidget);
+  });
+
+  test('shows the seven-day trial reminder once per trial end', () async {
+    SharedPreferences.setMockInitialValues({});
+    final trialEnd = DateTime.utc(2027, 1, 2);
+    final service = _FakeEntitlementService(
+      status: _status(
+        EntitlementPlan.trial,
+        daysLeft: 7,
+        trialEndsAt: trialEnd,
+      ),
+      verifiedStatus: _status(EntitlementPlan.trial, daysLeft: 7),
+    );
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: _FakeSubscriptionService(),
+      isWeb: true,
+      platform: TargetPlatform.android,
+    );
+
+    await provider.refreshStatus();
+    expect(await provider.consumeTrialReminder(), isTrue);
+    expect(await provider.consumeTrialReminder(), isFalse);
+    provider.dispose();
+  });
+
+  test('verifies a completed Apple purchase before changing status', () async {
+    final service = _FakeEntitlementService(
+      status: _status(EntitlementPlan.trial, daysLeft: 30),
+      verifiedStatus: _status(
+        EntitlementPlan.premium,
+        premiumExpiresAt: DateTime.utc(2027, 12, 31),
+      ),
+    );
+    final store = _FakeSubscriptionService();
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+
+    await provider.refreshStatus();
+    await provider.initialize();
+    final purchase = _purchase(
+      status: PurchaseStatus.purchased,
+      purchaseId: 'apple-transaction-1',
+    );
+    store.emit(purchase);
+    await _settle();
+
+    expect(service.appleCalls, 1);
+    expect(service.lastAppleTransaction, 'apple-transaction-1');
+    expect(provider.status.plan, EntitlementPlan.premium);
+    expect(store.completedPurchases, 1);
+    provider.dispose();
+  });
+
+  test('uses the Google purchase token for Android verification', () async {
+    final service = _FakeEntitlementService(
+      status: _status(EntitlementPlan.free),
+      verifiedStatus: _status(EntitlementPlan.premium),
+    );
+    final store = _FakeSubscriptionService();
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.android,
+    );
+
+    await provider.refreshStatus();
+    await provider.initialize();
+    store.emit(
+      _purchase(
+        status: PurchaseStatus.purchased,
+        purchaseId: 'android-order-id',
+        serverVerificationData: 'google-purchase-token',
+      ),
+    );
+    await _settle();
+
+    expect(service.googleCalls, 1);
+    expect(service.lastGoogleToken, 'google-purchase-token');
+    expect(provider.status.plan, EntitlementPlan.premium);
+    provider.dispose();
+  });
+
+  test('failed and cancelled purchases keep the previous status', () async {
+    final initial = _status(EntitlementPlan.free);
+    final service = _FakeEntitlementService(
+      status: initial,
+      verifiedStatus: _status(EntitlementPlan.premium),
+    );
+    final store = _FakeSubscriptionService();
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+
+    await provider.refreshStatus();
+    await provider.initialize();
+    store.emit(_purchase(status: PurchaseStatus.canceled));
+    await _settle();
+    expect(provider.status, initial);
+    expect(provider.errorMessage, 'Purchase cancelled by user.');
+
+    store.emit(_purchase(status: PurchaseStatus.error));
+    await _settle();
+    expect(provider.status, initial);
+    expect(provider.errorKind, EntitlementProviderErrorKind.purchaseFailed);
+    provider.dispose();
+  });
+
+  testWidgets('shows the store-provided price on the paywall', (tester) async {
+    final service = _FakeEntitlementService(
+      status: _status(EntitlementPlan.trial, daysLeft: 30),
+      verifiedStatus: _status(EntitlementPlan.premium),
+    );
+    final store = _FakeSubscriptionService(
+      products: [
+        ProductDetails(
+          id: 'happynotes.premium',
+          title: 'Happy Notes Premium',
+          description: 'Annual subscription',
+          price: r'NZ$9.99',
+          rawPrice: 9.99,
+          currencyCode: 'NZD',
+        ),
+      ],
+    );
+    final provider = EntitlementProvider(
+      entitlementService: service,
+      subscriptionService: store,
+      isWeb: false,
+      platform: TargetPlatform.iOS,
+    );
+    await provider.refreshStatus();
+    await provider.loadProducts();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChangeNotifierProvider<EntitlementProvider>.value(
+          value: provider,
+          child: const SubscriptionPaywall(),
+        ),
+      ),
+    );
+
+    expect(find.text('Happy Notes Premium'), findsOneWidget);
+    expect(find.text(r'NZ$9.99'), findsOneWidget);
+    provider.dispose();
+  });
+}

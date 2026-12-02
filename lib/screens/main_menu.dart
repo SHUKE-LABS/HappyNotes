@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/navigation/rail_navigation.dart';
 import 'package:happy_notes/screens/settings/settings.dart';
 import 'package:happy_notes/screens/tags/my_tags_page.dart';
@@ -27,11 +29,58 @@ class MainMenuState extends State<MainMenu> {
   final GlobalKey<HomePageState> homePageKey = GlobalKey<HomePageState>();
   final GlobalKey<MemoriesState> memoriesKey = GlobalKey<MemoriesState>();
   final GlobalKey<SettingsState> settingsKey = GlobalKey<SettingsState>();
+  EntitlementProvider? _entitlementProvider;
+  bool _reminderInFlight = false;
 
   @override
   void initState() {
     super.initState();
     _selectedIndex = widget.initialPageIndex;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = Provider.of<EntitlementProvider?>(context);
+    if (identical(provider, _entitlementProvider)) return;
+
+    _entitlementProvider?.removeListener(_onEntitlementChanged);
+    _entitlementProvider = provider;
+    provider?.addListener(_onEntitlementChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowTrialReminder();
+    });
+  }
+
+  void _onEntitlementChanged() {
+    _maybeShowTrialReminder();
+  }
+
+  Future<void> _maybeShowTrialReminder() async {
+    final provider = _entitlementProvider;
+    if (_reminderInFlight || provider == null || !mounted) return;
+    _reminderInFlight = true;
+    try {
+      if (!await provider.consumeTrialReminder() || !mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Your trial is nearly over'),
+          content: Text(
+            'Your free trial ends in ${provider.status.daysLeft} days. '
+            'Subscribe in the app to keep using cost-bearing features.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      _reminderInFlight = false;
+    }
   }
 
   LazyLoadIndexedStack _getPage(int index) {
@@ -79,7 +128,9 @@ class MainMenuState extends State<MainMenu> {
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
         if (!didPop) {
-          if (true == await DialogService.showConfirmDialog(context, title: 'Yes to quit Happy Notes')) {
+          if (true ==
+              await DialogService.showConfirmDialog(context,
+                  title: 'Yes to quit Happy Notes')) {
             SystemNavigator.pop();
           }
         }
@@ -87,7 +138,10 @@ class MainMenuState extends State<MainMenu> {
       child: Scaffold(
         body: Row(
           children: [
-            if (isDesktop) RailNavigation(selectedIndex: _selectedIndex, onDestinationSelected: switchToPage),
+            if (isDesktop)
+              RailNavigation(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: switchToPage),
             Expanded(
               child: _getPage(_selectedIndex),
             ),
@@ -104,5 +158,11 @@ class MainMenuState extends State<MainMenu> {
               ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _entitlementProvider?.removeListener(_onEntitlementChanged);
+    super.dispose();
   }
 }

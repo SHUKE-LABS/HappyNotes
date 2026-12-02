@@ -52,6 +52,16 @@ After the API version-policy endpoint from HappyNotes.Api#66 is deployed to prod
 - Set the platform's `StoreUrl` to its App Store or Google Play listing.
 - Smoke-test `GET /ClientVersionPolicy/Get?platform=ios` and `platform=android` in production before shipping the client. The response must be HTTP 200 and include all four policy fields.
 
+## Subscription product
+
+Mobile builds query the single store subscription configured by the
+`SUBSCRIPTION_PRODUCT_ID` value in the build environment file (for example,
+`.env.production`). Keep that value aligned with the allowlisted product IDs
+configured in HappyNotes.Api for Apple and Google Play. The paywall displays
+the title and localized price returned by the store; no price is committed to
+the client. An empty value leaves the paywall unavailable until the store
+catalog is configured.
+
 ## Store-launch baseline
 
 After this foundation lands, run the Version workflow manually with `release_as=2.0.0` on the merged `master` commit. This creates the store-launch baseline above both the legacy `1.1.4` release and the existing `v0.x` tags.

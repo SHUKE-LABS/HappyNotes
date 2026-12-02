@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/settings/mastodon_sync_settings_controller.dart';
 import '../../dependency_injection.dart';
 import '../../services/dialog_services.dart';
+import '../../services/entitlement_gate.dart';
 import '../../utils/util.dart';
 import 'add_mastodon_user_account.dart';
 
@@ -14,7 +15,8 @@ class MastodonSyncSettings extends StatefulWidget {
 }
 
 class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
-  final MastodonSyncSettingsController _settingsController = locator<MastodonSyncSettingsController>();
+  final MastodonSyncSettingsController _settingsController =
+      locator<MastodonSyncSettingsController>();
 
   @override
   void didChangeDependencies() {
@@ -68,13 +70,17 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
                         TextSpan(
                           style: DefaultTextStyle.of(context).style,
                           children: [
-                            const TextSpan(text: 'Sync Type: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                            const TextSpan(
+                                text: 'Sync Type: ',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
                             TextSpan(
                               text: setting.syncTypeText,
-                              style: const TextStyle(color: Colors.blue, fontSize: 16),
+                              style: const TextStyle(
+                                  color: Colors.blue, fontSize: 16),
                               recognizer: TapGestureRecognizer()
                                 ..onTap = () async {
-                                  await _settingsController.nextSyncType(context, setting);
+                                  await _settingsController.nextSyncType(
+                                      context, setting);
                                   _loadSyncSettings();
                                 },
                             ),
@@ -85,7 +91,9 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
                         TextSpan(
                           style: DefaultTextStyle.of(context).style,
                           children: [
-                            const TextSpan(text: 'Instance: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                            const TextSpan(
+                                text: 'Instance: ',
+                                style: TextStyle(fontWeight: FontWeight.bold)),
                             TextSpan(text: setting.instanceUrl),
                           ],
                         ),
@@ -113,30 +121,39 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
                       if (setting.isActive || setting.isDisabled)
                         TextButton.icon(
                           onPressed: () async {
-                            final scaffoldMessenger = ScaffoldMessenger.of(context);
+                            final scaffoldMessenger =
+                                ScaffoldMessenger.of(context);
                             try {
                               if (setting.isDisabled) {
-                                await _settingsController.activateMastodonSetting(setting);
+                                await _settingsController
+                                    .activateMastodonSetting(setting);
                               }
                               if (setting.isActive) {
-                                await _settingsController.disableMastodonSetting(setting);
+                                await _settingsController
+                                    .disableMastodonSetting(setting);
                               }
                             } catch (e) {
-                              if (!mounted) return;
-                              Util.showError(scaffoldMessenger, e.toString());
+                              if (!context.mounted) return;
+                              if (!await EntitlementGate.present(context, e)) {
+                                Util.showError(scaffoldMessenger, e.toString());
+                              }
                             }
                             _loadSyncSettings();
                           },
                           icon: Icon(
                             setting.isActive ? Icons.pause : Icons.play_arrow,
-                            color: setting.isActive ? Colors.orange : Colors.green,
+                            color:
+                                setting.isActive ? Colors.orange : Colors.green,
                           ),
-                          label: Text(setting.isActive ? 'Disable' : 'Activate'),
+                          label:
+                              Text(setting.isActive ? 'Disable' : 'Activate'),
                         ),
                       TextButton.icon(
                         onPressed: () async {
-                          if (true == await DialogService.showConfirmDialog(context)) {
-                            await _settingsController.deleteMastodonSetting(setting);
+                          if (true ==
+                              await DialogService.showConfirmDialog(context)) {
+                            await _settingsController
+                                .deleteMastodonSetting(setting);
                             _loadSyncSettings();
                           }
                         },

@@ -4,6 +4,7 @@ import '../../dependency_injection.dart';
 import '../../services/dialog_services.dart';
 import 'telegram_sync_settings_controller.dart';
 import '../../utils/util.dart'; // Import Util
+import '../../services/entitlement_gate.dart';
 
 class AddTelegramSetting extends StatefulWidget {
   final TelegramSettings? setting;
@@ -22,7 +23,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
   final _formKey = GlobalKey<FormState>();
   int _syncType = 3;
   bool _isLoading = false;
-  final TelegramSyncSettingsController _settingsController = locator<TelegramSyncSettingsController>();
+  final TelegramSyncSettingsController _settingsController =
+      locator<TelegramSyncSettingsController>();
 
   @override
   void initState() {
@@ -63,7 +65,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
           labelText: label,
           hintText: hint,
           border: const OutlineInputBorder(),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           errorMaxLines: 2,
         ),
         validator: validator ??
@@ -81,6 +84,7 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
+    final messenger = ScaffoldMessenger.of(context);
 
     try {
       final setting = TelegramSettings(
@@ -98,7 +102,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
         final testNow = await DialogService.showConfirmDialog(
           context,
           title: 'Test this setting?',
-          text: "This setting hasn't been tested yet and may not sync. Test it now?",
+          text:
+              "This setting hasn't been tested yet and may not sync. Test it now?",
           noText: 'Later',
           yesText: 'Test now',
         );
@@ -114,8 +119,10 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
       }
     } catch (e) {
       if (mounted) {
-        Util.showError(
-            ScaffoldMessenger.of(context), 'Failed to save settings: ${e.toString()}'); // Replaced showSnackBar
+        if (!context.mounted) return;
+        if (!await EntitlementGate.present(context, e)) {
+          Util.showError(messenger, 'Failed to save settings: ${e.toString()}');
+        }
       }
     } finally {
       if (mounted) {
@@ -171,7 +178,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                         decoration: const InputDecoration(
                           labelText: 'Source Note',
                           border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
                         ),
                         initialValue: _syncType,
                         items: const [
@@ -192,7 +200,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                             child: Text('Notes with Specific Tag'),
                           ),
                         ],
-                        onChanged: (value) => setState(() => _syncType = value!),
+                        onChanged: (value) =>
+                            setState(() => _syncType = value!),
                         validator: (value) {
                           if (value == null) {
                             return 'Please select a source note type';
@@ -207,7 +216,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                           label: 'Tag',
                           hint: 'Enter tag text, such as "memories"',
                           validator: (value) {
-                            if (_syncType == 4 && (value == null || value.trim().isEmpty)) {
+                            if (_syncType == 4 &&
+                                (value == null || value.trim().isEmpty)) {
                               return 'Tag is required for tag-based sync';
                             }
                             return null;
@@ -257,7 +267,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
                       : const Text(

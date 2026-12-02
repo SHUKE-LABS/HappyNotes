@@ -17,4 +17,5 @@ class AppConstants {
   static const String seqApiUrl = 'seqApiUrl';
   static const String googleServerClientId = 'googleServerClientId';
   static const String envName = 'envName';
+  static const String subscriptionProductId = 'subscriptionProductId';
 }

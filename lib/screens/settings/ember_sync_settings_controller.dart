@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../entities/ember_user_account.dart';
 import '../../services/ember_user_account_service.dart';
+import '../../services/entitlement_gate.dart';
 import '../../utils/util.dart';
 
 class EmberSyncSettingsController {
@@ -18,6 +19,8 @@ class EmberSyncSettingsController {
       emberAccounts = await _emberUserAccountService.getAll();
       return true;
     } catch (error) {
+      if (!context.mounted) return false;
+      if (await EntitlementGate.present(context, error)) return false;
       Util.showError(messenger, 'Failed to load Ember accounts: $error');
       return false;
     }
@@ -80,6 +83,8 @@ class EmberSyncSettingsController {
     try {
       return await action();
     } catch (error) {
+      if (!context.mounted) return false;
+      if (await EntitlementGate.present(context, error)) return false;
       Util.showError(messenger, '$message: $error');
       return false;
     }

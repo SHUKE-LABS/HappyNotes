@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter/foundation.dart'; // For kIsWeb
 import 'package:gal/gal.dart';
 import '../app_config.dart';
+import '../exceptions/api_exception.dart';
 import '../utils/util.dart';
 import 'seq_logger.dart';
 import '../apis/file_uploader_api.dart';
@@ -80,12 +81,36 @@ class ImageService {
             '![image](${AppConfig.imgBaseUrl}/${AppConfig.defaultDisplayImageWidth}${img['path']}${img['md5']}${img['fileExt']})';
         onSuccess(text);
       } else {
+        final entitlementError = _entitlementError(response.data);
+        if (entitlementError != null) throw entitlementError;
         onError(
             'Failed to upload image ${imageFile.filename}: ${response.data['msg']} (${response.statusCode})');
       }
     } catch (e) {
+      final entitlementError = _entitlementError(e);
+      if (entitlementError != null) throw entitlementError;
       onError(e.toString());
     }
+  }
+
+  ApiException? _entitlementError(Object error) {
+    if (ApiException.errorCodeOf(error) != 110) return null;
+    if (error is ApiException) return error;
+
+    dynamic result;
+    if (error is DioException) {
+      result = error.response?.data;
+    } else {
+      result = error;
+    }
+    if (result is Map) {
+      return ApiException(Map<String, dynamic>.from(result));
+    }
+    return ApiException({
+      'successful': false,
+      'errorCode': 110,
+      'message': 'An active entitlement is required for this action.',
+    });
   }
 
   Future<void> uploadClipboardImage(Uint8List imageBytes,

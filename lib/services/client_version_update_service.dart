@@ -60,7 +60,7 @@ class ClientVersionUpdateService {
       if (updateType == null) return null;
 
       final storeUri = Uri.tryParse(policy.storeUrl);
-      if (storeUri == null || !_isStoreUri(storeUri)) {
+      if (storeUri == null || !isValidStoreUri(storeUri)) {
         throw FormatException(
             'Invalid client update store URL: ${policy.storeUrl}');
       }
@@ -107,7 +107,7 @@ class ClientVersionUpdateService {
     return null;
   }
 
-  static bool _isStoreUri(Uri uri) {
+  static bool isValidStoreUri(Uri uri) {
     return (uri.scheme == 'https' || uri.scheme == 'http') &&
         uri.host.isNotEmpty;
   }

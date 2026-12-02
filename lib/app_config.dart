@@ -56,19 +56,22 @@ class AppConfig {
     // Allow runtime/test override first
     final override = _overrides[AppConstants.apiBaseUrl];
     if (override != null) return override;
-    return _env['API_BASE_URL'] ?? 'https://staging-happynotes-api.dev.shukebeta.com';
+    return _env['API_BASE_URL'] ??
+        'https://staging-happynotes-api.dev.shukebeta.com';
   }
 
   static String get imgBaseUrl {
     final override = _overrides[AppConstants.imgBaseUrl];
     if (override != null) return override;
-    return _env['IMG_BASE_URL'] ?? 'https://staging-happynotes-img.dev.shukebeta.com';
+    return _env['IMG_BASE_URL'] ??
+        'https://staging-happynotes-img.dev.shukebeta.com';
   }
 
   static String get uploaderBaseUrl {
     final override = _overrides[AppConstants.uploaderBaseUrl];
     if (override != null) return override;
-    return _env['UPLOADER_BASE_URL'] ?? 'https://staging-happynotes-img-uploader.dev.shukebeta.com';
+    return _env['UPLOADER_BASE_URL'] ??
+        'https://staging-happynotes-img-uploader.dev.shukebeta.com';
   }
 
   static String get seqServerUrl {
@@ -91,6 +94,15 @@ class AppConfig {
     final override = _overrides[AppConstants.googleServerClientId];
     if (override != null) return override;
     return _env['GOOGLE_SIGN_IN_SERVER_CLIENT_ID'] ?? '';
+  }
+
+  /// The single recurring subscription product queried from both mobile
+  /// stores. The catalog owns the product title and price; an empty value
+  /// leaves the paywall in its unavailable state until deployment supplies it.
+  static String get subscriptionProductId {
+    final override = _overrides[AppConstants.subscriptionProductId];
+    if (override != null) return override;
+    return _env['SUBSCRIPTION_PRODUCT_ID'] ?? '';
   }
 
   /// Name of the running environment ('staging' / 'beta' / 'production').
@@ -143,19 +155,22 @@ class AppConfig {
   }
 
   static bool get privateNoteOnlyIsEnabled {
-  final override = _overrides[AppConstants.privateNoteOnlyIsEnabled];
-  if (override != null) return override == '1';
-  final privateNoteOnlyIsEnabledStr =
-    UserSession().settings(AppConstants.privateNoteOnlyIsEnabled) ?? _env['PRIVATE_NOTE_ONLY'];
-  return privateNoteOnlyIsEnabledStr == null || privateNoteOnlyIsEnabledStr == '1';
+    final override = _overrides[AppConstants.privateNoteOnlyIsEnabled];
+    if (override != null) return override == '1';
+    final privateNoteOnlyIsEnabledStr =
+        UserSession().settings(AppConstants.privateNoteOnlyIsEnabled) ??
+            _env['PRIVATE_NOTE_ONLY'];
+    return privateNoteOnlyIsEnabledStr == null ||
+        privateNoteOnlyIsEnabledStr == '1';
   }
 
   static bool get markdownIsEnabled {
-  final override = _overrides[AppConstants.markdownIsEnabled];
-  if (override != null) return override == '1';
-  final markdownIsEnabledStr =
-    UserSession().settings(AppConstants.markdownIsEnabled) ?? _env['MARKDOWN_IS_ENABLED'];
-  return markdownIsEnabledStr != null && markdownIsEnabledStr == '1';
+    final override = _overrides[AppConstants.markdownIsEnabled];
+    if (override != null) return override == '1';
+    final markdownIsEnabledStr =
+        UserSession().settings(AppConstants.markdownIsEnabled) ??
+            _env['MARKDOWN_IS_ENABLED'];
+    return markdownIsEnabledStr != null && markdownIsEnabledStr == '1';
   }
 
   static bool get isIOSWeb {
@@ -209,6 +224,7 @@ class AppConfig {
     AppConstants.debugging: () => debugging,
     AppConstants.imageMaxDimension: () => imageMaxDimension,
     AppConstants.googleServerClientId: () => googleServerClientId,
+    AppConstants.subscriptionProductId: () => subscriptionProductId,
     AppConstants.envName: () => envName,
   };
 
