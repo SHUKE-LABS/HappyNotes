@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../dependency_injection.dart';
+import '../../entities/ember_user_account.dart';
 import '../../utils/util.dart';
 import 'ember_sync_settings_controller.dart';
 
@@ -13,38 +15,16 @@ class AddEmberAccount extends StatefulWidget {
 
 class AddEmberAccountState extends State<AddEmberAccount> {
   final _formKey = GlobalKey<FormState>();
-  final _emberUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
-  final EmberSyncSettingsController _settingsController = locator<EmberSyncSettingsController>();
+  final EmberSyncSettingsController _settingsController =
+      locator<EmberSyncSettingsController>();
+  int _syncType = EmberUserAccount.publicOnlySyncType;
   bool _isSaving = false;
 
   @override
   void dispose() {
-    _emberUrlController.dispose();
     _apiKeyController.dispose();
     super.dispose();
-  }
-
-  String _normalizeUrl(String value) {
-    var url = value.trim();
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      url = 'https://$url';
-    }
-    while (url.endsWith('/')) {
-      url = url.substring(0, url.length - 1);
-    }
-    return url;
-  }
-
-  String? _validateUrl(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Ember URL is required';
-    }
-    final uri = Uri.tryParse(_normalizeUrl(value));
-    if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-      return 'Enter a valid Ember URL';
-    }
-    return null;
   }
 
   Future<void> _save() async {
@@ -55,8 +35,8 @@ class AddEmberAccountState extends State<AddEmberAccount> {
     final navigator = Navigator.of(context);
     final saved = await _settingsController.add(
       context,
-      _normalizeUrl(_emberUrlController.text),
       _apiKeyController.text.trim(),
+      syncType: _syncType,
     );
 
     if (!mounted) return;
@@ -65,6 +45,13 @@ class AddEmberAccountState extends State<AddEmberAccount> {
       Util.showInfo(messenger, 'Ember account added.');
       navigator.pop();
     }
+  }
+
+  Future<void> _openApiKeyPage() async {
+    await launchUrl(
+      Uri.parse('https://ember.shukelabs.com/settings'),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   @override
@@ -76,18 +63,6 @@ class AddEmberAccountState extends State<AddEmberAccount> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              controller: _emberUrlController,
-              decoration: const InputDecoration(
-                labelText: 'Ember URL',
-                hintText: 'https://ember.shukelabs.com',
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-              validator: _validateUrl,
-            ),
-            const SizedBox(height: 16),
             TextFormField(
               controller: _apiKeyController,
               decoration: const InputDecoration(
@@ -103,9 +78,40 @@ class AddEmberAccountState extends State<AddEmberAccount> {
                 }
                 return null;
               },
+              textInputAction: TextInputAction.next,
               onFieldSubmitted: (_) {
                 if (!_isSaving) _save();
               },
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _openApiKeyPage,
+                child: const Text('Get an API key'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              decoration: const InputDecoration(
+                labelText: 'Sync mode',
+                border: OutlineInputBorder(),
+              ),
+              initialValue: _syncType,
+              items: const [
+                DropdownMenuItem<int>(
+                  value: EmberUserAccount.publicOnlySyncType,
+                  child: Text(EmberUserAccount.publicOnlySyncTypeLabel),
+                ),
+                DropdownMenuItem<int>(
+                  value: EmberUserAccount.tagEmberOnlySyncType,
+                  child: Text(EmberUserAccount.tagEmberOnlySyncTypeLabel),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _syncType = value);
+              },
+              validator: (value) =>
+                  value == null ? 'Sync mode is required' : null,
             ),
             const SizedBox(height: 24),
             ElevatedButton(

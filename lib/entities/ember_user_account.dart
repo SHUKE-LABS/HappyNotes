@@ -1,6 +1,8 @@
 class EmberUserAccount {
   static const int publicOnlySyncType = 1;
   static const int tagEmberOnlySyncType = 2;
+  static const String publicOnlySyncTypeLabel = 'All public notes';
+  static const String tagEmberOnlySyncTypeLabel = 'Public notes tagged #ember';
 
   final int id;
   final int userId;
@@ -13,7 +15,7 @@ class EmberUserAccount {
   const EmberUserAccount({
     this.id = 0,
     this.userId = 0,
-    required this.emberUrl,
+    this.emberUrl = '',
     required this.apiKey,
     this.syncType = publicOnlySyncType,
     this.status = 'Untested',
@@ -29,9 +31,9 @@ class EmberUserAccount {
   String get syncTypeText {
     switch (syncType) {
       case publicOnlySyncType:
-        return 'Public notes';
+        return publicOnlySyncTypeLabel;
       case tagEmberOnlySyncType:
-        return 'Notes tagged #ember';
+        return tagEmberOnlySyncTypeLabel;
       default:
         return 'Unknown';
     }
@@ -41,7 +43,7 @@ class EmberUserAccount {
     return EmberUserAccount(
       id: _asInt(json['id']),
       userId: _asInt(json['userId']),
-      emberUrl: json['emberUrl'] as String? ?? '',
+      emberUrl: json['emberUrl']?.toString() ?? '',
       apiKey: json['apiKey'] as String? ?? '',
       syncType: _syncTypeFromJson(json['syncType']),
       status: (json['statusText'] ?? json['status'])?.toString() ?? 'Untested',

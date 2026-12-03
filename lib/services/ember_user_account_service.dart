@@ -20,13 +20,17 @@ class EmberUserAccountService {
 
     return accounts
         .map(
-          (json) => EmberUserAccount.fromJson(Map<String, dynamic>.from(json as Map)),
+          (json) =>
+              EmberUserAccount.fromJson(Map<String, dynamic>.from(json as Map)),
         )
         .toList();
   }
 
-  Future<bool> add(String emberUrl, String apiKey) async {
-    final account = EmberUserAccount(emberUrl: emberUrl, apiKey: apiKey);
+  Future<bool> add(
+    String apiKey, {
+    int syncType = EmberUserAccount.publicOnlySyncType,
+  }) async {
+    final account = EmberUserAccount(apiKey: apiKey, syncType: syncType);
     return _successful(await _emberUserAccountApi.add(account));
   }
 

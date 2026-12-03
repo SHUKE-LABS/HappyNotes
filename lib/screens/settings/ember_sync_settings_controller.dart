@@ -26,11 +26,15 @@ class EmberSyncSettingsController {
     }
   }
 
-  Future<bool> add(BuildContext context, String emberUrl, String apiKey) {
+  Future<bool> add(
+    BuildContext context,
+    String apiKey, {
+    int syncType = EmberUserAccount.publicOnlySyncType,
+  }) {
     return _run(
       context,
       'Failed to add Ember account',
-      () => _emberUserAccountService.add(emberUrl, apiKey),
+      () => _emberUserAccountService.add(apiKey, syncType: syncType),
     );
   }
 
