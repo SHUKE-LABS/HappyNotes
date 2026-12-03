@@ -84,12 +84,25 @@ void main() {
     expect(accounts.single.emberUrl, 'https://ember.example');
   });
 
-  test('add creates a public-only account', () async {
-    expect(await service.add('https://ember.example', 'secret'), isTrue);
+  test('add creates a public-only account by default', () async {
+    expect(await service.add('secret'), isTrue);
 
-    expect(api.addedAccount?.emberUrl, 'https://ember.example');
+    expect(api.addedAccount?.emberUrl, isEmpty);
     expect(api.addedAccount?.apiKey, 'secret');
     expect(api.addedAccount?.syncType, EmberUserAccount.publicOnlySyncType);
+  });
+
+  test('add forwards a tag-only sync type', () async {
+    expect(
+      await service.add(
+        'secret',
+        syncType: EmberUserAccount.tagEmberOnlySyncType,
+      ),
+      isTrue,
+    );
+
+    expect(api.addedAccount?.apiKey, 'secret');
+    expect(api.addedAccount?.syncType, EmberUserAccount.tagEmberOnlySyncType);
   });
 
   test('forwards account IDs for account actions', () async {

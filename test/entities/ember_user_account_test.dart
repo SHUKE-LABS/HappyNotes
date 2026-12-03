@@ -50,11 +50,11 @@ void main() {
 
     expect(
       accountWithSyncType(EmberUserAccount.publicOnlySyncType).syncTypeText,
-      'Public notes',
+      EmberUserAccount.publicOnlySyncTypeLabel,
     );
     expect(
       accountWithSyncType(EmberUserAccount.tagEmberOnlySyncType).syncTypeText,
-      'Notes tagged #ember',
+      EmberUserAccount.tagEmberOnlySyncTypeLabel,
     );
     expect(accountWithSyncType(99).syncTypeText, 'Unknown');
     expect(

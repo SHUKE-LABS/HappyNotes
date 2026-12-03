@@ -133,15 +133,21 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: EmberSyncSettings()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Public notes'), findsOneWidget);
+    expect(
+      find.text(EmberUserAccount.publicOnlySyncTypeLabel),
+      findsOneWidget,
+    );
     expect(service.getAllCalls, 1);
 
-    await tester.tap(find.text('Public notes'));
+    await tester.tap(find.text(EmberUserAccount.publicOnlySyncTypeLabel));
     await tester.pumpAndSettle();
 
     expect(service.toggledAccountId, 42);
     expect(service.getAllCalls, 2);
-    expect(find.text('Notes tagged #ember'), findsOneWidget);
+    expect(
+      find.text(EmberUserAccount.tagEmberOnlySyncTypeLabel),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows a failed toggle message without reloading the account',
@@ -161,15 +167,21 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: EmberSyncSettings()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Public notes'));
+    await tester.tap(find.text(EmberUserAccount.publicOnlySyncTypeLabel));
     await tester.pump();
 
     expect(
       find.textContaining('The Ember server rejected the sync mode change'),
       findsOneWidget,
     );
-    expect(find.text('Public notes'), findsOneWidget);
-    expect(find.text('Notes tagged #ember'), findsNothing);
+    expect(
+      find.text(EmberUserAccount.publicOnlySyncTypeLabel),
+      findsOneWidget,
+    );
+    expect(
+      find.text(EmberUserAccount.tagEmberOnlySyncTypeLabel),
+      findsNothing,
+    );
     expect(service.getAllCalls, 1);
   });
 }

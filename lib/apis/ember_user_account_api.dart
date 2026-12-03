@@ -13,7 +13,13 @@ class EmberUserAccountApi {
   }
 
   Future<Response> add(EmberUserAccount account) {
-    return _dio.post('/emberUserAccount/add', data: account.toJson());
+    return _dio.post(
+      '/emberUserAccount/add',
+      data: {
+        'apiKey': account.apiKey,
+        'syncType': account.syncType,
+      },
+    );
   }
 
   Future<Response> activate(int accountId) {
