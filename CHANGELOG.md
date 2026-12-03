@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.8.4 … v2.8.1 (2026-12-03)
+## v2.9.0 … v2.8.1 (2026-12-03)
+
+### Features
+- feat: simplify Ember account setup (#119)
 
 ### Fixes
 - fix: bound Mastodon authorization polling (#110) (#114)
