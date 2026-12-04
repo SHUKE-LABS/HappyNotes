@@ -14,7 +14,6 @@ import 'controllers/note_edit_controller.dart';
 import 'controllers/tag_controller.dart';
 import 'controllers/html_to_markdown_converter.dart';
 import 'markdown_toolbar.dart';
-import '../../widgets/get_the_app_entry.dart';
 import '../../l10n/localizations.dart';
 
 class NoteEdit extends StatefulWidget {
@@ -113,9 +112,7 @@ class NoteEditState extends State<NoteEdit> {
         ),
       );
 
-      final children = <Widget>[];
-      if (kIsWeb) children.add(const GetTheAppEntry());
-      children.addAll(isMobile ? [editor, toolbar] : [toolbar, editor]);
+      final children = isMobile ? [editor, toolbar] : [toolbar, editor];
       return Column(children: children);
     });
   }

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/entitlement_provider.dart';
 import '../../widgets/entitlement_status_card.dart';
-import '../../widgets/get_the_app_entry.dart';
 import '../../l10n/localizations.dart';
 
 class SubscriptionPaywall extends StatelessWidget {
@@ -31,17 +30,7 @@ class SubscriptionPaywall extends StatelessWidget {
                   },
           ),
           const SizedBox(height: 16),
-          if (kIsWeb)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(l10n.subscriptionsPurchasedInApp),
-                const SizedBox(height: 12),
-                GetTheAppEntry(),
-              ],
-            )
-          else
-            _MobilePurchaseContent(provider: provider),
+          if (kIsWeb) Text(l10n.subscriptionsPurchasedInApp) else _MobilePurchaseContent(provider: provider),
         ],
       ),
     );

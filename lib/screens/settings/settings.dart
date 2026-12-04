@@ -26,7 +26,6 @@ import '../components/timezone_dropdown_item.dart';
 import '../trash_bin/trash_bin_page.dart';
 import '../../screens/subscription/subscription_paywall.dart';
 import '../../widgets/entitlement_status_card.dart';
-import '../../widgets/get_the_app_entry.dart';
 
 class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
@@ -318,7 +317,6 @@ class SettingsState extends State<Settings> {
                 );
               },
             ),
-            if (kIsWeb) const GetTheAppEntry(),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.delete_outline),
