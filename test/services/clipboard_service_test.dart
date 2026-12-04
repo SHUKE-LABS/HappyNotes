@@ -77,7 +77,8 @@ void main() {
       expect(content.text, isNull);
       expect(content.html, isNull);
       expect(content.imageBytes, isNull);
-      expect(content.unavailableMessage, isNotNull);
+      expect(content.unavailableReason, isNotNull);
+      expect(content.unavailableMessage, isNull);
     });
 
     test('still loads image bytes when html content exists', () async {

@@ -42,6 +42,11 @@ void main() async {
   // Initialize dependencies
   di.init();
 
+  // Resolve the system/manual language before the first frame so a Chinese
+  // user does not briefly see the English fallback UI.
+  final localeProvider = LocaleProvider();
+  await localeProvider.initialize();
+
   // Load environment variables
   await dotenv.load(
     fileName: '.env',
@@ -67,7 +72,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider<LocaleProvider>(create: (_) => localeProvider),
         // Create individual providers first
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider<EntitlementProvider>(

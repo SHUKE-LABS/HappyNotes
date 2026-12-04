@@ -4,17 +4,29 @@ import 'package:flutter/foundation.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 import 'seq_logger.dart';
 
+/// The reason direct clipboard access was unavailable.
+enum ClipboardUnavailableReason {
+  browserContext,
+  platform,
+}
+
 /// Clipboard payload for toolbar paste actions.
 class ClipboardContent {
   final String? text;
   final String? html;
   final Uint8List? imageBytes;
+  final ClipboardUnavailableReason? unavailableReason;
+
+  /// Kept for adapters that provide their own user-facing diagnostic.
+  /// Built-in clipboard failures use [unavailableReason] so the UI can
+  /// localize them.
   final String? unavailableMessage;
 
   const ClipboardContent({
     this.text,
     this.html,
     this.imageBytes,
+    this.unavailableReason,
     this.unavailableMessage,
   });
 }
@@ -39,9 +51,9 @@ class ClipboardService {
     final reader = await platformAdapter.readClipboard();
     if (reader == null) {
       return const ClipboardContent(
-        unavailableMessage: kIsWeb
-            ? 'Direct clipboard access is unavailable in this browser context. Try Ctrl+V, or use HTTPS/localhost.'
-            : 'Clipboard access is not available on this platform.',
+        unavailableReason: kIsWeb
+            ? ClipboardUnavailableReason.browserContext
+            : ClipboardUnavailableReason.platform,
       );
     }
 

@@ -8,7 +8,6 @@ import '../l10n/localizations.dart';
 
 class EntitlementGate {
   static const int notEntitledErrorCode = 110;
-  static const String webMessage = 'This feature requires a subscription purchased in the Happy Notes app.';
 
   EntitlementGate._();
 

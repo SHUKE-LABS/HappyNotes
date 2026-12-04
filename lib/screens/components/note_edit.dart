@@ -53,7 +53,6 @@ class NoteEditState extends State<NoteEdit> {
     );
     tagController = TagController(noteTagService: noteTagService, noteEditController: noteEditController);
     final noteModel = context.read<NoteModel>();
-    prompt = HappyNotesPrompts.getRandom(noteModel.isPrivate);
     noteEditController.initialize(noteModel, widget.note, context);
   }
 

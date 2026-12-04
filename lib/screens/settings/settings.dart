@@ -303,6 +303,7 @@ class SettingsState extends State<Settings> {
                   status: provider?.status,
                   isLoading: provider?.isLoading ?? false,
                   errorMessage: provider?.errorMessage,
+                  errorKind: provider?.errorKind,
                   onRetry: provider == null
                       ? null
                       : () {

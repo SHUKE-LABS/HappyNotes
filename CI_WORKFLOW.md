@@ -152,6 +152,7 @@ elif jq -e 'type == "object" and length == 0' build/untranslated_messages.json >
   echo "All non-template localization keys are translated."
 else
   jq -r 'if type == "object" then keys[] else "<invalid JSON or non-object report>" end' build/untranslated_messages.json
+  cat build/untranslated_messages.json
   exit 1
 fi
 

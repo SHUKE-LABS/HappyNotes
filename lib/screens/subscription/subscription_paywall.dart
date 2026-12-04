@@ -23,6 +23,7 @@ class SubscriptionPaywall extends StatelessWidget {
             status: provider?.status,
             isLoading: provider?.isLoading ?? false,
             errorMessage: provider?.errorMessage,
+            errorKind: provider?.errorKind,
             onRetry: provider == null
                 ? null
                 : () {
@@ -55,13 +56,19 @@ class _MobilePurchaseContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    if (provider == null) {
+    final currentProvider = provider;
+    if (currentProvider == null) {
       return Text(l10n.subscriptionsUnavailable);
     }
 
-    final product = provider!.product;
-    final error = provider!.errorMessage;
-    final hasActivePaidPlan = provider!.status?.hasActivePaidPlan(DateTime.now()) ?? false;
+    final product = currentProvider.product;
+    final error = localizeEntitlementError(
+      context,
+      currentProvider.errorMessage,
+      currentProvider.errorKind,
+    );
+    final hasActivePaidPlan =
+        currentProvider.status?.hasActivePaidPlan(DateTime.now()) ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -72,12 +79,14 @@ class _MobilePurchaseContent extends StatelessWidget {
                 title: Text(product.title),
                 subtitle: Text(product.description),
                 trailing: FilledButton(
-                  onPressed: provider!.isPurchasing ? null : provider!.purchaseSubscription,
+                  onPressed: currentProvider.isPurchasing
+                      ? null
+                      : currentProvider.purchaseSubscription,
                   child: Text(product.price),
                 ),
               ),
             )
-          else if (provider!.isLoading)
+          else if (currentProvider.isLoading)
             const Center(child: CircularProgressIndicator())
           else
             Text(l10n.subscriptionProductUnavailable),
@@ -91,7 +100,9 @@ class _MobilePurchaseContent extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         TextButton.icon(
-          onPressed: provider!.isLoading ? null : provider!.restorePurchases,
+          onPressed: currentProvider.isLoading
+              ? null
+              : currentProvider.restorePurchases,
           icon: const Icon(Icons.restore),
           label: Text(l10n.restorePurchases),
         ),
