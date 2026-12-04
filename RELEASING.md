@@ -10,26 +10,35 @@ Every generated release tag uses the form `vX.Y.Z`.
 
 ## Mobile build numbers
 
-The Android mobile release workflow uses `N = github.run_number + 100` for both the APK and AAB. The tag supplies the Android `versionName`; `N` is each artifact's `versionCode`.
+The mobile release workflow uses `N = github.run_number + 100` for every platform in the run. The tag supplies the release version; `N` is Android's `versionCode` and iOS's `CFBundleVersion`.
 
-Do not rename the mobile release workflow: renaming it resets `github.run_number`. If it must be renamed, raise the offset above the last shipped build number before shipping another build.
+Do not rename `.github/workflows/mobile_release.yml`: renaming the workflow file resets `github.run_number`. If it must be renamed, raise the offset above the last shipped build number before shipping another build.
 
 ## Channels and cadence
 
-Web remains continuous as described in [#47](https://github.com/SHUKE-LABS/HappyNotes/issues/47). Android releases use a chosen existing version tag:
+Web remains continuous as described in [#47](https://github.com/SHUKE-LABS/HappyNotes/issues/47). Mobile releases use a chosen version tag:
 
-1. Dispatch `.github/workflows/mobile_release.yml` with the existing `vX.Y.Z` tag.
-2. The workflow builds the signed APK and matching AAB, then uploads the AAB to the Google Play **internal** track for `com.shukebeta.happynotes`.
-3. The workflow creates or updates the tag's GitHub Release with the APK. `release_notes`, when supplied, are used as the Play `en-US` "What's new" text after truncation to 500 characters and are also included in the GitHub Release body.
-4. Author-test the signed APK and the internal-track build before promoting it.
+1. After a mobile release workflow change, let the Version workflow create a new `vX.Y.Z` tag. Older tags do not contain later workflow/project settings.
+2. Dispatch `.github/workflows/mobile_release.yml` with the selected tag.
+3. The workflow builds the signed Android APK/AAB and iOS IPA with the shared version/build identity. It uploads the AAB to the Google Play **internal** track and the IPA to TestFlight for `com.shukebeta.happynotes`.
+4. The workflow creates or updates the tag's GitHub Release with the APK. `release_notes`, when supplied, are used as the Play `en-US` "What's new" text after truncation to 500 characters and are also included in the GitHub Release body.
+5. Author-test the signed APK, internal-track build, and TestFlight build before promoting them.
+
+The iOS job uses automatic signing with the Team ID configured in the Xcode project and these repository secrets:
+
+- `APP_STORE_CONNECT_KEY_ID`
+- `APP_STORE_CONNECT_ISSUER_ID`
+- `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
+
+The job writes the `.p8` only to the runner's temporary directory for signing, removes it after the job, and passes the same credentials to the TestFlight upload action.
 
 The Play upload commits the internal-track changes without sending them for review automatically. If Play Console shows changes waiting for review, the release owner must send them for review there.
 
-Promotion beyond the internal track remains manual in Play Console, including any staged rollout. The workflow does not promote to production or build an iOS release.
+Promotion beyond TestFlight and the Play internal track remains manual in App Store Connect and Play Console, including any phased or staged rollout. The workflow does not promote either platform to production.
 
 The upload action uses `status: completed`. If the first post-merge dispatch is rejected with Play's `Only releases with status draft may be created on draft app` error, use `status: draft` for that one onboarding dispatch, then restore `completed` before normal releases.
 
-Do not re-run a workflow run after its AAB has uploaded successfully: a re-run keeps the same `github.run_number`, so Play may reject the duplicate `versionCode`. Dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place. Because Play upload happens before the GitHub Release step, a failed Play upload does not publish an APK-only release.
+Do not re-run a completed platform job after its store upload has succeeded: a re-run keeps the same `github.run_number`, so a store may reject the duplicate build number. Because the Android Play upload runs before its GitHub Release step, a failed Play upload does not publish an APK-only release. The iOS job is independent, so an iOS failure does not block the Android job or its GitHub Release. If iOS fails before uploading, re-run only the failed iOS job; it keeps the shared build number and is safe because no iOS build with that number was uploaded. If upload state is uncertain, dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place.
 
 Target a cadence of at most once every two weeks, or sooner when enough user-visible changes have accumulated.
 
@@ -39,7 +48,7 @@ Hotfixes are trunk-only: fix the issue on `master`, let the Version workflow cre
 
 ## GitHub Releases
 
-Each Android sideload dispatch creates or updates the GitHub Release for its tag and attaches the signed APK; release assets are not billed like Actions artifacts. The release body contains the `CHANGELOG.md` sections since the previous `v*` GitHub Release, plus any dispatch notes.
+Each mobile release dispatch creates or updates the GitHub Release for its tag and attaches the signed APK; release assets are not billed like Actions artifacts. The release body contains the `CHANGELOG.md` sections since the previous `v*` GitHub Release, plus any dispatch notes.
 
 ## API compatibility
 
