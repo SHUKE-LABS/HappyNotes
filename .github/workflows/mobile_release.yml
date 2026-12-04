@@ -247,16 +247,7 @@ jobs:
             --build-name="${RELEASE_TAG#v}" \
             --build-number="${BUILD_NUMBER}"
 
-      - name: Prepare App Store Connect API key
-        env:
-          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-        run: |
-          umask 077
-          printf '%s' "${APP_STORE_CONNECT_API_KEY_P8}" \
-            > "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
-
-      - name: Archive signed iOS app
+      - name: Archive unsigned iOS app
         id: ios_archive
         uses: Apple-Actions/xcodebuild@v1
         with:
@@ -268,11 +259,10 @@ jobs:
           action: archive
           archive-path: build/ios/archive/Runner.xcarchive
           build-number: ${{ steps.release_version.outputs.build_number }}
-          extra-arguments: >-
-            -allowProvisioningUpdates
-            -authenticationKeyPath "${{ runner.temp }}/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8"
-            -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}"
-            -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}"
+          build-settings: |
+            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_REQUIRED=NO
+            CODE_SIGN_IDENTITY=
 
       - name: Verify archived iOS version
         env:
@@ -291,6 +281,15 @@ jobs:
             echo "unexpected iOS build number: ${actual_build_number}" >&2
             exit 1
           }
+
+      - name: Prepare App Store Connect API key
+        env:
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          umask 077
+          printf '%s' "${APP_STORE_CONNECT_API_KEY_P8}" \
+            > "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
 
       - name: Export signed iOS IPA
         id: ios_export

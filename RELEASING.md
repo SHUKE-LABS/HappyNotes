@@ -30,7 +30,7 @@ The iOS job uses automatic signing with the Team ID configured in the Xcode proj
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
-The job writes the `.p8` only to the runner's temporary directory for signing, removes it after the job, and passes the same credentials to the TestFlight upload action.
+The job creates the archive without local code signing, then writes the `.p8` only to the runner's temporary directory for automatic App Store signing during export. It removes the key after the job and passes the same credentials to the TestFlight upload action.
 
 The Play upload commits the internal-track changes without sending them for review automatically. If Play Console shows changes waiting for review, the release owner must send them for review there.
 
