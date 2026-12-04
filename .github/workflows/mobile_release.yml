@@ -1,4 +1,4 @@
-name: Android Sideload Release
+name: Mobile Store Release
 
 on:
   workflow_dispatch:
@@ -78,8 +78,9 @@ jobs:
           version_info="$(git rev-parse --short HEAD) ($(date '+%Y-%b-%d'))"
           version_info="$(escape_sed_replacement "${version_info}")"
           seq_api_key="$(escape_sed_replacement "${SEQ_API_KEY}")"
-          sed -i "s|VERSION_PLACEHOLDER|${version_info}|g" .env
-          sed -i "s|SEQ_API_KEY_PLACEHOLDER|${seq_api_key}|g" .env
+          sed -i.bak "s|VERSION_PLACEHOLDER|${version_info}|g" .env
+          sed -i.bak "s|SEQ_API_KEY_PLACEHOLDER|${seq_api_key}|g" .env
+          rm -f .env.bak
 
       - name: Prepare release signing
         env:
@@ -172,3 +173,170 @@ jobs:
           files: build/app/outputs/flutter-apk/app-release.apk
           tag_name: ${{ inputs.tag }}
           token: ${{ github.token }}
+
+  ios:
+    name: Build iOS IPA and upload to TestFlight
+    runs-on: macos-latest
+
+    steps:
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag must match vX.Y.Z: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+          if ! gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "tag does not exist: ${RELEASE_TAG}" >&2
+            exit 1
+          fi
+
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.38.x
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Prepare production environment
+        env:
+          SEQ_API_KEY: ${{ secrets.SEQ_API_KEY }}
+        run: |
+          cp .env.production .env
+
+          escape_sed_replacement() {
+            printf '%s' "$1" | sed 's/[&|\\]/\\&/g'
+          }
+
+          version_info="$(git rev-parse --short HEAD) ($(date '+%Y-%b-%d'))"
+          version_info="$(escape_sed_replacement "${version_info}")"
+          seq_api_key="$(escape_sed_replacement "${SEQ_API_KEY}")"
+          sed -i.bak "s|VERSION_PLACEHOLDER|${version_info}|g" .env
+          sed -i.bak "s|SEQ_API_KEY_PLACEHOLDER|${seq_api_key}|g" .env
+          rm -f .env.bak
+
+      - name: Compute iOS release version
+        id: release_version
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          build_name="${RELEASE_TAG#v}"
+          build_number=$(( ${{ github.run_number }} + 100 ))
+          {
+            printf 'build_name=%s\n' "${build_name}"
+            printf 'build_number=%s\n' "${build_number}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Configure Flutter iOS build
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          BUILD_NUMBER: ${{ steps.release_version.outputs.build_number }}
+        run: |
+          flutter build ios --config-only --release \
+            --build-name="${RELEASE_TAG#v}" \
+            --build-number="${BUILD_NUMBER}"
+
+      - name: Prepare App Store Connect API key
+        env:
+          APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: |
+          umask 077
+          printf '%s' "${APP_STORE_CONNECT_API_KEY_P8}" \
+            > "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+
+      - name: Archive signed iOS app
+        id: ios_archive
+        uses: Apple-Actions/xcodebuild@v1
+        with:
+          workspace: ios/Runner.xcworkspace
+          scheme: Runner
+          configuration: Release
+          sdk: iphoneos
+          destination: generic/platform=iOS
+          action: archive
+          archive-path: build/ios/archive/Runner.xcarchive
+          build-number: ${{ steps.release_version.outputs.build_number }}
+          extra-arguments: >-
+            -allowProvisioningUpdates
+            -authenticationKeyPath "${{ runner.temp }}/AuthKey_${{ secrets.APP_STORE_CONNECT_KEY_ID }}.p8"
+            -authenticationKeyID "${{ secrets.APP_STORE_CONNECT_KEY_ID }}"
+            -authenticationKeyIssuerID "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}"
+
+      - name: Verify archived iOS version
+        env:
+          EXPECTED_BUILD_NAME: ${{ steps.release_version.outputs.build_name }}
+          EXPECTED_BUILD_NUMBER: ${{ steps.release_version.outputs.build_number }}
+        run: |
+          archive_info_plist="${{ steps.ios_archive.outputs.archive-path }}/Products/Applications/Runner.app/Info.plist"
+          actual_build_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${archive_info_plist}")"
+          actual_build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${archive_info_plist}")"
+
+          [[ "${actual_build_name}" == "${EXPECTED_BUILD_NAME}" ]] || {
+            echo "unexpected iOS version: ${actual_build_name}" >&2
+            exit 1
+          }
+          [[ "${actual_build_number}" == "${EXPECTED_BUILD_NUMBER}" ]] || {
+            echo "unexpected iOS build number: ${actual_build_number}" >&2
+            exit 1
+          }
+
+      - name: Export signed iOS IPA
+        id: ios_export
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ARCHIVE_PATH: ${{ steps.ios_archive.outputs.archive-path }}
+        run: |
+          export_path="build/ios/ipa"
+          mkdir -p "${export_path}"
+          xcrun xcodebuild \
+            -exportArchive \
+            -archivePath "${ARCHIVE_PATH}" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "${export_path}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8" \
+            -authenticationKeyID "${APP_STORE_CONNECT_KEY_ID}" \
+            -authenticationKeyIssuerID "${APP_STORE_CONNECT_ISSUER_ID}"
+
+          ipa_path=""
+          for candidate in "${export_path}"/*.ipa; do
+            if [[ -f "${candidate}" ]]; then
+              ipa_path="${candidate}"
+              break
+            fi
+          done
+          [[ -n "${ipa_path}" ]] || {
+            echo "xcodebuild did not produce an IPA" >&2
+            exit 1
+          }
+          printf 'ipa-path=%s\n' "${ipa_path}" >> "${GITHUB_OUTPUT}"
+
+      - name: Upload iOS IPA to TestFlight
+        uses: apple-actions/upload-testflight-build@v5
+        with:
+          app-path: ${{ steps.ios_export.outputs.ipa-path }}
+          app-type: ios
+          issuer-id: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          api-private-key: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          uses-non-exempt-encryption: 'false'
+          wait-for-processing: 'true'
+
+      - name: Remove App Store Connect API key
+        if: ${{ always() }}
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+        run: rm -f "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"

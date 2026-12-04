@@ -42,11 +42,11 @@ Verifies that the application builds correctly for Android:
 - ✅ Build Android App Bundle (debug)
 - ✅ Runs only after tests pass successfully
 
-### 3. Android Mobile Release (`mobile_release.yml`)
-This workflow is manual, builds signed Android APK/AAB artifacts for an existing release tag, uploads the AAB to the Google Play internal track, and publishes the APK to GitHub Releases. It does not run tests or promote beyond the internal track.
+### 3. Mobile Store Release (`mobile_release.yml`)
+This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for a release tag, uploads the AAB to the Google Play internal track and the IPA to TestFlight, and publishes the APK to GitHub Releases. It does not run tests or promote beyond the store testing channels.
 
 **Inputs:**
-- `tag` (required): an existing tag matching `vX.Y.Z`.
+- `tag` (required): a tag matching `vX.Y.Z`; after a workflow/project change, use a new tag created after that change.
 - `release_notes` (optional): plain-text notes appended to the GitHub Release body and used as Play's `en-US` "What's new" text, truncated to 500 characters.
 
 **Steps:**
@@ -55,9 +55,18 @@ This workflow is manual, builds signed Android APK/AAB artifacts for an existing
 - ✅ Decode the existing release keystore without printing signing properties
 - ✅ Build an APK and AAB with `versionName` from the tag and `versionCode` equal to `github.run_number + 100`
 - ✅ Upload the AAB to `com.shukebeta.happynotes` on the Play internal track using `PLAY_SERVICE_ACCOUNT_JSON`
+- ✅ On `macos-latest`, configure Flutter's iOS release version, archive/export an automatically signed IPA, and verify its archive version/build number
+- ✅ Upload the iOS IPA to TestFlight using the App Store Connect API key
 - ✅ Create or update the tag's GitHub Release with the APK and the relevant `CHANGELOG.md` sections
 
-Dispatch the same tag again, rather than re-running a completed workflow run, when a new Play `versionCode` is needed. A new dispatch updates the existing GitHub Release and does not create a second release. Keep the filename `.github/workflows/mobile_release.yml`: its run number is part of the mobile build-number policy in `RELEASING.md`.
+**iOS secrets:**
+- `APP_STORE_CONNECT_KEY_ID`
+- `APP_STORE_CONNECT_ISSUER_ID`
+- `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
+
+The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project, creates the `.p8` file only in the runner's temporary directory, and removes it after the job. The two platform jobs have no dependency edge, so either can fail without skipping the other.
+
+After this workflow change merges, let the Version workflow create a new tag before the first iOS dispatch; older tags do not contain the iOS signing/export settings. Dispatch the same tag again, rather than re-running a completed workflow run, when a new store build number is needed. A new dispatch updates the existing GitHub Release and does not create a second release. Keep the filename `.github/workflows/mobile_release.yml`: its run number is part of the mobile build-number policy in `RELEASING.md`.
 
 ### 4. Integration Test Job (`integration-test`)
 Runs integration tests (if present):
