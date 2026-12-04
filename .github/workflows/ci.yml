@@ -69,8 +69,8 @@ jobs:
           fi
           if ! jq -e 'type == "object" and length == 0' "$report" >/dev/null 2>&1; then
             echo "Localization report must be valid JSON {} when no keys are missing."
-            echo "Untranslated keys:"
-            jq -r 'if type == "object" then keys[] else "<invalid JSON or non-object report>" end' "$report" 2>/dev/null || true
+            echo "Missing localization keys by locale:"
+            jq -r 'if type == "object" and all(.[]; type == "array") then to_entries[] | "app_\(.key).arb: \(.value[])" else "<invalid JSON or non-object report>" end' "$report" 2>/dev/null || echo "<invalid JSON or non-object report>"
             cat "$report"
             exit 1
           fi
