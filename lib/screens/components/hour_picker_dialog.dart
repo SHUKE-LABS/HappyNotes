@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/localizations.dart';
 
 class HourPickerDialog extends StatelessWidget {
   final DateTime date;
@@ -13,13 +14,13 @@ class HourPickerDialog extends StatelessWidget {
     final currentHour = DateTime.now().hour;
 
     return AlertDialog(
-      title: Text('Choose an hour on ${_formatDateOnly()}'),
+      title: Text(context.l10n.chooseHourPrompt(_formatDateOnly())),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Or click OK to use current hour',
+            context.l10n.useCurrentHour,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
@@ -37,9 +38,7 @@ class HourPickerDialog extends StatelessWidget {
                   height: 40,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isCurrentHour
-                          ? Colors.blue.shade200
-                          : null,
+                      backgroundColor: isCurrentHour ? Colors.blue.shade200 : null,
                       padding: EdgeInsets.zero,
                       textStyle: const TextStyle(fontSize: 12),
                     ),
@@ -55,11 +54,11 @@ class HourPickerDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, currentHour),
-          child: const Text('OK'),
+          child: Text(context.l10n.ok),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
       ],
     );

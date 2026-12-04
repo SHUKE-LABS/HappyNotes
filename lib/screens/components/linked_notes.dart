@@ -7,6 +7,7 @@ import '../note_detail/note_detail.dart';
 import '../components/note_list/note_list_item.dart';
 import '../components/note_list/note_list.dart';
 import '../../providers/linked_notes_provider.dart';
+import '../../l10n/localizations.dart';
 
 class LinkedNotes extends StatefulWidget {
   final List<Note> linkedNotes; // Keep for compatibility but won't be used
@@ -63,7 +64,7 @@ class LinkedNotesState extends State<LinkedNotes> {
             child: Padding(
               padding: const EdgeInsets.all(16.0),
               child: Text(
-                'Error loading linked notes: $error',
+                context.l10n.errorLoadingLinkedNotes(error),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
@@ -80,7 +81,7 @@ class LinkedNotesState extends State<LinkedNotes> {
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Text(
-                "Linked Notes",
+                context.l10n.linkedNotes,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),

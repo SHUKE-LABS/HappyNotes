@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/client_version_update_service.dart';
 import '../services/seq_logger.dart';
+import '../l10n/localizations.dart';
 
 class ClientVersionUpdateDialog extends StatelessWidget {
   final ClientUpdatePrompt prompt;
@@ -20,16 +21,13 @@ class ClientVersionUpdateDialog extends StatelessWidget {
 
   Future<void> _update(BuildContext context) async {
     try {
-      final launched =
-          await (launchUrlOverride ?? _launchStoreUrl)(prompt.storeUri);
+      final launched = await (launchUrlOverride ?? _launchStoreUrl)(prompt.storeUri);
       if (!launched) {
-        SeqLogger.warning(
-            'Could not open client update URL: ${prompt.storeUri}');
+        SeqLogger.warning('Could not open client update URL: ${prompt.storeUri}');
       }
     } catch (error, stackTrace) {
       try {
-        SeqLogger.warning(
-            'Could not open client update URL: $error', error, stackTrace);
+        SeqLogger.warning('Could not open client update URL: $error', error, stackTrace);
       } catch (_) {
         // Logging must not interfere with the update prompt.
       }
@@ -45,21 +43,19 @@ class ClientVersionUpdateDialog extends StatelessWidget {
     return PopScope(
       canPop: !prompt.isForced,
       child: AlertDialog(
-        title: Text(prompt.isForced ? 'Update required' : 'Update available'),
+        title: Text(prompt.isForced ? context.l10n.updateRequired : context.l10n.updateAvailable),
         content: Text(
-          prompt.isForced
-              ? 'This version of Happy Notes is no longer supported. Update to continue.'
-              : 'Happy Notes ${prompt.latestVersion} is available.',
+          prompt.isForced ? context.l10n.unsupportedVersion : context.l10n.latestVersionAvailable(prompt.latestVersion),
         ),
         actions: [
           if (!prompt.isForced)
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Later'),
+              child: Text(context.l10n.later),
             ),
           TextButton(
             onPressed: () => _update(context),
-            child: const Text('Update'),
+            child: Text(context.l10n.update),
           ),
         ],
       ),

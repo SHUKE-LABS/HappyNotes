@@ -10,6 +10,7 @@ import '../account/user_session.dart';
 import '../components/floating_pagination.dart';
 import '../../providers/trash_provider.dart';
 import '../../providers/note_list_provider.dart';
+import '../../l10n/localizations.dart';
 
 class TrashBinPage extends StatefulWidget {
   const TrashBinPage({super.key});
@@ -60,7 +61,7 @@ class TrashBinPageState extends State<TrashBinPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Trash Bin'),
+        title: Text(context.l10n.trashBin),
         actions: [
           _buildPurgeDeletedButton(),
         ],
@@ -108,6 +109,7 @@ class TrashBinPageState extends State<TrashBinPage> {
   Widget _buildPurgeDeletedButton() {
     return Consumer<TrashProvider>(
       builder: (context, trashProvider, child) {
+        final l10n = context.l10n;
         return IconButton(
           onPressed: trashProvider.isPurging
               ? null
@@ -115,14 +117,14 @@ class TrashBinPageState extends State<TrashBinPage> {
                   final messenger = ScaffoldMessenger.of(context);
                   final confirmed = await DialogService.showConfirmDialog(
                     context,
-                    title: 'Are you sure?',
-                    text: 'This will permanently delete all notes in the trash. This action cannot be undone.',
+                    title: l10n.areYouSure,
+                    text: l10n.deleteAllNotesWarning,
                   );
                   if (confirmed == true && mounted) {
                     final success = await trashProvider.purgeDeleted();
                     if (success) {
                       messenger.showSnackBar(
-                        const SnackBar(content: Text('All deleted notes have been purged.')),
+                        SnackBar(content: Text(l10n.allDeletedNotesPurged)),
                       );
                     }
                   }
@@ -134,7 +136,7 @@ class TrashBinPageState extends State<TrashBinPage> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.delete_forever),
-          tooltip: 'Purge All Deleted Notes',
+          tooltip: l10n.purgeAllDeletedNotes,
         );
       },
     );
@@ -143,6 +145,7 @@ class TrashBinPageState extends State<TrashBinPage> {
   Widget _buildBody() {
     return Consumer<TrashProvider>(
       builder: (context, trashProvider, child) {
+        final l10n = context.l10n;
         if (trashProvider.isLoading) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -152,10 +155,10 @@ class TrashBinPageState extends State<TrashBinPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Error: ${trashProvider.error}'),
+                Text(l10n.errorPrefix(trashProvider.error!)),
                 ElevatedButton(
                   onPressed: () => navigateToPage(currentPageNumber),
-                  child: const Text('Retry'),
+                  child: Text(l10n.retry),
                 ),
               ],
             ),
@@ -163,9 +166,7 @@ class TrashBinPageState extends State<TrashBinPage> {
         }
 
         if (trashProvider.notes.isEmpty) {
-          return const Center(
-            child: Text('Trash is empty'),
-          );
+          return Center(child: Text(l10n.trashEmpty));
         }
 
         return ChangeNotifierProvider<NoteListProvider>.value(
@@ -196,13 +197,13 @@ class TrashBinPageState extends State<TrashBinPage> {
                 final messenger = ScaffoldMessenger.of(context);
                 final confirmed = await DialogService.showConfirmDialog(
                   context,
-                  title: 'Permanently Delete Note?',
-                  text: 'This will permanently delete this note. This action cannot be undone.',
+                  title: l10n.permanentlyDeleteNote,
+                  text: l10n.permanentlyDeleteNoteWarning,
                 );
                 if (confirmed == true && mounted) {
                   // For now, we'll just show a message since permanent delete isn't implemented
                   messenger.showSnackBar(
-                    const SnackBar(content: Text('Permanent delete not implemented')),
+                    SnackBar(content: Text(l10n.permanentDeleteNotImplemented)),
                   );
                 }
               },
@@ -211,11 +212,11 @@ class TrashBinPageState extends State<TrashBinPage> {
                 final success = await trashProvider.undeleteNote(note.id);
                 if (success && mounted) {
                   messenger.showSnackBar(
-                    const SnackBar(content: Text('Note restored successfully')),
+                    SnackBar(content: Text(l10n.noteRestored)),
                   );
                 } else if (mounted) {
                   messenger.showSnackBar(
-                    const SnackBar(content: Text('Failed to restore note')),
+                    SnackBar(content: Text(l10n.failedToRestoreNote)),
                   );
                 }
               },

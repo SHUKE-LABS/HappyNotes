@@ -4,14 +4,14 @@ import 'package:happy_notes/entities/telegram_settings.dart';
 import '../../services/telegram_settings_service.dart';
 import '../../services/entitlement_gate.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 class TelegramSyncSettingsController {
   final TelegramSettingsService _telegramSettingService;
   bool isLoading = false;
   List<TelegramSettings> telegramSettings = [];
 
-  TelegramSyncSettingsController(
-      {required TelegramSettingsService telegramSettingService})
+  TelegramSyncSettingsController({required TelegramSettingsService telegramSettingService})
       : _telegramSettingService = telegramSettingService;
 
   Future<void> getTelegramSettings(BuildContext context) async {
@@ -32,15 +32,14 @@ class TelegramSyncSettingsController {
     return await _telegramSettingService.add(setting);
   }
 
-  Future<bool> testTelegramSetting(
-      BuildContext context, TelegramSettings setting) async {
+  Future<bool> testTelegramSetting(BuildContext context, TelegramSettings setting) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
     try {
       return await _telegramSettingService.test(setting);
     } catch (error) {
       if (!context.mounted) return false;
       if (await EntitlementGate.present(context, error)) return false;
-      Util.showError(scaffoldContext, "Test failed: $error");
+      Util.showError(scaffoldContext, context.l10n.testFailed(error.toString()));
       return false;
     }
   }

@@ -8,6 +8,7 @@ import '../../exceptions/public_note_not_found_exception.dart';
 import '../../services/notes_services.dart';
 import '../../services/seq_logger.dart';
 import '../components/markdown_body_here.dart';
+import '../../l10n/localizations.dart';
 
 enum _PublicNoteLoadState { loading, loaded, notFound, error }
 
@@ -30,9 +31,7 @@ class _PublicNotePageState extends State<PublicNotePage> {
   void initState() {
     super.initState();
     _notesService = widget.notesService ?? locator<NotesService>();
-    _loadState = widget.noteId == null
-        ? _PublicNoteLoadState.notFound
-        : _PublicNoteLoadState.loading;
+    _loadState = widget.noteId == null ? _PublicNoteLoadState.notFound : _PublicNoteLoadState.loading;
 
     if (widget.noteId != null) {
       unawaited(_loadNote());
@@ -82,7 +81,7 @@ class _PublicNotePageState extends State<PublicNotePage> {
         return _buildLoadedPage(_note!);
       case _PublicNoteLoadState.notFound:
         return _buildScaffold(
-          body: const Center(child: Text('Note not found')),
+          body: Center(child: Text(context.l10n.noteNotFound)),
         );
       case _PublicNoteLoadState.error:
         return _buildScaffold(
@@ -90,11 +89,11 @@ class _PublicNotePageState extends State<PublicNotePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Unable to load public note'),
+                Text(context.l10n.unableToLoadPublicNote),
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => unawaited(_loadNote()),
-                  child: const Text('Retry'),
+                  child: Text(context.l10n.retry),
                 ),
               ],
             ),
@@ -105,7 +104,7 @@ class _PublicNotePageState extends State<PublicNotePage> {
 
   Widget _buildScaffold({required Widget body}) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Public note')),
+      appBar: AppBar(title: Text(context.l10n.publicNote)),
       body: body,
     );
   }
@@ -116,7 +115,7 @@ class _PublicNotePageState extends State<PublicNotePage> {
         : Text(note.content, style: const TextStyle(fontSize: 16.0));
 
     return Scaffold(
-      appBar: AppBar(title: Text('Public note #${note.id}')),
+      appBar: AppBar(title: Text(context.l10n.publicNoteNumber(note.id))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),

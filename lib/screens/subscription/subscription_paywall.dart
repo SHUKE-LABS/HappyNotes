@@ -5,15 +5,17 @@ import 'package:provider/provider.dart';
 import '../../providers/entitlement_provider.dart';
 import '../../widgets/entitlement_status_card.dart';
 import '../../widgets/get_the_app_entry.dart';
+import '../../l10n/localizations.dart';
 
 class SubscriptionPaywall extends StatelessWidget {
   const SubscriptionPaywall({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final provider = Provider.of<EntitlementProvider?>(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Subscription')),
+      appBar: AppBar(title: Text(l10n.subscription)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -21,6 +23,7 @@ class SubscriptionPaywall extends StatelessWidget {
             status: provider?.status,
             isLoading: provider?.isLoading ?? false,
             errorMessage: provider?.errorMessage,
+            errorKind: provider?.errorKind,
             onRetry: provider == null
                 ? null
                 : () {
@@ -29,11 +32,11 @@ class SubscriptionPaywall extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (kIsWeb)
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Subscriptions are purchased in the Happy Notes app.'),
-                SizedBox(height: 12),
+                Text(l10n.subscriptionsPurchasedInApp),
+                const SizedBox(height: 12),
                 GetTheAppEntry(),
               ],
             )
@@ -52,14 +55,20 @@ class _MobilePurchaseContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (provider == null) {
-      return const Text('Subscriptions are not available right now.');
+    final l10n = context.l10n;
+    final currentProvider = provider;
+    if (currentProvider == null) {
+      return Text(l10n.subscriptionsUnavailable);
     }
 
-    final product = provider!.product;
-    final error = provider!.errorMessage;
+    final product = currentProvider.product;
+    final error = localizeEntitlementError(
+      context,
+      currentProvider.errorMessage,
+      currentProvider.errorKind,
+    );
     final hasActivePaidPlan =
-        provider!.status?.hasActivePaidPlan(DateTime.now()) ?? false;
+        currentProvider.status?.hasActivePaidPlan(DateTime.now()) ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -70,17 +79,17 @@ class _MobilePurchaseContent extends StatelessWidget {
                 title: Text(product.title),
                 subtitle: Text(product.description),
                 trailing: FilledButton(
-                  onPressed: provider!.isPurchasing
+                  onPressed: currentProvider.isPurchasing
                       ? null
-                      : provider!.purchaseSubscription,
+                      : currentProvider.purchaseSubscription,
                   child: Text(product.price),
                 ),
               ),
             )
-          else if (provider!.isLoading)
+          else if (currentProvider.isLoading)
             const Center(child: CircularProgressIndicator())
           else
-            const Text('The subscription product is not available.'),
+            Text(l10n.subscriptionProductUnavailable),
         ],
         if (error != null && error.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -91,9 +100,11 @@ class _MobilePurchaseContent extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         TextButton.icon(
-          onPressed: provider!.isLoading ? null : provider!.restorePurchases,
+          onPressed: currentProvider.isLoading
+              ? null
+              : currentProvider.restorePurchases,
           icon: const Icon(Icons.restore),
-          label: const Text('Restore purchases'),
+          label: Text(l10n.restorePurchases),
         ),
       ],
     );

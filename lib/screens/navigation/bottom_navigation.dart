@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/localizations.dart';
 
 // Constants
 const kSelectedItemColor = Colors.deepPurple;
@@ -29,26 +30,26 @@ class BottomNavigation extends StatelessWidget {
       unselectedItemColor: kUnselectedItemColor,
       type: BottomNavigationBarType.fixed,
       onTap: onTap,
-      items: const [
+      items: [
         BottomNavigationBarItem(
           icon: Icon(Icons.collections_outlined),
-          label: 'Notes',
+          label: context.l10n.notes,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.calendar_today),
-          label: 'Memories',
+          label: context.l10n.memories,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.search),
-          label: 'Search',
+          label: context.l10n.search,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.tag),
-          label: 'Tags',
+          label: context.l10n.tags,
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.settings),
-          label: 'Settings',
+          label: context.l10n.settings,
         ),
       ],
     );

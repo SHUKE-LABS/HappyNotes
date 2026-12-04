@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'login_controller.dart';
 import 'package:happy_notes/screens/account/registration.dart';
+import '../../l10n/localizations.dart';
 
 class Login extends StatefulWidget {
   const Login({Key? key, required this.title}) : super(key: key);
@@ -37,6 +38,7 @@ class _LoginState extends State<Login> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
@@ -58,11 +60,11 @@ class _LoginState extends State<Login> {
               TextFormField(
                 key: const ValueKey<String>('e2e-login-username'),
                 controller: _formModel.emailController,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  labelText: "Username",
+                decoration: InputDecoration(
+                  border: const OutlineInputBorder(),
+                  labelText: l10n.username,
                 ),
-                validator: _formModel.validateUsername,
+                validator: (value) => _formModel.validateUsername(value, l10n),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -71,7 +73,7 @@ class _LoginState extends State<Login> {
                 obscureText: !_isPasswordVisible,
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),
-                  labelText: "Password",
+                  labelText: l10n.password,
                   suffixIcon: IconButton(
                     icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off),
                     onPressed: () {
@@ -81,14 +83,14 @@ class _LoginState extends State<Login> {
                     },
                   ),
                 ),
-                validator: _formModel.validatePassword,
+                validator: (value) => _formModel.validatePassword(value, l10n),
                 onFieldSubmitted: (_) => _formModel.submitForm(context),
               ),
               const SizedBox(height: 16),
               ElevatedButton(
                 key: const ValueKey<String>('e2e-login-submit'),
                 onPressed: _isSubmitting ? null : () => _formModel.submitForm(context),
-                child: _isSubmitting ? const CircularProgressIndicator(color: Colors.white) : const Text('Submit'),
+                child: _isSubmitting ? const CircularProgressIndicator(color: Colors.white) : Text(l10n.submit),
               ),
               if (_formModel.googleSignInAvailable) ...[
                 const SizedBox(height: 16),
@@ -101,7 +103,7 @@ class _LoginState extends State<Login> {
                 else
                   ElevatedButton(
                     onPressed: _isSubmitting ? null : () => _formModel.submitGoogleSignIn(context),
-                    child: const Text('Sign in with Google'),
+                    child: Text(l10n.signInWithGoogle),
                   ),
               ],
               TextButton(
@@ -109,11 +111,11 @@ class _LoginState extends State<Login> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const Registration(title: 'Registration'),
+                      builder: (context) => Registration(title: l10n.registration),
                     ),
                   );
                 },
-                child: const Text("Don't have an account? Register here"),
+                child: Text(l10n.dontHaveAccountRegister),
               ),
             ],
           ),

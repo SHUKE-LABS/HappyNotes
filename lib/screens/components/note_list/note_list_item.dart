@@ -8,6 +8,7 @@ import '../../../entities/note.dart';
 import '../../../utils/timezone_helper.dart';
 import '../markdown_body_here.dart';
 import 'note_list.dart';
+import '../../../l10n/localizations.dart';
 
 class NoteListItem extends StatelessWidget {
   final Note note;
@@ -39,18 +40,17 @@ class NoteListItem extends StatelessWidget {
               children: [
                 SlidableAction(
                   onPressed: (_) => callbacks.onTogglePrivacy?.call(note),
-                  backgroundColor:
-                      note.isPrivate ? Colors.green : Colors.blueGrey,
+                  backgroundColor: note.isPrivate ? Colors.green : Colors.blueGrey,
                   foregroundColor: Colors.white,
                   icon: note.isPrivate ? Icons.lock_open : Icons.lock,
-                  label: note.isPrivate ? 'Public' : 'Private',
+                  label: note.isPrivate ? context.l10n.public : context.l10n.private,
                 ),
                 SlidableAction(
                   onPressed: (_) => callbacks.onDelete!(note),
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
                   icon: Icons.delete,
-                  label: 'Delete',
+                  label: context.l10n.delete,
                 ),
               ],
             ),
@@ -72,16 +72,13 @@ class NoteListItem extends StatelessWidget {
           onDoubleTap: () => callbacks.onDoubleTap?.call(note),
           child: Container(
             color: config.backgroundColor,
-            padding: config.padding ??
-                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: config.padding ?? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildMetadata(context),
                 SelectionArea(child: _buildNoteContent()),
-                if ((note.tags?.isNotEmpty == true || note.isLong) &&
-                    !config.showRestoreButton)
-                  _buildFooter(),
+                if ((note.tags?.isNotEmpty == true || note.isLong) && !config.showRestoreButton) _buildFooter(context),
               ],
             ),
           ),
@@ -96,10 +93,9 @@ class NoteListItem extends StatelessWidget {
                     color: Colors.blue,
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
-                  child: const Text(
-                    'Restore',
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+                  child: Text(
+                    context.l10n.restore,
                     style: TextStyle(
                       fontSize: 14,
                       color: Colors.white,
@@ -119,14 +115,12 @@ class NoteListItem extends StatelessWidget {
     final showDate = config.showDate;
     final showAuthor = config.showAuthor;
     final author =
-        (note.user == null || !showAuthor || note.userId == UserSession().id)
-            ? ''
-            : '${note.user!.username} ';
+        (note.user == null || !showAuthor || note.userId == UserSession().id) ? '' : '${note.user!.username} ';
     final date = showDate ? '${note.createdDate} ' : '';
 
     return Semantics(
       button: true,
-      hint: 'Tap to view note details, long press to jump to note by ID',
+      hint: context.l10n.noteMetadataHint,
       child: GestureDetector(
         onTap: () => callbacks.onTap?.call(note),
         onLongPress: () => _showJumpToNoteDialog(context),
@@ -183,7 +177,7 @@ class NoteListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter() {
+  Widget _buildFooter(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -193,16 +187,13 @@ class NoteListItem extends StatelessWidget {
             children: note.tags!
                 .map((tag) => TagWidget(
                       tag: tag,
-                      onTap:
-                          onTagTap != null ? () => onTagTap!(note, tag) : null,
+                      onTap: onTagTap != null ? () => onTagTap!(note, tag) : null,
                     ))
                 .toList(),
           )
         else
-          const Text(
-              ' '), // a placeholder to make sure "View more" will show at the end of the row
-        if (note.isLong)
-          const Text('View more', style: TextStyle(color: Colors.blue)),
+          const Text(' '), // Keep the footer aligned when there are no tags.
+        if (note.isLong) Text(context.l10n.viewMore, style: const TextStyle(color: Colors.blue)),
       ],
     );
   }

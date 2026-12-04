@@ -8,6 +8,7 @@ import '../../utils/navigation_helper.dart';
 import '../../providers/memories_provider.dart';
 import '../components/controllers/tag_cloud_controller.dart';
 import '../components/tappable_app_bar_title.dart';
+import '../../l10n/localizations.dart';
 
 class Memories extends StatefulWidget {
   const Memories({super.key});
@@ -51,10 +52,11 @@ class MemoriesState extends State<Memories> with RouteAware {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: TappableAppBarTitle(
-          title: 'My Memories',
+          title: l10n.myMemories,
           onTap: () => NavigationHelper.showTagInputDialog(context),
           onLongPress: () async {
             final navigator = Navigator.of(context);
@@ -76,6 +78,7 @@ class MemoriesState extends State<Memories> with RouteAware {
   Widget _buildBody() {
     return Consumer<MemoriesProvider>(
       builder: (context, memoriesProvider, child) {
+        final l10n = context.l10n;
         if (memoriesProvider.isLoading) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -85,10 +88,10 @@ class MemoriesState extends State<Memories> with RouteAware {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Error: ${memoriesProvider.error}'),
+                Text(l10n.errorPrefix(memoriesProvider.error!)),
                 ElevatedButton(
                   onPressed: () => memoriesProvider.refreshMemories(),
-                  child: const Text('Retry'),
+                  child: Text(l10n.retry),
                 ),
               ],
             ),
@@ -96,8 +99,8 @@ class MemoriesState extends State<Memories> with RouteAware {
         }
 
         if (memoriesProvider.memories.isEmpty) {
-          return const Center(
-            child: Text('No memories available. Compose notes from now on'),
+          return Center(
+            child: Text(l10n.noMemoriesAvailable),
           );
         }
 

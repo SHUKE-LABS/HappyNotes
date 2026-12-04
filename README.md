@@ -94,6 +94,23 @@ For Google Play's **Delete account URL** field, use:
 
 `https://happynotes.shukelabs.com/delete-account/`
 
+## Adding UI languages and strings
+
+UI text is generated from the ARB files in `lib/l10n/`. Add a new message to
+`app_en.arb`, add the same key to every non-template locale (currently
+`app_zh.arb`), then run:
+
+```bash
+flutter gen-l10n
+```
+
+Use the generated `AppLocalizations` getter in the widget through
+`context.l10n`; do not translate note content or text sent to sync services.
+To add a language, create another `app_<language-code>.arb`, add its `Locale`
+to `LocaleProvider.supportedLocales`, and add it to the language picker in
+Settings. CI fails if a locale has a missing key; an absent or empty
+`build/untranslated_messages.json` means the check passed.
+
 ## Join Our Community
 
 Connect with us on Telegram for support and to share experiences:

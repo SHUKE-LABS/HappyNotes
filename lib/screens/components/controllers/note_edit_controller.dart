@@ -9,6 +9,7 @@ import '../../../services/entitlement_gate.dart';
 import '../../../entities/note.dart';
 import '../image_warning_dialog.dart';
 import 'html_to_markdown_converter.dart';
+import '../../../l10n/localizations.dart';
 
 class NoteEditController {
   final ImageService imageService;
@@ -82,6 +83,7 @@ class NoteEditController {
   Future<void> pickAndUploadImage(
       BuildContext context, NoteModel noteModel) async {
     final scaffoldMessengerState = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     // Show warning dialog first
     final proceed = await showWarningDialog(context);
@@ -100,7 +102,10 @@ class NoteEditController {
           },
           (error) {
             noteModel.setUploading(false);
-            Util.showError(scaffoldMessengerState, error);
+            Util.showError(
+              scaffoldMessengerState,
+              _localizeImageError(l10n, error),
+            );
           },
         );
       } catch (error) {
@@ -122,6 +127,7 @@ class NoteEditController {
   Future<void> pasteFromClipboard(
       BuildContext context, NoteModel noteModel) async {
     final scaffoldMessengerState = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       noteModel.setPasting(true);
       final clipboardContent = await clipboardService.readClipboardContent();
@@ -130,7 +136,10 @@ class NoteEditController {
         await imageService.uploadClipboardImage(
           clipboardContent.imageBytes!,
           (text) => insertTextAtCursor(noteModel, text),
-          (error) => Util.showError(scaffoldMessengerState, error),
+          (error) => Util.showError(
+            scaffoldMessengerState,
+            _localizeImageError(l10n, error),
+          ),
         );
         return;
       }
@@ -157,14 +166,22 @@ class NoteEditController {
       if (clipboardContent.unavailableMessage != null) {
         Util.showError(
           scaffoldMessengerState,
-          clipboardContent.unavailableMessage!,
+          _localizeClipboardMessage(l10n, clipboardContent),
+        );
+        return;
+      }
+
+      if (clipboardContent.unavailableReason != null) {
+        Util.showError(
+          scaffoldMessengerState,
+          _localizeClipboardMessage(l10n, clipboardContent),
         );
         return;
       }
 
       Util.showError(
         scaffoldMessengerState,
-        'No valid content found in clipboard.',
+        l10n.noValidClipboardContent,
       );
     } catch (error) {
       if (!context.mounted) return;
@@ -219,6 +236,37 @@ class NoteEditController {
 
   String _processUrl(String url) {
     return _imageUrlPattern.hasMatch(url) ? '![image]($url)' : '<$url>';
+  }
+
+  String _localizeClipboardMessage(
+    AppLocalizations l10n,
+    ClipboardContent clipboardContent,
+  ) {
+    switch (clipboardContent.unavailableReason) {
+      case ClipboardUnavailableReason.browserContext:
+        return l10n.clipboardUnavailableBrowser;
+      case ClipboardUnavailableReason.platform:
+        return l10n.clipboardUnavailablePlatform;
+      case null:
+        break;
+    }
+
+    switch (clipboardContent.unavailableMessage) {
+      case 'Direct clipboard access is unavailable in this browser context. Try Ctrl+V, or use HTTPS/localhost.':
+        return l10n.clipboardUnavailableBrowser;
+      case 'Clipboard access is not available on this platform.':
+        return l10n.clipboardUnavailablePlatform;
+      default:
+        return clipboardContent.unavailableMessage ??
+            l10n.noValidClipboardContent;
+    }
+  }
+
+  String _localizeImageError(AppLocalizations l10n, String error) {
+    if (error == 'Failed to process image from clipboard.') {
+      return l10n.failedToProcessClipboardImage;
+    }
+    return error;
   }
 
   void dispose() {

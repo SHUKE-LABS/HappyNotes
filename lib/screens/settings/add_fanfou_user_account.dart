@@ -3,6 +3,7 @@ import '../../dependency_injection.dart';
 import '../../services/fanfou_service.dart';
 import '../../utils/open_auth_url.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 class AddFanfouUserAccount extends StatefulWidget {
   const AddFanfouUserAccount({super.key});
@@ -19,18 +20,14 @@ class AddFanfouUserAccountState extends State<AddFanfouUserAccount> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Sync Setting - Fanfou'),
+        title: Text(context.l10n.addFanfouAccount),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Authorize Happy Notes to post to your Fanfou (饭否) account. '
-              'A browser will open for you to log in and approve access; '
-              'return here once done.',
-            ),
+            Text(context.l10n.authorizeFanfouDescription),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _authorizing ? null : () => _initializeAuthorization(context),
@@ -40,7 +37,7 @@ class AddFanfouUserAccountState extends State<AddFanfouUserAccount> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Authorize'),
+                  : Text(context.l10n.authorize),
             ),
           ],
         ),
@@ -54,10 +51,10 @@ class AddFanfouUserAccountState extends State<AddFanfouUserAccount> {
     setState(() => _authorizing = true);
     try {
       await _fanfouService.authorize((url) => openAuthUrl(context, url));
-      Util.showInfo(scaffoldMessengerState, 'Authorization successful');
+      Util.showInfo(scaffoldMessengerState, context.l10n.authorizationSuccessful);
       navigator.pop();
     } catch (e) {
-      Util.showError(scaffoldMessengerState, 'Authorization failed: $e');
+      Util.showError(scaffoldMessengerState, context.l10n.authorizationFailed(e.toString()));
     } finally {
       if (mounted) setState(() => _authorizing = false);
     }

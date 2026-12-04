@@ -16,8 +16,6 @@ void main() {
       ),
       isTrue,
     );
-    expect(EntitlementGate.webMessage,
-        contains('purchased in the Happy Notes app'));
   });
 
   testWidgets('opens the native paywall for a gated action', (tester) async {
@@ -65,6 +63,11 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pump();
 
-    expect(find.text(EntitlementGate.webMessage), findsOneWidget);
+    expect(
+      find.text(
+        'This feature requires a subscription purchased in the Happy Notes app.',
+      ),
+      findsOneWidget,
+    );
   });
 }

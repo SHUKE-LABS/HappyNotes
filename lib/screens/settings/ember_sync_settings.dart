@@ -6,6 +6,7 @@ import '../../services/dialog_services.dart';
 import '../../utils/util.dart';
 import 'add_ember_account.dart';
 import 'ember_sync_settings_controller.dart';
+import '../../l10n/localizations.dart';
 
 class EmberSyncSettings extends StatefulWidget {
   const EmberSyncSettings({super.key});
@@ -73,7 +74,7 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
-                account.status,
+                _statusText(account.status, context.l10n),
                 style: TextStyle(
                   color: _statusColor(account),
                   fontWeight: FontWeight.bold,
@@ -90,15 +91,15 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Text(
-                  'Sync mode: ',
+                Text(
+                  '${context.l10n.syncMode}: ',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 TextButton(
                   onPressed: () => _runAction(
                     () => _settingsController.nextSyncType(context, account.id),
                   ),
-                  child: Text(account.syncTypeText),
+                  child: Text(_syncTypeText(account.syncType, context.l10n)),
                 ),
               ],
             ),
@@ -112,7 +113,7 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                   if (account.isActive || account.isDisabled)
                     _actionButton(
                       icon: account.isActive ? Icons.pause : Icons.play_arrow,
-                      label: account.isActive ? 'Disable' : 'Activate',
+                      label: account.isActive ? context.l10n.disable : context.l10n.activate,
                       iconOnly: iconOnly,
                       color: account.isActive ? Colors.orange : Colors.green,
                       onPressed: () => _runAction(
@@ -123,17 +124,17 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                     ),
                   _actionButton(
                     icon: Icons.send,
-                    label: 'Test',
+                    label: context.l10n.test,
                     iconOnly: iconOnly,
                     color: Colors.blue,
                     onPressed: () => _runAction(
                       () => _settingsController.test(context, account.id),
-                      successMessage: 'Ember connection test succeeded.',
+                      successMessage: context.l10n.emberTestSucceeded,
                     ),
                   ),
                   _actionButton(
                     icon: Icons.delete,
-                    label: 'Delete',
+                    label: context.l10n.delete,
                     iconOnly: iconOnly,
                     color: Colors.red,
                     onPressed: () async {
@@ -170,19 +171,36 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
     );
   }
 
+  String _syncTypeText(int syncType, AppLocalizations l10n) {
+    return switch (syncType) {
+      EmberUserAccount.publicOnlySyncType => l10n.allPublicNotes,
+      EmberUserAccount.tagEmberOnlySyncType => l10n.emberTaggedNotes,
+      _ => l10n.unknown,
+    };
+  }
+
+  String _statusText(String status, AppLocalizations l10n) {
+    return switch (status) {
+      'Normal' => l10n.normal,
+      'Disabled' => l10n.disabled,
+      'Untested' => l10n.untested,
+      _ => status.isEmpty ? l10n.unknown : status,
+    };
+  }
+
   Widget _buildEmptyState() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.sync_disabled, size: 64, color: Colors.grey),
           SizedBox(height: 16),
           Text(
-            'No Ember Accounts',
+            context.l10n.noEmberAccounts,
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           SizedBox(height: 8),
-          Text('Tap Add to configure Ember sync.'),
+          Text(context.l10n.tapAddToConfigure),
         ],
       ),
     );
@@ -192,7 +210,7 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ember Sync'),
+        title: Text(context.l10n.emberSync),
         actions: [
           TextButton.icon(
             onPressed: () {
@@ -202,7 +220,7 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
               ).then((_) => _loadAccounts());
             },
             icon: const Icon(Icons.add),
-            label: const Text('Add'),
+            label: Text(context.l10n.add),
           ),
         ],
       ),

@@ -12,6 +12,7 @@ import 'auth_provider.dart';
 
 enum EntitlementProviderErrorKind {
   generic,
+  pending,
   verificationFailed,
   purchaseFailed,
   cancelled,
@@ -232,7 +233,10 @@ class EntitlementProvider extends ChangeNotifier {
 
     switch (purchase.status) {
       case PurchaseStatus.pending:
-        _setError('Purchase pending.');
+        _setError(
+          'Purchase pending.',
+          kind: EntitlementProviderErrorKind.pending,
+        );
         return;
       case PurchaseStatus.error:
         _setError(

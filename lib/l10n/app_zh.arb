@@ -1,0 +1,416 @@
+{
+  "appTitle": "快乐笔记",
+  "takeNote": "记笔记",
+  "validatingSession": "正在验证会话……",
+  "authenticationError": "认证错误",
+  "retry": "重试",
+  "ok": "确定",
+  "cancel": "取消",
+  "close": "关闭",
+  "go": "前往",
+  "open": "打开",
+  "save": "保存",
+  "delete": "删除",
+  "add": "添加",
+  "test": "测试",
+  "update": "更新",
+  "later": "稍后",
+  "refresh": "刷新",
+  "submit": "提交",
+  "register": "注册",
+  "login": "登录",
+  "registration": "注册",
+  "username": "用户名",
+  "email": "邮箱",
+  "password": "密码",
+  "notes": "笔记",
+  "memories": "回忆",
+  "search": "搜索",
+  "tags": "标签",
+  "settings": "设置",
+  "profile": "个人资料",
+  "signInWithGoogle": "使用 Google 登录",
+  "dontHaveAccountRegister": "还没有账号？在此注册",
+  "pleaseEnterUsername": "请输入用户名",
+  "pleaseEnterEmailOrUsername": "请输入邮箱或用户名",
+  "pleaseEnterValidEmail": "请输入有效的邮箱地址",
+  "pleaseEnterPassword": "请输入密码",
+  "passwordMinLength": "密码至少需要 6 个字符",
+  "loginFailed": "登录失败",
+  "registrationSuccessful": "注册成功",
+  "registrationFailed": "注册失败",
+  "unexpectedError": "发生意外错误：{error}",
+  "pageSize": "每页数量",
+  "notesPerPage": "每页显示的笔记数量。",
+  "timezone": "时区",
+  "markdown": "Markdown",
+  "formatNotesWithMarkdown": "使用 Markdown 格式化笔记。",
+  "privateNotesByDefault": "默认使用私密笔记",
+  "newNotesPrivate": "新笔记默认设为私密。",
+  "telegramSync": "Telegram 同步",
+  "syncNotesToTelegram": "将笔记同步到 Telegram。",
+  "mastodonSync": "Mastodon 同步",
+  "syncNotesToMastodon": "将笔记同步到 Mastodon。",
+  "fanfouSync": "饭否同步",
+  "syncNotesToFanfou": "将笔记同步到饭否。",
+  "emberSync": "Ember 同步",
+  "syncPublicNotesToEmber": "将公开笔记同步到 Ember。",
+  "trashBin": "回收站",
+  "deleteAccount": "删除账号",
+  "deleteAccountPageTitle": "删除你的账号",
+  "deleteAccountPermanentlyQuestion": "永久删除账号？",
+  "permanentlyDeleteAccountAndNotes": "永久删除你的账号和笔记。",
+  "contactUs": "联系我们",
+  "getHelpAndSupport": "获取帮助和支持",
+  "logout": "退出登录",
+  "githubRepository": "GitHub 仓库",
+  "sourceCodeAndIssueTracking": "源代码与问题跟踪",
+  "telegramSupport": "Telegram 支持",
+  "joinSupportGroup": "加入支持群组",
+  "emailSupport": "邮件支持",
+  "appLanguage": "应用语言",
+  "systemLanguage": "跟随系统",
+  "english": "English",
+  "simplifiedChinese": "简体中文",
+  "languageChanged": "语言已切换",
+  "languageReset": "已恢复系统语言",
+  "changeLanguage": "切换语言",
+  "addSyncSetting": "添加同步设置 - {service}",
+  "authorize": "授权",
+  "authorizationFailed": "授权失败：{error}",
+  "changePassword": "修改密码",
+  "currentPassword": "当前密码",
+  "newPassword": "新密码",
+  "confirmNewPassword": "确认新密码",
+  "updatePassword": "更新密码",
+  "addAccount": "获取 API 密钥",
+  "apiKey": "{service} API 密钥",
+  "syncMode": "同步模式",
+  "sourceNote": "来源笔记",
+  "publicNotes": "公开笔记",
+  "privateNotes": "私密笔记",
+  "allNotes": "全部笔记（公开 + 私密）",
+  "notesWithSpecificTag": "包含指定标签的笔记",
+  "tag": "标签",
+  "channelId": "频道 ID",
+  "channelName": "频道名称",
+  "botToken": "Telegram 机器人令牌",
+  "tokenRemark": "令牌备注",
+  "saveSettings": "保存设置",
+  "testThisSetting": "测试此设置？",
+  "testFailed": "测试失败：{error}",
+  "failedToSaveSettings": "保存设置失败：{error}",
+  "failedToLoadAccounts": "加载 {service} 账号失败：{error}",
+  "tapAddToConfigure": "点击“添加”配置 Ember 同步。",
+  "errorLaunchingService": "无法打开 {service}：{error}",
+  "enterPageNumber": "输入页码：1 ~ {totalPages}",
+  "invalidPageNumber": "页码无效",
+  "chooseHourOn": "选择 {date} 的小时",
+  "searchDate": "搜索日期",
+  "previousDay": "前一天",
+  "nextDay": "后一天",
+  "addMemory": "添加回忆",
+  "home": "首页",
+  "myNotes": "我的笔记",
+  "newContentTapRefresh": "有新内容——点击刷新",
+  "myMemories": "我的回忆",
+  "noMemoriesAvailable": "暂无回忆。从现在开始写笔记吧",
+  "noNotesAvailable": "暂无笔记。创建一篇新笔记开始记录吧。",
+  "discoverNotes": "发现笔记",
+  "noTagsYet": "还没有标签",
+  "unableToLoadTags": "无法加载标签",
+  "noteNotFound": "未找到笔记",
+  "unableToLoadPublicNote": "无法加载公开笔记",
+  "publicNote": "公开笔记",
+  "publicNoteNumber": "公开笔记 #{id}",
+  "searchKeywordOrDate": "输入关键词或日期",
+  "searchFor": "搜索：“{query}”",
+  "viewAsTag": "按标签查看",
+  "searchText": "搜索文字",
+  "notesWithTag": "包含标签的笔记：{tag}",
+  "noNotesFound": "没有找到匹配的笔记。",
+  "viewMore": "查看更多",
+  "deleteNote": "删除笔记",
+  "undeleteNote": "恢复笔记",
+  "deleteNoteQuestion": "每篇笔记都是一个故事，确定要删除吗？",
+  "undeleteNoteQuestion": "确定要恢复这篇笔记吗？",
+  "publishedOn": "发布于 {date} {time}",
+  "private": "私密",
+  "public": "公开",
+  "withMarkdown": "，使用 M↓",
+  "noteDoesNotExist": "笔记不存在，或你没有权限阅读。",
+  "deletedNoteNotice": "你正在查看一篇已删除的笔记",
+  "failedToLoadNote": "加载笔记失败",
+  "failedToUpdateNote": "更新笔记失败：{error}",
+  "noteUpdated": "笔记更新成功。",
+  "noteDeleted": "笔记删除成功。",
+  "noteUndeleted": "笔记恢复成功。",
+  "failedToUndeleteNote": "恢复笔记失败",
+  "yesToQuit": "确定退出快乐笔记",
+  "trialNearlyOver": "试用期即将结束",
+  "trialDaysLeft": "你的免费试用期还有 {days} 天。请在应用内订阅以继续使用付费功能。",
+  "syncPaused": "同步已暂停，直到订阅生效。",
+  "daysLeftTrial": "免费试用还剩 {days} 天。",
+  "basicNotesFree": "基础笔记免费。",
+  "premiumActive": "高级订阅已生效。",
+  "lifetimeAccess": "终身使用权。",
+  "subscription": "订阅",
+  "subscriptionsPurchasedInApp": "订阅可在快乐笔记应用内购买。",
+  "subscriptionsUnavailable": "订阅目前不可用。",
+  "subscriptionProductUnavailable": "订阅产品不可用。",
+  "restorePurchases": "恢复购买",
+  "purchasePending": "购买正在处理中。",
+  "purchaseFailed": "购买失败。",
+  "purchaseCancelled": "用户取消了购买。",
+  "purchaseVerificationFailed": "无法验证此次购买。",
+  "restorePurchasesFailed": "恢复购买失败。",
+  "privacyWarning": "隐私警告",
+  "publicImagesWarning": "你上传的图片只要拥有链接就会公开可见，即使笔记是私密的。请不要上传敏感或私密照片。",
+  "dontShowAgain": "不再显示此警告",
+  "iUnderstand": "我明白了",
+  "openImage": "打开图片",
+  "saveImage": "保存图片",
+  "openImageQuestion": "在浏览器中打开此图片？",
+  "saveImageQuestion": "将此图片保存到设备图库？",
+  "markdownToolbar": "Markdown",
+  "bold": "粗体",
+  "paste": "粘贴",
+  "addImage": "添加图片",
+  "noValidClipboardContent": "剪贴板中没有可用内容。",
+  "clipboardUnavailableBrowser": "当前浏览器环境无法直接访问剪贴板。请尝试 Ctrl+V，或使用 HTTPS/localhost。",
+  "clipboardUnavailablePlatform": "此平台无法访问剪贴板。",
+  "failedToProcessClipboardImage": "处理剪贴板图片失败。",
+  "link": "链接",
+  "heading": "标题",
+  "inlineCode": "行内代码",
+  "codeBlock": "代码块",
+  "quote": "引用",
+  "horizontalRule": "分隔线",
+  "italic": "斜体",
+  "strikethrough": "删除线",
+  "numberedList": "编号列表",
+  "bulletList": "项目符号列表",
+  "undo": "撤销",
+  "redo": "重做",
+  "loadingNextPage": "正在加载下一页……",
+  "loadingPreviousPage": "正在加载上一页……",
+  "refreshing": "正在刷新……",
+  "lastSynced": "上次同步 {time}",
+  "permanentlyDeleteNote": "永久删除笔记？",
+  "permanentlyDeleteNoteWarning": "这将永久删除该笔记，操作无法撤销。",
+  "permanentDeleteNotImplemented": "永久删除尚未实现",
+  "allDeletedNotesPurged": "所有已删除笔记已清空。",
+  "purgeAllDeletedNotes": "清空所有已删除笔记",
+  "trashEmpty": "回收站为空",
+  "noteRestored": "笔记恢复成功",
+  "failedToRestoreNote": "恢复笔记失败",
+  "unsavedChanges": "未保存的更改",
+  "unsavedChangesQuestion": "你有未保存的更改，确定要离开吗？",
+  "failedToLoadTagSuggestions": "加载标签建议失败",
+  "errorPrefix": "错误：{error}",
+  "togglePrivacyFailed": "切换隐私状态失败：{error}",
+  "deleteFailed": "删除失败：{error}",
+  "accountDeletionWarning": "此操作无法撤销。你的账号及所有相关数据都将被永久删除。",
+  "confirmIdentity": "请先确认你的身份。",
+  "useAccountPassword": "使用账号密码",
+  "confirmWithGoogle": "使用 Google 确认",
+  "signInGoogleAgain": "再次使用 Google 登录",
+  "googleSignInComplete": "Google 登录完成。",
+  "deletePermanently": "永久删除",
+  "deleteAccountPermanently": "永久删除账号",
+  "failedToLoadProfile": "出错了。",
+  "setUpAvatar": "设置头像",
+  "gravatarSubtitle": "由 Gravatar 提供——点击管理你的照片",
+  "getTheApp": "获取应用",
+  "storeLinksUnavailable": "商店链接暂不可用。",
+  "restore": "恢复",
+  "pullDownToRefresh": "下拉刷新",
+  "unableToLoadNotes": "无法加载笔记",
+  "noteSavedSuccessfully": "笔记保存成功。",
+  "noteDeletedSuccessfully": "笔记删除成功。",
+  "findNotes": "查找笔记",
+  "tagCloud": "标签云",
+  "jumpToNote": "跳转到笔记",
+  "enterNoteId": "输入笔记 ID",
+  "navigateToDateOrSearchText": "跳转到日期或搜索文字",
+  "continueInBrowser": "在浏览器中继续",
+  "openAuthorizationPage": "打开 {host} 登录并批准访问，然后返回此处。",
+  "authorizationSuccessful": "授权成功",
+  "emberAccountAdded": "Ember 账号已添加。",
+  "testMessageSentSuccessfully": "测试消息发送成功。",
+  "pleaseWriteSomething": "请输入内容",
+  "failedToSaveNote": "保存笔记失败",
+  "draftRestoredFrom": "草稿已恢复（{time}）",
+  "justNow": "刚刚",
+  "minutesAgo": "{minutes} 分钟前",
+  "hoursAgo": "{hours} 小时前",
+  "yesterday": "昨天",
+  "daysAgo": "{days} 天前",
+  "loadingPlan": "正在加载订阅方案……",
+  "planUnavailable": "订阅方案不可用",
+  "planStatus": "方案：{plan}",
+  "trialEnds": "试用期结束于 {date}。",
+  "premiumUntil": "高级订阅有效期至 {date}。",
+  "trialPlan": "试用",
+  "freePlan": "免费",
+  "premiumPlan": "高级",
+  "lifetimePlan": "终身",
+  "updateRequired": "需要更新",
+  "updateAvailable": "有可用更新",
+  "unsupportedVersion": "此版本的快乐笔记已不再受支持，请更新后继续使用。",
+  "latestVersionAvailable": "快乐笔记 {version} 已可用。",
+  "couldNotOpenUpdateUrl": "无法打开客户端更新地址：{url}",
+  "longNoteEditingDescription": "长笔记编辑和订阅功能可在应用内使用。",
+  "googlePlay": "Google Play",
+  "appStore": "App Store",
+  "areYouSure": "确定吗？",
+  "yes": "是",
+  "yesToConfirm": "确定",
+  "deleteAllNotesWarning": "这将永久删除回收站中的所有笔记，操作无法撤销。",
+  "activate": "启用",
+  "disable": "停用",
+  "addEmberAccount": "添加 Ember 账号",
+  "emberApiKey": "Ember API 密钥",
+  "mastodonInstanceUrl": "Mastodon 实例地址",
+  "addFanfouAccount": "添加同步设置 - 饭否",
+  "addMastodonAccount": "添加同步设置 - Mastodon",
+  "addTelegramAccount": "添加同步设置 - Telegram",
+  "defaultName": "默认名称",
+  "version": "版本：{version}",
+  "couldNotLaunchGravatar": "无法打开 Gravatar：{error}",
+  "googleSignInFailed": "Google 登录失败",
+  "updateError": "无法打开客户端更新地址：{error}",
+  "noteIdTitle": "{id} - {visibility}{markdown}",
+  "privateNoteOnDate": "{date} {visibility}笔记{markdown}",
+  "privateNoteTitle": "{visibility}笔记{markdown}",
+  "restoreNote": "恢复",
+  "noteMetadataHint": "点击查看笔记详情，长按按 ID 跳转到笔记",
+  "enableMarkdown": "，使用 M↓",
+  "accountPassword": "使用账号密码",
+  "failedToLoadEmberAccounts": "加载 Ember 账号失败：{error}",
+  "testFailedWithError": "测试失败：{error}",
+  "failedToSaveSettingsWithError": "保存设置失败：{error}",
+  "authorizationFailedWithError": "授权失败：{error}",
+  "errorLaunchingWithError": "无法打开 {service}：{error}",
+  "failedToLoadAccountsWithError": "加载 {service} 账号失败：{error}",
+  "unexpectedErrorWithError": "发生意外错误：{error}",
+  "failedToUpdateNoteWithError": "更新笔记失败：{error}",
+  "errorWithValue": "错误：{error}",
+  "togglePrivacyFailedWithError": "切换隐私状态失败：{error}",
+  "deleteFailedWithError": "删除失败：{error}",
+  "openImageInBrowserQuestion": "在浏览器中打开此图片？",
+  "saveImageToGalleryQuestion": "将此图片保存到设备图库？",
+  "deleteAccountWarning": "此操作无法撤销。你的账号及所有相关数据都将被永久删除。"
+  ,"searchYourNotes": "按关键词或日期搜索笔记"
+  ,"dateFormats": "日期格式：2024-01-15、2024-Jan-15"
+  ,"noMemoriesOnDay": "这一天没有回忆"
+  ,"tapAddMemory": "点击上方“添加回忆”来创建第一条回忆"
+  ,"addTagsToNotes": "在笔记中添加 #标签 来整理内容"
+  ,"passwordChangedSuccessfully": "密码修改成功！"
+  ,"somethingWentWrong": "出错了。"
+  ,"googleSignInUnavailable": "此版本不支持 Google 登录。"
+  ,"googleSignInCanceled": "Google 登录已取消。"
+  ,"signInAgainBeforeDeleting": "请再次使用 Google 登录后再删除账号。"
+  ,"emberTaggedNotes": "包含 #ember 标签的公开笔记"
+  ,"deleteAccountDescription": "你的账号和所有笔记将立即被永久删除。已经发布到 Telegram、Mastodon、饭否或 Ember 的副本不会被删除。"
+  ,"deleteAccountPageDescription": "此操作会立即永久删除你的账号和所有笔记。已经发布到 Telegram、Mastodon、饭否或 Ember 的副本不会被删除。"
+  ,"signInLinkedGoogleAccount": "请再次使用与此快乐笔记账号关联的 Google 账号登录。"
+  ,"pleaseEnterCurrentPassword": "请输入当前密码"
+  ,"pleaseEnterNewPassword": "请输入新密码"
+  ,"passwordMinLengthShort": "密码至少需要 6 个字符"
+  ,"pleaseConfirmNewPassword": "请确认新密码"
+  ,"passwordsDoNotMatch": "两次输入的密码不一致"
+  ,"failedToChangePassword": "修改密码失败。"
+  ,"previous": "上一页"
+  ,"next": "下一页"
+  ,"pageOf": "第 {current} 页，共 {total} 页"
+  ,"failedToLoadImage": "图片加载失败"
+  ,"linkedNotes": "关联笔记"
+  ,"errorLoadingLinkedNotes": "加载关联笔记失败：{error}"
+  ,"chooseHourPrompt": "选择 {date} 的小时"
+  ,"useCurrentHour": "或点击“确定”使用当前小时"
+  ,"downloadTriggered": "已开始下载！"
+  ,"imageSaved": "图片已保存！"
+  ,"failedToDownloadImage": "图片下载失败"
+  ,"failedToSaveImage": "图片保存失败"
+  ,"releaseToLoadNextPage": "松开以加载下一页"
+  ,"pullUpToLoadNextPage": "上拉加载下一页"
+  ,"releaseToRefresh": "松开以刷新"
+  ,"pullDownToLoadPreviousPage": "下拉加载上一页"
+  ,"releaseToLoadPreviousPage": "松开以加载上一页"
+  ,"privatePromptSmile": "今天什么事情让你笑了？"
+  ,"privatePromptGrateful": "今天有什么事情让你心怀感激？"
+  ,"privatePromptJoy": "有什么时刻带给你快乐？"
+  ,"privatePromptGoal": "你最近完成了什么目标？"
+  ,"privatePromptLearned": "你今天学到了什么新东西？"
+  ,"privatePromptChallenge": "你今天如何克服了一个挑战？"
+  ,"privatePromptWitnessedKindness": "你今天见证了什么善意之举？"
+  ,"privatePromptPerformedKindness": "你今天做了什么善意之举？"
+  ,"privatePromptFavoriteQuote": "有什么激励你的名言？"
+  ,"privatePromptFavoriteSaying": "有什么激励你的格言？"
+  ,"privatePromptPlace": "描述一下你今天去过的地方。"
+  ,"privatePromptVictory": "你最近取得了什么小胜利？"
+  ,"privatePromptLookingForward": "你正在期待什么事情？"
+  ,"privatePromptAdviceHelpful": "有什么建议对你很有帮助？"
+  ,"publicPromptTip": "你最近发现了什么有用的小窍门？"
+  ,"publicPromptHack": "你最近发现了什么生活妙招？"
+  ,"publicPromptBook": "你会推荐哪本书？为什么？"
+  ,"publicPromptMovie": "你会推荐哪部电影？为什么？"
+  ,"publicPromptExperience": "你最近有什么难忘的经历？"
+  ,"publicPromptAdvice": "今天有什么值得分享的建议？"
+  ,"publicPromptHobby": "你喜欢分享什么爱好？"
+  ,"publicPromptActivity": "你喜欢分享什么活动？"
+  ,"publicPromptFact": "你今天学到了什么有趣的事实？"
+  ,"publicPromptTrivia": "你今天学到了什么趣闻？"
+  ,"publicPromptRecipe": "你最近尝试了什么食谱？"
+  ,"publicPromptDish": "你尝试过什么值得推荐给别人的菜？"
+  ,"publicPromptWonderfulPlace": "你去过什么很棒的地方？"
+  ,"publicPromptMotivatingQuote": "有什么名言或格言激励着你？为什么？"
+  ,"publicPromptMotivatingQuoteShort": "有什么名言激励着你？为什么？"
+  ,"publicPromptMotivatingSaying": "有什么格言激励着你？为什么？"
+  ,"publicPromptProduct": "你最近使用过什么值得推荐的产品？"
+  ,"publicPromptService": "你最近使用过什么值得推荐的服务？"
+  ,"noEmberAccounts": "暂无 Ember 账号"
+  ,"emberTestSucceeded": "Ember 连接测试成功。"
+  ,"allPublicNotes": "全部公开笔记"
+  ,"publicNotesOnly": "仅公开笔记"
+  ,"notesWithServiceTag": "仅包含 {service} 标签的笔记"
+  ,"unknown": "未知"
+  ,"normal": "正常"
+  ,"disabled": "已停用"
+  ,"untested": "未测试"
+  ,"syncSettings": "同步设置"
+  ,"noTelegramSyncSettings": "暂无 Telegram 同步设置"
+  ,"addSyncSettingPrompt": "点击 + 添加同步设置"
+  ,"testSettingQuestion": "测试此设置？"
+  ,"testSettingDescription": "此设置尚未测试，可能无法同步。现在测试吗？"
+  ,"testNow": "立即测试"
+  ,"noteType": "笔记类型"
+  ,"channel": "频道"
+  ,"instance": "实例"
+  ,"account": "账号"
+  ,"syncType": "同步类型"
+  ,"requiredField": "{field}为必填项"
+  ,"selectSourceNoteType": "请选择来源笔记类型"
+  ,"tagHint": "输入标签文字，例如“回忆”"
+  ,"tagRequiredForSync": "标签同步必须填写标签"
+  ,"telegramChannelIdHint": "Telegram 频道 ID"
+  ,"channelNameHint": "便于记忆的频道名称"
+  ,"botTokenHint": "你的机器人令牌"
+  ,"tokenRemarkHint": "为此令牌添加说明"
+  ,"emberApiKeyRequired": "Ember API 密钥为必填项"
+  ,"syncModeRequired": "同步模式为必填项"
+  ,"authorizeFanfouDescription": "授权快乐笔记发布到你的饭否账号。浏览器会打开以便你登录并批准访问；完成后请返回此处。"
+  ,"failedToAddEmberAccount": "添加 Ember 账号失败"
+  ,"failedToActivateEmberAccount": "启用 Ember 账号失败"
+  ,"failedToDisableEmberAccount": "停用 Ember 账号失败"
+  ,"failedToDeleteEmberAccount": "删除 Ember 账号失败"
+  ,"emberConnectionTestFailed": "Ember 连接测试失败"
+  ,"failedToChangeEmberSyncMode": "修改 Ember 同步模式失败"
+  ,"accountDeletionFailed": "账号删除失败，未删除任何数据。"
+  ,"subscriptionRequired": "此功能需要在快乐笔记应用内购买订阅。"
+  ,"today": "今天"
+  ,"yearsAgo": "{years} 年前"
+  ,"monthsAgo": "{months} 个月前"
+  ,"weeksAgo": "{weeks} 周前"
+}

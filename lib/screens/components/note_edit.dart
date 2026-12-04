@@ -15,6 +15,7 @@ import 'controllers/tag_controller.dart';
 import 'controllers/html_to_markdown_converter.dart';
 import 'markdown_toolbar.dart';
 import '../../widgets/get_the_app_entry.dart';
+import '../../l10n/localizations.dart';
 
 class NoteEdit extends StatefulWidget {
   final Note? note;
@@ -50,10 +51,8 @@ class NoteEditState extends State<NoteEdit> {
       clipboardService: clipboardService,
       htmlToMarkdownConverter: htmlToMarkdownConverter,
     );
-    tagController = TagController(
-        noteTagService: noteTagService, noteEditController: noteEditController);
+    tagController = TagController(noteTagService: noteTagService, noteEditController: noteEditController);
     final noteModel = context.read<NoteModel>();
-    prompt = HappyNotesPrompts.getRandom(noteModel.isPrivate);
     noteEditController.initialize(noteModel, widget.note, context);
   }
 
@@ -66,12 +65,18 @@ class NoteEditState extends State<NoteEdit> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final noteModel = context.read<NoteModel>();
+    prompt = HappyNotesPrompts.getRandom(noteModel.isPrivate, context.l10n);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Consumer<NoteModel>(builder: (context, noteModel, child) {
       final screenWidth = MediaQuery.of(context).size.width;
       final isSmallScreen = screenWidth < 400;
-      final isMobile = defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS;
+      final isMobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
 
       final toolbar = MarkdownToolbar(
         textController: noteEditController.textController,
@@ -88,10 +93,8 @@ class NoteEditState extends State<NoteEdit> {
           noteEditController.textController.selection.baseOffset,
           context,
         ),
-        onImageUpload: () =>
-            noteEditController.pickAndUploadImage(context, noteModel),
-        onPaste: () async =>
-            await noteEditController.pasteFromClipboard(context, noteModel),
+        onImageUpload: () => noteEditController.pickAndUploadImage(context, noteModel),
+        onPaste: () async => await noteEditController.pasteFromClipboard(context, noteModel),
         isUploading: noteModel.isUploading,
         isPasting: noteModel.isPasting,
         isSmallScreen: isSmallScreen,
@@ -156,9 +159,7 @@ class NoteEditState extends State<NoteEdit> {
             color: Colors.transparent,
             child: InkWell(
               key: const ValueKey<String>('e2e-note-save'),
-              onTap: (widget.isSaving || noteModel.isUploading)
-                  ? null
-                  : widget.onSubmit,
+              onTap: (widget.isSaving || noteModel.isUploading) ? null : widget.onSubmit,
               borderRadius: BorderRadius.circular(20.0),
               child: Container(
                 padding: const EdgeInsets.all(10.0),
@@ -199,10 +200,8 @@ class NoteEditState extends State<NoteEdit> {
 
   Widget _buildEditor(NoteModel noteModel) {
     const baseBorderColor = Colors.grey;
-    final focusedBorderColor =
-        noteModel.isPrivate ? Colors.blueAccent : Colors.orangeAccent;
-    final backgroundColor =
-        noteModel.isPrivate ? Colors.blue.shade50 : Colors.white;
+    final focusedBorderColor = noteModel.isPrivate ? Colors.blueAccent : Colors.orangeAccent;
+    final backgroundColor = noteModel.isPrivate ? Colors.blue.shade50 : Colors.white;
 
     return CallbackShortcuts(
       bindings: {
@@ -256,10 +255,7 @@ class NoteEditState extends State<NoteEdit> {
                 onChanged: (text) {
                   noteModel.content = text;
                   tagController.handleTextChanged(
-                      text,
-                      noteEditController.textController.selection,
-                      noteModel,
-                      context);
+                      text, noteEditController.textController.selection, noteModel, context);
                 },
               ),
             );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:happy_notes/utils/util.dart'; // Import Util
+import 'package:happy_notes/l10n/localizations.dart';
 
 class PaginationControls extends StatefulWidget {
   final int currentPage;
@@ -39,7 +40,7 @@ class PaginationControlsState extends State<PaginationControls> {
       widget.navigateToPage(newPage);
       _hidePageSelector();
     } else {
-      Util.showError(ScaffoldMessenger.of(context), 'Invalid page number'); // Replaced showSnackBar
+      Util.showError(ScaffoldMessenger.of(context), context.l10n.invalidPageNumber);
     }
   }
 
@@ -89,7 +90,7 @@ class PaginationControlsState extends State<PaginationControls> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _buildButton(
-                  'Previous',
+                  context.l10n.previous,
                   widget.currentPage > 1
                       ? () {
                           widget.navigateToPage(widget.currentPage - 1);
@@ -100,7 +101,7 @@ class PaginationControlsState extends State<PaginationControls> {
                 GestureDetector(
                   onLongPress: _showPageSelector,
                   child: Text(
-                    '${widget.currentPage} of ${widget.totalPages}',
+                    context.l10n.pageOf(widget.currentPage, widget.totalPages),
                     style: const TextStyle(
                       decoration: TextDecoration.underline,
                       color: Colors.blue,
@@ -130,14 +131,14 @@ class PaginationControlsState extends State<PaginationControls> {
                       const SizedBox(width: 5),
                       ElevatedButton(
                         onPressed: _handlePageChange,
-                        child: const Text('Go'),
+                        child: Text(context.l10n.go),
                       ),
                     ],
                   ),
                 ),
               const SizedBox(width: 20),
               _buildButton(
-                  'Next',
+                  context.l10n.next,
                   widget.currentPage < widget.totalPages
                       ? () {
                           widget.navigateToPage(widget.currentPage + 1);

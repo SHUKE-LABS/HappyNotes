@@ -28,6 +28,8 @@ This is the primary job that runs all Flutter unit tests and performs code quali
 - ✅ Cache Flutter dependencies for faster builds
 - ✅ Create environment file (`.env`) with test configuration
 - ✅ Install Flutter dependencies
+- ✅ Generate localization code (`flutter gen-l10n`)
+- ✅ Fail when `build/untranslated_messages.json` is invalid or lists any missing key (an absent file or `{}` passes)
 - ✅ Verify Flutter installation
 - ✅ Analyze code with `flutter analyze --fatal-infos --fatal-warnings` *(non-blocking: `continue-on-error: true`)*
 - ✅ Check code formatting with `dart format --set-exit-if-changed` *(non-blocking: `continue-on-error: true`)*
@@ -142,6 +144,18 @@ Note: `flutter analyze` and `dart format` run with `continue-on-error: true` —
 To run the same checks locally before pushing:
 
 ```bash
+# Generate localization code and verify that zh has no missing keys
+flutter gen-l10n
+if [ ! -e build/untranslated_messages.json ]; then
+  echo "No untranslated-message report; all keys are translated."
+elif jq -e 'type == "object" and length == 0' build/untranslated_messages.json >/dev/null; then
+  echo "All non-template localization keys are translated."
+else
+  jq -r 'if type == "object" then keys[] else "<invalid JSON or non-object report>" end' build/untranslated_messages.json
+  cat build/untranslated_messages.json
+  exit 1
+fi
+
 # Run all tests with coverage
 flutter test --coverage --reporter expanded
 

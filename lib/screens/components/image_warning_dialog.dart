@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../l10n/localizations.dart';
 
 class ImageWarningDialog extends StatefulWidget {
   const ImageWarningDialog({Key? key}) : super(key: key);
@@ -17,13 +18,13 @@ class _ImageWarningDialogState extends State<ImageWarningDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Privacy Warning'),
+      title: Text(context.l10n.privacyWarning),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Any images you upload will be publicly accessible to anyone with the image URL, even in private notes. Please do not upload sensitive or private photos.',
+          Text(
+            context.l10n.publicImagesWarning,
             style: TextStyle(fontSize: 16),
           ),
           const SizedBox(height: 16),
@@ -37,7 +38,7 @@ class _ImageWarningDialogState extends State<ImageWarningDialog> {
                   });
                 },
               ),
-              const Text("Don't show this warning again"),
+              Text(context.l10n.dontShowAgain),
             ],
           ),
         ],
@@ -52,7 +53,7 @@ class _ImageWarningDialogState extends State<ImageWarningDialog> {
             }
             navigator.pop(true);
           },
-          child: const Text('I understand'),
+          child: Text(context.l10n.iUnderstand),
         ),
       ],
     );

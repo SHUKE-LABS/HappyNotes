@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:happy_notes/services/seq_logger.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +15,7 @@ import 'package:happy_notes/providers/discovery_provider.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/app_state_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
+import 'package:happy_notes/providers/locale_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/initial_page.dart';
 import 'package:happy_notes/screens/main_menu.dart';
@@ -31,6 +33,7 @@ import 'app_config.dart';
 import 'utils/client_platform.dart';
 import 'utils/public_note_route.dart';
 import 'utils/timezone_helper.dart';
+import 'l10n/localizations.dart';
 
 void main() async {
   // Ensure Flutter binding is initialized
@@ -38,6 +41,11 @@ void main() async {
 
   // Initialize dependencies
   di.init();
+
+  // Resolve the system/manual language before the first frame so a Chinese
+  // user does not briefly see the English fallback UI.
+  final localeProvider = LocaleProvider();
+  await localeProvider.initialize();
 
   // Load environment variables
   await dotenv.load(
@@ -64,6 +72,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider<LocaleProvider>(create: (_) => localeProvider),
         // Create individual providers first
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider<EntitlementProvider>(
@@ -158,23 +167,28 @@ class HappyNotesState extends State<HappyNotesApp> {
   @override
   void initState() {
     super.initState();
-    initializeQuickActions();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_initializeAfterFirstFrame());
       unawaited(_checkForClientUpdate());
     });
+  }
+
+  Future<void> _initializeAfterFirstFrame() async {
+    final localeProvider = context.read<LocaleProvider?>();
+    await localeProvider?.initialize();
+    if (!mounted) return;
+    initializeQuickActions();
   }
 
   Future<void> _checkForClientUpdate() async {
     if (!mounted || !_isMobileClient) return;
 
     final configuredService = widget.clientVersionUpdateService;
-    if (configuredService == null &&
-        !di.locator.isRegistered<ClientVersionUpdateService>()) {
+    if (configuredService == null && !di.locator.isRegistered<ClientVersionUpdateService>()) {
       return;
     }
 
-    final service =
-        configuredService ?? di.locator<ClientVersionUpdateService>();
+    final service = configuredService ?? di.locator<ClientVersionUpdateService>();
     final prompt = await service.checkForUpdate();
     if (!mounted || prompt == null) return;
 
@@ -202,10 +216,11 @@ class HappyNotesState extends State<HappyNotesApp> {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
 
     quickActions = const QuickActions();
+    final localizations = localizationsOf(navigatorKey.currentContext ?? context);
     quickActions!.setShortcutItems([
-      const ShortcutItem(
+      ShortcutItem(
         type: 'takeNote',
-        localizedTitle: 'Take note',
+        localizedTitle: localizations.takeNote,
         icon: 'pencil',
       ),
     ]);
@@ -217,8 +232,7 @@ class HappyNotesState extends State<HappyNotesApp> {
           mainMenuKey.currentState?.switchToPage(indexNotes);
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (context) =>
-                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+              builder: (context) => NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
             ),
           );
         } else {
@@ -233,8 +247,7 @@ class HappyNotesState extends State<HappyNotesApp> {
           );
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (context) =>
-                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+              builder: (context) => NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
             ),
           );
         }
@@ -244,16 +257,22 @@ class HappyNotesState extends State<HappyNotesApp> {
 
   @override
   Widget build(BuildContext context) {
+    final localeProvider = context.watch<LocaleProvider?>();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
-      title: 'Happy Notes',
+      locale: localeProvider?.locale,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: LocaleProvider.supportedLocales,
+      onGenerateTitle: (context) => context.l10n.appTitle,
       theme: ThemeData(
         fontFamily: AppConfig.fontFamily,
-        textTheme: Theme.of(context)
-            .textTheme
-            .apply(fontFamily: AppConfig.fontFamily)
-            .copyWith(
+        textTheme: Theme.of(context).textTheme.apply(fontFamily: AppConfig.fontFamily).copyWith(
               titleLarge: const TextStyle(fontSize: 19.0),
               titleMedium: const TextStyle(fontSize: 17.0),
               titleSmall: const TextStyle(fontSize: 15.0),

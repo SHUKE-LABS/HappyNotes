@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:happy_notes/utils/util.dart'; // Import Util
 
 import '../../app_config.dart';
+import '../../l10n/localizations.dart';
 
 class PageSelector extends StatefulWidget {
   final int totalPages;
@@ -57,7 +58,7 @@ class PageSelectorState extends State<PageSelector> {
               focusNode: _pageFocusNode,
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
-                labelText: 'Enter a page number: 1 ~ ${widget.totalPages}',
+                labelText: context.l10n.enterPageNumber(widget.totalPages),
               ),
             ),
             const SizedBox(height: 16),
@@ -67,10 +68,10 @@ class PageSelectorState extends State<PageSelector> {
                 if (page != null && page > 0 && page <= widget.totalPages) {
                   widget.onPageSelected(page);
                 } else {
-                  Util.showError(ScaffoldMessenger.of(context), 'Invalid page number'); // Replaced showSnackBar
+                  Util.showError(ScaffoldMessenger.of(context), context.l10n.invalidPageNumber);
                 }
               },
-              child: const Text('OK'),
+              child: Text(context.l10n.ok),
             ),
           ],
         ),

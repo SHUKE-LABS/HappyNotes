@@ -11,6 +11,7 @@ import 'home_page/home_page.dart';
 import 'memories/memories.dart';
 import 'navigation/bottom_navigation.dart';
 import 'search/search_tab.dart';
+import '../l10n/localizations.dart';
 
 // Constants
 const kAppBarTitle = 'Happy Notes';
@@ -67,15 +68,14 @@ class MainMenuState extends State<MainMenu> {
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Your trial is nearly over'),
+          title: Text(context.l10n.trialNearlyOver),
           content: Text(
-            'Your free trial ends in ${status.daysLeft} days. '
-            'Subscribe in the app to keep using cost-bearing features.',
+            context.l10n.trialDaysLeft(status.daysLeft),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('OK'),
+              child: Text(context.l10n.ok),
             ),
           ],
         ),
@@ -130,9 +130,7 @@ class MainMenuState extends State<MainMenu> {
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
         if (!didPop) {
-          if (true ==
-              await DialogService.showConfirmDialog(context,
-                  title: 'Yes to quit Happy Notes')) {
+          if (true == await DialogService.showConfirmDialog(context, title: context.l10n.yesToQuit)) {
             SystemNavigator.pop();
           }
         }
@@ -140,10 +138,7 @@ class MainMenuState extends State<MainMenu> {
       child: Scaffold(
         body: Row(
           children: [
-            if (isDesktop)
-              RailNavigation(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: switchToPage),
+            if (isDesktop) RailNavigation(selectedIndex: _selectedIndex, onDestinationSelected: switchToPage),
             Expanded(
               child: _getPage(_selectedIndex),
             ),

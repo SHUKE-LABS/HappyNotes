@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:happy_notes/screens/main_menu.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'account/login.dart';
+import '../l10n/localizations.dart';
 
 class InitialPage extends StatefulWidget {
   const InitialPage({super.key});
@@ -19,13 +20,13 @@ class InitialPageState extends State<InitialPage> {
         builder: (context, authProvider, child) {
           // Show loading while AuthProvider is initializing
           if (!authProvider.isInitialized || authProvider.isLoading) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   CircularProgressIndicator(),
                   SizedBox(height: 16),
-                  Text('Validating session...'),
+                  Text(context.l10n.validatingSession),
                 ],
               ),
             );
@@ -39,7 +40,7 @@ class InitialPageState extends State<InitialPage> {
                 children: [
                   const Icon(Icons.error_outline, size: 48, color: Colors.red),
                   const SizedBox(height: 16),
-                  const Text('Authentication Error'),
+                  Text(context.l10n.authenticationError),
                   const SizedBox(height: 8),
                   Text(
                     authProvider.error!,
@@ -52,7 +53,7 @@ class InitialPageState extends State<InitialPage> {
                       // Retry authentication
                       authProvider.retryAuth();
                     },
-                    child: const Text('Retry'),
+                    child: Text(context.l10n.retry),
                   ),
                 ],
               ),
@@ -63,7 +64,7 @@ class InitialPageState extends State<InitialPage> {
           if (authProvider.isAuthenticated) {
             return const MainMenu();
           } else {
-            return const Login(title: 'Login');
+            return Login(title: context.l10n.login);
           }
         },
       ),

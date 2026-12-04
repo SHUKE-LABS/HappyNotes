@@ -6,6 +6,7 @@ import '../../dependency_injection.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/google_auth_service.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 enum _ConfirmationMethod { password, google }
 
@@ -46,7 +47,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     if (!_googleAuthService.isAvailable) {
       Util.showError(
         ScaffoldMessenger.of(context),
-        'Google sign-in is not available in this build.',
+        context.l10n.googleSignInUnavailable,
       );
       return;
     }
@@ -60,8 +61,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       if (!mounted) return;
 
       if (idToken == null) {
-        Util.showInfo(
-            ScaffoldMessenger.of(context), 'Google sign-in was canceled.');
+        Util.showInfo(ScaffoldMessenger.of(context), context.l10n.googleSignInCanceled);
         return;
       }
 
@@ -70,8 +70,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       });
     } catch (e) {
       if (mounted) {
-        Util.showError(
-            ScaffoldMessenger.of(context), 'Google sign-in failed: $e');
+        Util.showError(ScaffoldMessenger.of(context), context.l10n.authorizationFailed(e.toString()));
       }
     } finally {
       if (mounted) {
@@ -90,16 +89,14 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   }
 
   Future<void> _requestDeletion() async {
-    if (_confirmationMethod == _ConfirmationMethod.password &&
-        !(_formKey.currentState?.validate() ?? false)) {
+    if (_confirmationMethod == _ConfirmationMethod.password && !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    if (_confirmationMethod == _ConfirmationMethod.google &&
-        _googleIdToken == null) {
+    if (_confirmationMethod == _ConfirmationMethod.google && _googleIdToken == null) {
       Util.showError(
         ScaffoldMessenger.of(context),
-        'Sign in with Google again before deleting your account.',
+        context.l10n.signInAgainBeforeDeleting,
       );
       return;
     }
@@ -107,19 +104,16 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete account permanently?'),
-        content: const Text(
-          'Your account and all notes will be deleted permanently and at once. '
-          'Copies already posted to Telegram, Mastodon, Fanfou, or Ember will not be removed.',
-        ),
+        title: Text(context.l10n.deleteAccountPermanentlyQuestion),
+        content: Text(context.l10n.deleteAccountDescription),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete permanently'),
+            child: Text(context.l10n.deletePermanently),
           ),
         ],
       ),
@@ -140,7 +134,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     if (!deleted && mounted) {
       Util.showError(
         ScaffoldMessenger.of(context),
-        authProvider.error ?? 'Account deletion failed. Nothing was deleted.',
+        authProvider.error?.toString() ?? context.l10n.accountDeletionFailed,
       );
     }
   }
@@ -152,23 +146,20 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
         final isBusy = authProvider.isLoading || _isGoogleSigningIn;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Delete account')),
+          appBar: AppBar(title: Text(context.l10n.deleteAccount)),
           body: Form(
             key: _formKey,
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  'Delete your account',
+                  context.l10n.deleteAccountPageTitle,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'This permanently deletes your account and all notes immediately. '
-                  'Copies already posted to Telegram, Mastodon, Fanfou, or Ember are not removed.',
-                ),
+                Text(context.l10n.deleteAccountPageDescription),
                 const SizedBox(height: 24),
-                const Text('Confirm your identity before continuing.'),
+                Text(context.l10n.confirmIdentity),
                 RadioGroup<_ConfirmationMethod>(
                   groupValue: _confirmationMethod,
                   onChanged: (method) {
@@ -180,47 +171,42 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                     children: [
                       RadioListTile<_ConfirmationMethod>(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Use my account password'),
+                        title: Text(context.l10n.useAccountPassword),
                         value: _ConfirmationMethod.password,
                         enabled: !isBusy,
                       ),
                       if (_confirmationMethod == _ConfirmationMethod.password)
                         TextFormField(
-                          key:
-                              const ValueKey<String>('delete-account-password'),
+                          key: const ValueKey<String>('delete-account-password'),
                           controller: _passwordController,
                           obscureText: true,
                           enabled: !isBusy,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            labelText: 'Password',
+                          decoration: InputDecoration(
+                            border: const OutlineInputBorder(),
+                            labelText: context.l10n.password,
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
-                              return 'Please enter your password';
+                              return context.l10n.pleaseEnterPassword;
                             }
                             return null;
                           },
                         ),
                       RadioListTile<_ConfirmationMethod>(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Confirm with Google'),
+                        title: Text(context.l10n.confirmWithGoogle),
                         value: _ConfirmationMethod.google,
                         enabled: !isBusy,
                       ),
-                      if (_confirmationMethod ==
-                          _ConfirmationMethod.google) ...[
-                        const Text(
-                          'Sign in again with the Google account linked to this Happy Notes account.',
-                        ),
+                      if (_confirmationMethod == _ConfirmationMethod.google) ...[
+                        Text(context.l10n.signInLinkedGoogleAccount),
                         const SizedBox(height: 12),
                         if (kIsWeb)
                           _googleAuthService.isAvailable
                               ? _googleAuthService.buildWebSignInButton(
                                   onIdToken: _handleWebGoogleIdToken,
                                 )
-                              : const Text(
-                                  'Google sign-in is not available in this build.')
+                              : Text(context.l10n.googleSignInUnavailable)
                         else
                           OutlinedButton(
                             onPressed: isBusy ? null : _signInWithGoogle,
@@ -228,14 +214,13 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                                 ? const SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
+                                    child: CircularProgressIndicator(strokeWidth: 2),
                                   )
-                                : const Text('Sign in with Google again'),
+                                : Text(context.l10n.signInGoogleAgain),
                           ),
                         if (_googleIdToken != null) ...[
                           const SizedBox(height: 8),
-                          const Text('Google sign-in complete.'),
+                          Text(context.l10n.googleSignInComplete),
                         ],
                       ],
                     ],
@@ -244,7 +229,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                 const SizedBox(height: 32),
                 FilledButton(
                   onPressed: isBusy ? null : _requestDeletion,
-                  child: const Text('Delete account permanently'),
+                  child: Text(context.l10n.deleteAccountPermanently),
                 ),
               ],
             ),

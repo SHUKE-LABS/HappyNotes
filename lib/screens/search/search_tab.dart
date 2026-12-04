@@ -3,6 +3,7 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/search/search_results_page.dart';
 import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
+import '../../l10n/localizations.dart';
 
 class SearchTab extends StatefulWidget {
   const SearchTab({super.key});
@@ -75,8 +76,7 @@ class SearchTabState extends State<SearchTab> {
       return '$year-$month-$day';
     }
 
-    final numericPattern =
-        RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
+    final numericPattern = RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
     final numericMatch = numericPattern.firstMatch(input);
     if (numericMatch != null) {
       final year = numericMatch.group(1);
@@ -90,9 +90,10 @@ class SearchTabState extends State<SearchTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search'),
+        title: Text(l10n.search),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -103,7 +104,7 @@ class SearchTabState extends State<SearchTab> {
               controller: _controller,
               focusNode: _focusNode,
               decoration: InputDecoration(
-                hintText: 'Enter keyword or date',
+                hintText: l10n.searchKeywordOrDate,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.clear),
@@ -117,19 +118,19 @@ class SearchTabState extends State<SearchTab> {
               onSubmitted: (_) => _performSearch(),
             ),
             const SizedBox(height: 24),
-            const Opacity(
+            Opacity(
               opacity: 0.6,
               child: Column(
                 children: [
-                  Icon(Icons.search, size: 64, color: Colors.grey),
-                  SizedBox(height: 12),
+                  const Icon(Icons.search, size: 64, color: Colors.grey),
+                  const SizedBox(height: 12),
                   Text(
-                    'Search your notes by keyword or date',
+                    l10n.searchYourNotes,
                     style: TextStyle(fontSize: 16, color: Colors.grey),
                   ),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(
-                    'Date formats: 2024-01-15, 2024-Jan-15',
+                    l10n.dateFormats,
                     style: TextStyle(fontSize: 14, color: Colors.grey),
                   ),
                 ],
