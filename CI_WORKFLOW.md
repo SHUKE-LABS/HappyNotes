@@ -30,11 +30,12 @@ This is the primary job that runs all Flutter unit tests and performs code quali
 - ✅ Create environment file (`.env`) with test configuration
 - ✅ Install Flutter dependencies
 - ✅ Generate localization code (`flutter gen-l10n`)
+- ✅ Cover ordered metadata for every multi-placeholder localization in the Flutter test suite, including a negative fixture (`test/l10n/multi_placeholder_localization_test.dart`)
 - ✅ Fail when `build/untranslated_messages.json` is invalid or lists any missing key (an absent file or `{}` passes)
 - ✅ Verify Flutter installation
 - ✅ Analyze code with `flutter analyze --fatal-infos --fatal-warnings` *(non-blocking: `continue-on-error: true`)*
 - ✅ Check code formatting with `dart format --set-exit-if-changed` *(non-blocking: `continue-on-error: true`)*
-- ✅ Run tests with coverage using `flutter test --coverage --reporter expanded`
+- ✅ Run tests with coverage using `flutter test --coverage --reporter expanded`, including the localization placeholder metadata fixture
 - ✅ Upload test results and coverage reports as artifacts
 
 ### 2. Build Test Job (`build-test`)
