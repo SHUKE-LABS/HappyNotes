@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.11.4 … v2.11.0 (2026-12-05)
+## v2.11.5 … v2.11.0 (2026-12-05)
 
 ### Features
 - feat: localize English and Simplified Chinese UI (#120) (#126)
@@ -11,6 +11,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix(ios): add photo and camera usage descriptions (#127)
 - fix(ci): skip duplicate encryption metadata update (#128)
 - fix(ios): target iOS 15 and Xcode 27 (#131)
+- fix(l10n): preserve multi-placeholder argument order (#137)
 
 ### Other Changes
 - ci(ios): report App Store Connect upload verdict (#129)
