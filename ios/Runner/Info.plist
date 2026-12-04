@@ -26,6 +26,12 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Happy Notes needs access to your camera so you can take photos for your notes.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Happy Notes needs permission to save images from your notes to your photo library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Happy Notes needs access to your photo library so you can attach images to notes.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
