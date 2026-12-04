@@ -38,7 +38,7 @@ Promotion beyond TestFlight and the Play internal track remains manual in App St
 
 The upload action uses `status: completed`. If the first post-merge dispatch is rejected with Play's `Only releases with status draft may be created on draft app` error, use `status: draft` for that one onboarding dispatch, then restore `completed` before normal releases.
 
-Do not re-run a workflow run after either store upload has succeeded: a re-run keeps the same `github.run_number`, so a store may reject the duplicate build number. Dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place. Because store uploads happen before the GitHub Release step, a failed store upload does not publish an incomplete release.
+Do not re-run a completed platform job after its store upload has succeeded: a re-run keeps the same `github.run_number`, so a store may reject the duplicate build number. Because the Android Play upload runs before its GitHub Release step, a failed Play upload does not publish an APK-only release. The iOS job is independent, so an iOS failure does not block the Android job or its GitHub Release. If iOS fails before uploading, re-run only the failed iOS job; it keeps the shared build number and is safe because no iOS build with that number was uploaded. If upload state is uncertain, dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place.
 
 Target a cadence of at most once every two weeks, or sooner when enough user-visible changes have accumulated.
 
