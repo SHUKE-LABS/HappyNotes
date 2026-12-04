@@ -14,7 +14,8 @@ rendered="$(app_store_connect_render_build_upload_verdict "${fixture}" '2.10.1' 
 
 summary="$(mktemp)"
 key_path="$(mktemp)"
-trap 'rm -f "${summary}" "${key_path}"' EXIT
+mock_output="$(mktemp)"
+trap 'rm -f "${summary}" "${key_path}" "${mock_output}"' EXIT
 
 app_store_connect_render_build_upload_verdict \
     "${fixture}" '2.10.1' '109' "${summary}" > /dev/null
@@ -34,5 +35,45 @@ import os
 print(len(base64.urlsafe_b64decode(os.environ["JWT_SIGNATURE"] + "===")))
 ')"
 [[ "${signature_bytes}" -eq 64 ]]
+
+mock_calls=()
+app_store_connect_api_get() {
+    local path="$2"
+    local output_path="$3"
+    mock_calls+=("${path}")
+
+    case "${path}" in
+        /v1/apps\?*)
+            printf '%s\n' '{"data":[{"id":"app-1"}]}' > "${output_path}"
+            ;;
+        /v1/apps/app-1/buildUploads\?*)
+            cp "${fixture}" "${output_path}"
+            ;;
+        *)
+            printf 'Unexpected App Store Connect path: %s\n' "${path}" >&2
+            return 1
+            ;;
+    esac
+}
+
+app_store_connect_report_build_upload_verdict \
+    'TESTKEY123' \
+    '00000000-0000-0000-0000-000000000000' \
+    "${key_path}" \
+    'com.shukebeta.happynotes' \
+    '2.10.1' \
+    '109' \
+    5 \
+    1 > "${mock_output}"
+mock_rendered="$(<"${mock_output}")"
+[[ "${#mock_calls[@]}" -eq 2 ]]
+[[ "${mock_calls[0]}" == /v1/apps\?* ]]
+[[ "${mock_calls[1]}" == /v1/apps/app-1/buildUploads\?* ]]
+[[ "${mock_calls[1]}" == *'filter%5BcfBundleShortVersionString%5D=2.10.1'* ]]
+[[ "${mock_calls[1]}" == *'filter%5BcfBundleVersion%5D=109'* ]]
+[[ "${mock_calls[1]}" == *'filter%5Bplatform%5D=IOS'* ]]
+[[ "${mock_calls[1]}" == *'sort=-uploadedDate'* ]]
+[[ "${mock_rendered}" == *'- State: FAILED'* ]]
+[[ "${mock_rendered}" == *'ITMS-90683'* ]]
 
 printf 'App Store Connect helper tests passed\n'

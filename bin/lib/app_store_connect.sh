@@ -148,13 +148,13 @@ app_store_connect_render_build_upload_verdict() {
         return 1
     }
 
-    state="$(jq -r '.attributes.state // "UNKNOWN"' <<<"${selected}")"
+    state="$(jq -r '.attributes.state.state // "UNKNOWN"' <<<"${selected}")"
     error_lines="$(jq -r '
-        .attributes.errors[]?
+        .attributes.state.errors[]?
         | "- Error: \(.code // "unknown") — \((.description // "no description") | gsub("[\r\n]+"; " "))"
     ' <<<"${selected}")"
     warning_lines="$(jq -r '
-        .attributes.warnings[]?
+        .attributes.state.warnings[]?
         | "- Warning: \(.code // "unknown") — \((.description // "no description") | gsub("[\r\n]+"; " "))"
     ' <<<"${selected}")"
 
@@ -226,7 +226,7 @@ app_store_connect_report_build_upload_verdict() {
         return 1
     fi
 
-    uploads_path="/v1/buildUploads?filter%5Bapp%5D=${app_id}&filter%5BcfBundleShortVersionString%5D=${encoded_version}&filter%5BcfBundleVersion%5D=${encoded_build}&limit=50"
+    uploads_path="/v1/apps/${app_id}/buildUploads?filter%5BcfBundleShortVersionString%5D=${encoded_version}&filter%5BcfBundleVersion%5D=${encoded_build}&filter%5Bplatform%5D=IOS&sort=-uploadedDate&limit=50"
     uploads_response="${temp_dir}/build-uploads.json"
     deadline=$((SECONDS + max_wait_seconds))
     if (( no_record_wait_seconds > max_wait_seconds )); then
@@ -258,7 +258,7 @@ app_store_connect_report_build_upload_verdict() {
                 '[.data[]? | select(
                     (.attributes.cfBundleShortVersionString // "") == $version
                     and ((.attributes.cfBundleVersion // "") | tostring) == $build
-                )][0].attributes.state // "UNKNOWN"' "${uploads_response}")"
+                )][0].attributes.state.state // "UNKNOWN"' "${uploads_response}")"
             case "${state}" in
                 FAILED|COMPLETE)
                     if app_store_connect_render_build_upload_verdict \

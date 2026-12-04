@@ -7,19 +7,22 @@
         "cfBundleShortVersionString": "2.10.1",
         "cfBundleVersion": "109",
         "platform": "IOS",
-        "state": "FAILED",
-        "errors": [
-          {
-            "code": "ITMS-90683",
-            "description": "Missing purpose string in Info.plist; should contain a NSPhotoLibraryUsageDescription key."
-          }
-        ],
-        "warnings": [
-          {
-            "code": "ITMS-90725",
-            "description": "SDK version issue."
-          }
-        ]
+        "state": {
+          "state": "FAILED",
+          "errors": [
+            {
+              "code": "ITMS-90683",
+              "description": "Missing purpose string in Info.plist; should contain a NSPhotoLibraryUsageDescription key."
+            }
+          ],
+          "warnings": [
+            {
+              "code": "ITMS-90725",
+              "description": "SDK version issue."
+            }
+          ],
+          "infos": []
+        }
       }
     }
   ],
