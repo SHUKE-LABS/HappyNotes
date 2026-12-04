@@ -112,6 +112,9 @@ void main() {
 
     expect(en.privateNoteTitle('VIS', 'MD'), 'VIS noteMD');
     expect(zh.privateNoteTitle('VIS', 'MD'), 'VIS笔记MD');
+    expect(en.privateNoteTitle(en.private, en.withMarkdown),
+        'Private note with M↓');
+    expect(zh.privateNoteTitle(zh.private, zh.withMarkdown), '私密笔记，使用 M↓');
 
     expect(en.failedToLoadAccounts('SERVICE', 'ERROR'),
         'Failed to load SERVICE accounts: ERROR');
