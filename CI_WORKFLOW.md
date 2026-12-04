@@ -22,6 +22,7 @@ This is the primary job that runs all Flutter unit tests and performs code quali
 
 **Steps:**
 - ✅ Checkout repository
+- ✅ Test the App Store Connect verdict helper with a recorded response and throwaway signing key
 - ✅ Test GitHub Pages 404 redirect (`node test/web/404_test.js`)
 - ✅ Setup Java 17 (Oracle distribution)
 - ✅ Setup Flutter 3.38.x (stable channel)
@@ -59,6 +60,7 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - ✅ Upload the AAB to `com.shukebeta.happynotes` on the Play internal track using `PLAY_SERVICE_ACCOUNT_JSON`
 - ✅ On `macos-latest`, configure Flutter's iOS release version, archive without local signing, export with automatic App Store signing, and verify the archive version/build number
 - ✅ Upload the iOS IPA to TestFlight using the App Store Connect API key
+- ✅ When the iOS upload fails, query the matching `buildUploads` record and add its state and ITMS codes to the job summary
 - ✅ Create or update the tag's GitHub Release with the APK and the relevant `CHANGELOG.md` sections
 
 **iOS secrets:**
@@ -66,7 +68,7 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
-The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with the API key. The `.p8` file is created only in the runner's temporary directory and removed after the job. The two platform jobs have no dependency edge, so either can fail without skipping the other.
+The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with the API key. The `.p8` file is created only in the runner's temporary directory, also read by the failed-upload verdict step, and removed after the job. The two platform jobs have no dependency edge, so either can fail without skipping the other.
 
 After this workflow change merges, let the Version workflow create a new tag before the first iOS dispatch; older tags do not contain the iOS signing/export settings. Dispatch the same tag again, rather than re-running a completed workflow run, when a new store build number is needed. A new dispatch updates the existing GitHub Release and does not create a second release. Keep the filename `.github/workflows/mobile_release.yml`: its run number is part of the mobile build-number policy in `RELEASING.md`.
 

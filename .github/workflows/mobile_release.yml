@@ -200,6 +200,11 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
+      - name: Fetch default branch release helpers
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: git fetch --no-tags origin "refs/heads/${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -324,6 +329,7 @@ jobs:
           printf 'ipa-path=%s\n' "${ipa_path}" >> "${GITHUB_OUTPUT}"
 
       - name: Upload iOS IPA to TestFlight
+        id: upload_testflight
         uses: apple-actions/upload-testflight-build@v5
         with:
           app-path: ${{ steps.ios_export.outputs.ipa-path }}
@@ -332,6 +338,30 @@ jobs:
           api-key-id: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           api-private-key: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
           wait-for-processing: 'true'
+
+      - name: Report App Store Connect upload verdict
+        if: ${{ failure() && steps.upload_testflight.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          APP_BUNDLE_ID: com.shukebeta.happynotes
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUILD_NAME: ${{ steps.release_version.outputs.build_name }}
+          BUILD_NUMBER: ${{ steps.release_version.outputs.build_number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          # shellcheck source=/dev/null
+          source <(git show "origin/${DEFAULT_BRANCH}:bin/lib/app_store_connect.sh")
+          app_store_connect_report_build_upload_verdict \
+            "${APP_STORE_CONNECT_KEY_ID}" \
+            "${APP_STORE_CONNECT_ISSUER_ID}" \
+            "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8" \
+            "${APP_BUNDLE_ID}" \
+            "${BUILD_NAME}" \
+            "${BUILD_NUMBER}" \
+            600 \
+            30 \
+            "${GITHUB_STEP_SUMMARY}"
 
       - name: Remove App Store Connect API key
         if: ${{ always() }}
