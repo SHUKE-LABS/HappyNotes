@@ -1,0 +1,5 @@
+{
+  "messageWithTwoPlaceholders": "First {first}, then {second}",
+  "messageWithPlural": "{count} item{count, plural, =1 {} other {s}}",
+  "messageWithSelect": "{gender, select, male {He} female {She} other {They}} wrote"
+}
