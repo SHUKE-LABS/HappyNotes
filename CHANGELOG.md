@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.10.0 (2026-12-04)
+
+### Features
+- feat: add iOS TestFlight release job (#121)
+
 ## v2.9.0 … v2.8.1 (2026-12-03)
 
 ### Features
