@@ -54,6 +54,25 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate localization code
+        run: flutter gen-l10n
+
+      - name: Check untranslated localization keys
+        run: |
+          report="build/untranslated_messages.json"
+          if [ ! -e "$report" ]; then
+            echo "No untranslated-message report was generated; all keys are translated."
+            exit 0
+          fi
+          if ! jq -e 'type == "object" and length == 0' "$report" >/dev/null 2>&1; then
+            echo "Localization report must be valid JSON {} when no keys are missing."
+            echo "Untranslated keys:"
+            jq -r 'if type == "object" then keys[] else "<invalid JSON or non-object report>" end' "$report" 2>/dev/null || true
+            cat "$report"
+            exit 1
+          fi
+          echo "All non-template localization keys are translated."
+
       - name: Verify Flutter installation
         run: flutter doctor -v
 

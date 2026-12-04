@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import '../../l10n/localizations.dart';
 
 class GroupedListView<T> extends StatefulWidget {
   final Map<String, List<T>> groupedItems;
@@ -238,10 +239,11 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
   }
 
   Widget _buildPullUpIndicator() {
+    final l10n = context.l10n;
     if (widget.isAutoLoading) {
       return Container(
         padding: const EdgeInsets.all(16.0),
-        child: const Row(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
@@ -250,7 +252,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(width: 8),
-            Text('Loading next page...'),
+            Text(l10n.loadingNextPage),
           ],
         ),
       );
@@ -275,7 +277,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
               ),
               const SizedBox(width: 8),
               Text(
-                shouldTrigger ? 'Release to load next page' : 'Pull up to load next page',
+                shouldTrigger ? l10n.releaseToLoadNextPage : l10n.pullUpToLoadNextPage,
                 style: TextStyle(
                   color: shouldTrigger ? Colors.green : Colors.grey,
                 ),
@@ -298,6 +300,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
   }
 
   Widget _buildPullDownIndicator() {
+    final l10n = context.l10n;
     if (widget.isAutoLoading) {
       return Container(
         padding: const EdgeInsets.all(16.0),
@@ -310,7 +313,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             const SizedBox(width: 8),
-            Text(widget.currentPage == 1 ? 'Refreshing...' : 'Loading previous page...'),
+            Text(widget.currentPage == 1 ? l10n.refreshing : l10n.loadingPreviousPage),
           ],
         ),
       );
@@ -320,8 +323,8 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
     final shouldTrigger = progress >= 1.0;
 
     // Different messages based on current page
-    final pullMessage = widget.currentPage == 1 ? 'Pull down to refresh' : 'Pull down to load previous page';
-    final releaseMessage = widget.currentPage == 1 ? 'Release to refresh' : 'Release to load previous page';
+    final pullMessage = widget.currentPage == 1 ? l10n.pullDownToRefresh : l10n.pullDownToLoadPreviousPage;
+    final releaseMessage = widget.currentPage == 1 ? l10n.releaseToRefresh : l10n.releaseToLoadPreviousPage;
 
     return Container(
       padding: const EdgeInsets.all(16.0),

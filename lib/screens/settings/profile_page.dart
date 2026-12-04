@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:happy_notes/screens/settings/change_password_page.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:url_launcher/url_launcher_string.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -14,7 +15,7 @@ class ProfilePage extends StatelessWidget {
       create: (_) => ProfileController(),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Profile'),
+          title: Text(context.l10n.profile),
         ),
         body: Consumer<ProfileController>(
           builder: (context, controller, child) {
@@ -27,7 +28,9 @@ class ProfilePage extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Text(
-                    controller.errorMessage!,
+                    controller.errorMessage == 'Failed to load profile information.'
+                        ? context.l10n.failedToLoadProfile
+                        : controller.errorMessage!,
                     style: TextStyle(color: Theme.of(context).colorScheme.error),
                     textAlign: TextAlign.center,
                   ),
@@ -53,15 +56,15 @@ class ProfilePage extends StatelessWidget {
                     ),
                     ListTile(
                       leading: const Icon(Icons.image_outlined),
-                      title: const Text('Set up your avatar'),
-                      subtitle: const Text('Powered by Gravatar — tap to manage your photo'),
+                      title: Text(context.l10n.setUpAvatar),
+                      subtitle: Text(context.l10n.gravatarSubtitle),
                       trailing: const Icon(Icons.open_in_new),
                       onTap: () => _launchGravatar(context),
                     ),
                     const Divider(),
                     ListTile(
                       leading: const Icon(Icons.password),
-                      title: const Text('Change Password'),
+                      title: Text(context.l10n.changePassword),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () async {
                         final result = await Navigator.push(
@@ -72,7 +75,7 @@ class ProfilePage extends StatelessWidget {
                         if (result == true && context.mounted) {
                           Util.showInfo(
                             ScaffoldMessenger.of(context),
-                            'Password changed successfully!',
+                            context.l10n.passwordChangedSuccessfully,
                           );
                         }
                       },
@@ -82,7 +85,7 @@ class ProfilePage extends StatelessWidget {
               );
             }
 
-            return const Center(child: Text('Something went wrong.'));
+            return Center(child: Text(context.l10n.somethingWentWrong));
           },
         ),
       ),
@@ -96,7 +99,7 @@ class ProfilePage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch Gravatar: $e')),
+          SnackBar(content: Text(context.l10n.couldNotLaunchGravatar(e.toString()))),
         );
       }
     }

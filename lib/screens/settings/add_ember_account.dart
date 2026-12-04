@@ -5,6 +5,7 @@ import '../../dependency_injection.dart';
 import '../../entities/ember_user_account.dart';
 import '../../utils/util.dart';
 import 'ember_sync_settings_controller.dart';
+import '../../l10n/localizations.dart';
 
 class AddEmberAccount extends StatefulWidget {
   const AddEmberAccount({super.key});
@@ -16,8 +17,7 @@ class AddEmberAccount extends StatefulWidget {
 class AddEmberAccountState extends State<AddEmberAccount> {
   final _formKey = GlobalKey<FormState>();
   final _apiKeyController = TextEditingController();
-  final EmberSyncSettingsController _settingsController =
-      locator<EmberSyncSettingsController>();
+  final EmberSyncSettingsController _settingsController = locator<EmberSyncSettingsController>();
   int _syncType = EmberUserAccount.publicOnlySyncType;
   bool _isSaving = false;
 
@@ -42,7 +42,7 @@ class AddEmberAccountState extends State<AddEmberAccount> {
     if (!mounted) return;
     setState(() => _isSaving = false);
     if (saved) {
-      Util.showInfo(messenger, 'Ember account added.');
+      Util.showInfo(messenger, context.l10n.emberAccountAdded);
       navigator.pop();
     }
   }
@@ -56,8 +56,9 @@ class AddEmberAccountState extends State<AddEmberAccount> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Ember Account')),
+      appBar: AppBar(title: Text(l10n.addEmberAccount)),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -65,8 +66,8 @@ class AddEmberAccountState extends State<AddEmberAccount> {
           children: [
             TextFormField(
               controller: _apiKeyController,
-              decoration: const InputDecoration(
-                labelText: 'Ember API Key',
+              decoration: InputDecoration(
+                labelText: l10n.emberApiKey,
                 border: OutlineInputBorder(),
               ),
               obscureText: true,
@@ -74,7 +75,7 @@ class AddEmberAccountState extends State<AddEmberAccount> {
               autocorrect: false,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Ember API Key is required';
+                  return l10n.emberApiKeyRequired;
                 }
                 return null;
               },
@@ -87,31 +88,30 @@ class AddEmberAccountState extends State<AddEmberAccount> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: _openApiKeyPage,
-                child: const Text('Get an API key'),
+                child: Text(l10n.addAccount),
               ),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
-              decoration: const InputDecoration(
-                labelText: 'Sync mode',
+              decoration: InputDecoration(
+                labelText: l10n.syncMode,
                 border: OutlineInputBorder(),
               ),
               initialValue: _syncType,
-              items: const [
+              items: [
                 DropdownMenuItem<int>(
                   value: EmberUserAccount.publicOnlySyncType,
-                  child: Text(EmberUserAccount.publicOnlySyncTypeLabel),
+                  child: Text(l10n.allPublicNotes),
                 ),
                 DropdownMenuItem<int>(
                   value: EmberUserAccount.tagEmberOnlySyncType,
-                  child: Text(EmberUserAccount.tagEmberOnlySyncTypeLabel),
+                  child: Text(l10n.emberTaggedNotes),
                 ),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _syncType = value);
               },
-              validator: (value) =>
-                  value == null ? 'Sync mode is required' : null,
+              validator: (value) => value == null ? l10n.syncModeRequired : null,
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -122,7 +122,7 @@ class AddEmberAccountState extends State<AddEmberAccount> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Save'),
+                  : Text(l10n.save),
             ),
           ],
         ),

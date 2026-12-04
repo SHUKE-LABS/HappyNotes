@@ -7,6 +7,7 @@ import '../screens/components/tag_cloud.dart';
 import '../screens/memories/memories_on_day.dart';
 import '../screens/tag_notes/tag_notes.dart';
 import '../screens/search/search_results_page.dart';
+import '../l10n/localizations.dart';
 
 class NavigationHelper {
   static Future<void> onTagTap(BuildContext context, Note note, String tag) async {
@@ -25,8 +26,8 @@ class NavigationHelper {
     // Use the new dialog function
     final result = await Util.showKeywordOrTagDialog(
       context,
-      'Find Notes', // Updated title
-      'Enter keyword or date', // Updated hint
+      context.l10n.findNotes,
+      context.l10n.searchKeywordOrDate,
     );
 
     // Handle null or cancel
@@ -59,7 +60,7 @@ class NavigationHelper {
           // If date parsing fails, continue to search
         }
       }
-      
+
       // Not a date - perform search
       if (replacePage) {
         navigator.pushReplacement(
@@ -124,7 +125,7 @@ class NavigationHelper {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Tag Cloud'),
+          title: Text(context.l10n.tagCloud),
           content: SingleChildScrollView(
             child: TagCloud(
               tagData: tagData,
@@ -138,7 +139,7 @@ class NavigationHelper {
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text('Close'),
+              child: Text(context.l10n.close),
             ),
           ],
         );
@@ -165,14 +166,12 @@ class NavigationHelper {
     }
   }
 
-
-
   static Future<void> showJumpToNoteDialog(BuildContext context) async {
     final navigator = Navigator.of(context);
     final result = await Util.showKeywordOrTagDialog(
       context,
-      'Jump to Note', // Focused title
-      'Enter note ID', // ID-specific hint
+      context.l10n.jumpToNote,
+      context.l10n.enterNoteId,
     );
 
     // Handle null or cancel
@@ -197,6 +196,7 @@ class NavigationHelper {
       }
     }
   }
+
   static bool isValidTagFormat(String text) {
     // Only require no spaces and non-empty after trim
     return !text.contains(' ') && text.trim().isNotEmpty;

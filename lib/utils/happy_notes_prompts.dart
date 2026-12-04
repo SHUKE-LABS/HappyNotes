@@ -1,4 +1,5 @@
 import 'dart:math';
+import '../generated/app_localizations.dart';
 
 class HappyNotesPrompts {
   HappyNotesPrompts._();
@@ -40,8 +41,48 @@ class HappyNotesPrompts {
     'What\'s a service you recently used and would recommend?'
   ];
 
-  static String getRandom(bool isPrivate) {
+  static String getRandom(bool isPrivate, [AppLocalizations? l10n]) {
     final random = Random();
+    if (l10n != null) {
+      final questions = isPrivate
+          ? [
+              l10n.privatePromptSmile,
+              l10n.privatePromptGrateful,
+              l10n.privatePromptJoy,
+              l10n.privatePromptGoal,
+              l10n.privatePromptLearned,
+              l10n.privatePromptChallenge,
+              l10n.privatePromptWitnessedKindness,
+              l10n.privatePromptPerformedKindness,
+              l10n.privatePromptFavoriteQuote,
+              l10n.privatePromptFavoriteSaying,
+              l10n.privatePromptPlace,
+              l10n.privatePromptVictory,
+              l10n.privatePromptLookingForward,
+              l10n.privatePromptAdviceHelpful,
+            ]
+          : [
+              l10n.publicPromptTip,
+              l10n.publicPromptHack,
+              l10n.publicPromptBook,
+              l10n.publicPromptMovie,
+              l10n.publicPromptExperience,
+              l10n.publicPromptAdvice,
+              l10n.publicPromptHobby,
+              l10n.publicPromptActivity,
+              l10n.publicPromptFact,
+              l10n.publicPromptTrivia,
+              l10n.publicPromptRecipe,
+              l10n.publicPromptDish,
+              l10n.publicPromptWonderfulPlace,
+              l10n.publicPromptMotivatingQuote,
+              l10n.publicPromptMotivatingQuoteShort,
+              l10n.publicPromptMotivatingSaying,
+              l10n.publicPromptProduct,
+              l10n.publicPromptService,
+            ];
+      return questions[random.nextInt(questions.length)];
+    }
     if (isPrivate) {
       return _privateQuestions[random.nextInt(_privateQuestions.length)];
     } else {

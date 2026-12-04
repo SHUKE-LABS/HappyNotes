@@ -21,7 +21,7 @@ class DateHeader extends StatelessWidget {
         onTap: onTap,
         child: Center(
           child: Text(
-            _formatDate(date),
+            _formatDate(context, date),
             style: style ??
                 const TextStyle(
                   fontWeight: FontWeight.w300,
@@ -34,7 +34,8 @@ class DateHeader extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
-    return '- ${DateFormat('EEEE, MMM d, yyyy').format(date)} -';
+  String _formatDate(BuildContext context, DateTime date) {
+    final locale = Localizations.localeOf(context).toString();
+    return '- ${DateFormat('EEEE, MMM d, yyyy', locale).format(date)} -';
   }
 }

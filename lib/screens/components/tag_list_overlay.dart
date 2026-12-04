@@ -5,6 +5,7 @@ import '../../services/note_tag_service.dart';
 import '../../models/note_model.dart';
 import '../../utils/util.dart';
 import './tag_cloud.dart';
+import '../../l10n/localizations.dart';
 
 class TagListOverlay extends StatefulWidget {
   final NoteModel noteModel;
@@ -61,7 +62,7 @@ class TagListOverlayState extends State<TagListOverlay> {
       }
     } catch (e) {
       if (mounted) {
-        Util.showError(ScaffoldMessenger.of(context), 'Failed to load tag suggestions');
+        Util.showError(ScaffoldMessenger.of(context), context.l10n.failedToLoadTagSuggestions);
       }
     }
   }

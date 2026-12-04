@@ -5,6 +5,7 @@ import '../../dependency_injection.dart';
 import '../../services/dialog_services.dart';
 import '../../utils/util.dart';
 import 'add_fanfou_user_account.dart';
+import '../../l10n/localizations.dart';
 
 class FanfouSyncSettings extends StatefulWidget {
   const FanfouSyncSettings({super.key});
@@ -30,9 +31,10 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fanfou Sync'),
+        title: Text(l10n.fanfouSync),
         actions: [
           TextButton.icon(
             onPressed: () {
@@ -46,7 +48,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
               });
             },
             icon: const Icon(Icons.add),
-            label: const Text('Add'),
+            label: Text(l10n.add),
           ),
         ],
       ),
@@ -65,9 +67,9 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                         TextSpan(
                           style: DefaultTextStyle.of(context).style,
                           children: [
-                            const TextSpan(text: 'Sync Type: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                            TextSpan(text: '${l10n.syncType}: ', style: const TextStyle(fontWeight: FontWeight.bold)),
                             TextSpan(
-                              text: setting.syncTypeText,
+                              text: _syncTypeText(setting.syncType, l10n),
                               style: const TextStyle(color: Colors.blue, fontSize: 16),
                               recognizer: TapGestureRecognizer()
                                 ..onTap = () async {
@@ -82,7 +84,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                         TextSpan(
                           style: DefaultTextStyle.of(context).style,
                           children: [
-                            const TextSpan(text: 'Account: ', style: TextStyle(fontWeight: FontWeight.bold)),
+                            TextSpan(text: '${l10n.account}: ', style: const TextStyle(fontWeight: FontWeight.bold)),
                             TextSpan(text: setting.fanfouUserId ?? ''),
                           ],
                         ),
@@ -90,7 +92,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Text(
-                          setting.statusText ?? 'Unknown',
+                          _statusText(setting.statusText, l10n),
                           style: TextStyle(
                             fontSize: 16.0,
                             fontWeight: FontWeight.bold,
@@ -128,7 +130,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                             setting.isActive ? Icons.pause : Icons.play_arrow,
                             color: setting.isActive ? Colors.orange : Colors.green,
                           ),
-                          label: Text(setting.isActive ? 'Disable' : 'Activate'),
+                          label: Text(setting.isActive ? l10n.disable : l10n.activate),
                         ),
                       TextButton.icon(
                         onPressed: () async {
@@ -144,7 +146,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                           }
                         },
                         icon: const Icon(Icons.delete, color: Colors.red),
-                        label: const Text('Delete'),
+                        label: Text(l10n.delete),
                       ),
                     ],
                   ),
@@ -155,5 +157,23 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
         },
       ),
     );
+  }
+
+  String _syncTypeText(int syncType, AppLocalizations l10n) {
+    return switch (syncType) {
+      1 => l10n.allNotes,
+      2 => l10n.publicNotesOnly,
+      3 => l10n.notesWithServiceTag('Fanfou'),
+      _ => l10n.unknown,
+    };
+  }
+
+  String _statusText(String? status, AppLocalizations l10n) {
+    return switch (status) {
+      'Normal' => l10n.normal,
+      'Disabled' => l10n.disabled,
+      'Created' => l10n.normal,
+      _ => status ?? l10n.unknown,
+    };
   }
 }

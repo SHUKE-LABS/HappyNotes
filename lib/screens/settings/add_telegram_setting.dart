@@ -5,6 +5,7 @@ import '../../services/dialog_services.dart';
 import 'telegram_sync_settings_controller.dart';
 import '../../utils/util.dart'; // Import Util
 import '../../services/entitlement_gate.dart';
+import '../../l10n/localizations.dart';
 
 class AddTelegramSetting extends StatefulWidget {
   final TelegramSettings? setting;
@@ -23,8 +24,7 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
   final _formKey = GlobalKey<FormState>();
   int _syncType = 3;
   bool _isLoading = false;
-  final TelegramSyncSettingsController _settingsController =
-      locator<TelegramSyncSettingsController>();
+  final TelegramSyncSettingsController _settingsController = locator<TelegramSyncSettingsController>();
 
   @override
   void initState() {
@@ -65,14 +65,13 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
           labelText: label,
           hintText: hint,
           border: const OutlineInputBorder(),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           errorMaxLines: 2,
         ),
         validator: validator ??
             (value) {
               if (value == null || value.trim().isEmpty) {
-                return '$label is required';
+                return this.context.l10n.requiredField(label);
               }
               return null;
             },
@@ -101,16 +100,15 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
         // to test it, without blocking — either choice keeps the setting saved.
         final testNow = await DialogService.showConfirmDialog(
           context,
-          title: 'Test this setting?',
-          text:
-              "This setting hasn't been tested yet and may not sync. Test it now?",
-          noText: 'Later',
-          yesText: 'Test now',
+          title: context.l10n.testSettingQuestion,
+          text: context.l10n.testSettingDescription,
+          noText: context.l10n.later,
+          yesText: context.l10n.testNow,
         );
         if (testNow == true && mounted) {
           final messenger = ScaffoldMessenger.of(context);
           if (await _settingsController.testTelegramSetting(context, setting)) {
-            Util.showInfo(messenger, 'Test message sent successfully.');
+            Util.showInfo(messenger, context.l10n.testMessageSentSuccessfully);
           }
         }
       }
@@ -121,7 +119,7 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
       if (mounted) {
         if (!context.mounted) return;
         if (!await EntitlementGate.present(context, e)) {
-          Util.showError(messenger, 'Failed to save settings: ${e.toString()}');
+          Util.showError(messenger, context.l10n.failedToSaveSettings(e.toString()));
         }
       }
     } finally {
@@ -133,9 +131,10 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Sync Setting - Telegram'),
+        title: Text(l10n.addTelegramAccount),
         actions: [
           if (_isLoading)
             const Center(
@@ -166,8 +165,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Sync Settings',
+                      Text(
+                        l10n.syncSettings,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -175,36 +174,34 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
-                        decoration: const InputDecoration(
-                          labelText: 'Source Note',
+                        decoration: InputDecoration(
+                          labelText: l10n.sourceNote,
                           border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
+                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         ),
                         initialValue: _syncType,
-                        items: const [
+                        items: [
                           DropdownMenuItem<int>(
                             value: 1,
-                            child: Text('Public Notes'),
+                            child: Text(l10n.publicNotes),
                           ),
                           DropdownMenuItem<int>(
                             value: 2,
-                            child: Text('Private Notes'),
+                            child: Text(l10n.privateNotes),
                           ),
                           DropdownMenuItem<int>(
                             value: 3,
-                            child: Text('All Notes (Public + Private)'),
+                            child: Text(l10n.allNotes),
                           ),
                           DropdownMenuItem<int>(
                             value: 4,
-                            child: Text('Notes with Specific Tag'),
+                            child: Text(l10n.notesWithSpecificTag),
                           ),
                         ],
-                        onChanged: (value) =>
-                            setState(() => _syncType = value!),
+                        onChanged: (value) => setState(() => _syncType = value!),
                         validator: (value) {
                           if (value == null) {
-                            return 'Please select a source note type';
+                            return l10n.selectSourceNoteType;
                           }
                           return null;
                         },
@@ -213,38 +210,37 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                       if (_syncType == 4)
                         _buildInputField(
                           controller: _tagController,
-                          label: 'Tag',
-                          hint: 'Enter tag text, such as "memories"',
+                          label: l10n.tag,
+                          hint: l10n.tagHint,
                           validator: (value) {
-                            if (_syncType == 4 &&
-                                (value == null || value.trim().isEmpty)) {
-                              return 'Tag is required for tag-based sync';
+                            if (_syncType == 4 && (value == null || value.trim().isEmpty)) {
+                              return l10n.tagRequiredForSync;
                             }
                             return null;
                           },
                         ),
                       _buildInputField(
                         controller: _channelIdController,
-                        label: 'Channel ID',
-                        hint: 'Telegram channel ID',
+                        label: l10n.channelId,
+                        hint: l10n.telegramChannelIdHint,
                         keyboardType: TextInputType.text,
                       ),
                       _buildInputField(
                         controller: _channelNameController,
-                        label: 'Channel Name',
-                        hint: 'Channel name that helps you remember',
+                        label: l10n.channelName,
+                        hint: l10n.channelNameHint,
                         keyboardType: TextInputType.text,
                       ),
                       _buildInputField(
                         controller: _tokenController,
-                        label: 'Telegram Bot Token',
-                        hint: 'Your bot token',
+                        label: l10n.botToken,
+                        hint: l10n.botTokenHint,
                         obscureText: false,
                       ),
                       _buildInputField(
                         controller: _remarkController,
-                        label: 'Token Remark',
-                        hint: 'Add a description for this token',
+                        label: l10n.tokenRemark,
+                        hint: l10n.tokenRemarkHint,
                         maxLines: 2,
                       ),
                     ],
@@ -267,12 +263,11 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
-                          'Save Settings',
+                      : Text(
+                          l10n.saveSettings,
                           style: TextStyle(fontSize: 16),
                         ),
                 ),

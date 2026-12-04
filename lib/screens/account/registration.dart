@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/util.dart';
 import '../main_menu.dart';
+import '../../l10n/localizations.dart';
 
 class Registration extends StatefulWidget {
   const Registration({Key? key, required this.title}) : super(key: key);
@@ -27,29 +28,29 @@ class _RegistrationState extends State<Registration> {
     super.dispose();
   }
 
-  String? _validateUsername(String? value) {
+  String? _validateUsername(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your username';
+      return l10n.pleaseEnterUsername;
     }
     return null;
   }
 
-  String? _validateEmail(String? value) {
+  String? _validateEmail(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your email or username';
+      return l10n.pleaseEnterEmailOrUsername;
     }
     if (!value.contains('@')) {
-      return 'Please enter a valid email address';
+      return l10n.pleaseEnterValidEmail;
     }
     return null;
   }
 
-  String? _validatePassword(String? value) {
+  String? _validatePassword(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your password';
+      return l10n.pleaseEnterPassword;
     }
     if (value.length < 6) {
-      return 'Password must be at least 6 characters long';
+      return l10n.passwordMinLength;
     }
     return null;
   }
@@ -67,20 +68,21 @@ class _RegistrationState extends State<Registration> {
     final success = await authProvider.register(username, email, password);
 
     if (success && mounted) {
-      Util.showInfo(scaffoldMessenger, 'Registration successful');
+      Util.showInfo(scaffoldMessenger, context.l10n.registrationSuccessful);
       navigator.pushAndRemoveUntil(
         MaterialPageRoute(builder: (context) => const MainMenu()),
         (route) => false,
       );
     } else if (mounted) {
       // Error is stored in authProvider.error
-      final errorMessage = authProvider.error ?? 'Registration failed';
+      final errorMessage = authProvider.error ?? context.l10n.registrationFailed;
       Util.showError(scaffoldMessenger, errorMessage);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
@@ -102,22 +104,22 @@ class _RegistrationState extends State<Registration> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                 child: TextFormField(
                   controller: _usernameController,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: "Username",
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: l10n.username,
                   ),
-                  validator: _validateUsername,
+                  validator: (value) => _validateUsername(value, l10n),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                 child: TextFormField(
                   controller: _emailController,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    labelText: "Email",
+                  decoration: InputDecoration(
+                    border: const OutlineInputBorder(),
+                    labelText: l10n.email,
                   ),
-                  validator: _validateEmail,
+                  validator: (value) => _validateEmail(value, l10n),
                 ),
               ),
               Padding(
@@ -127,11 +129,11 @@ class _RegistrationState extends State<Registration> {
                     return TextFormField(
                       controller: _passwordController,
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        labelText: "Password",
+                      decoration: InputDecoration(
+                        border: const OutlineInputBorder(),
+                        labelText: l10n.password,
                       ),
-                      validator: _validatePassword,
+                      validator: (value) => _validatePassword(value, l10n),
                       onFieldSubmitted: (_) => _registerUser(context, authProvider),
                     );
                   },
@@ -146,7 +148,7 @@ class _RegistrationState extends State<Registration> {
                         onPressed: authProvider.isLoading ? null : () => _registerUser(context, authProvider),
                         child: authProvider.isLoading
                             ? const CircularProgressIndicator(color: Colors.white)
-                            : const Text('Register'),
+                            : Text(l10n.register),
                       ),
                     );
                   },

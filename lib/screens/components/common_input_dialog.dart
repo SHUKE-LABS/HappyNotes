@@ -1,12 +1,13 @@
 // common_input_dialog.dart
 import 'package:flutter/material.dart';
+import '../../l10n/localizations.dart';
 
 class CommonInputDialog extends StatefulWidget {
   final String title;
   final String? hintText;
   final String? initialValue;
-  final String confirmButtonText;
-  final String cancelButtonText;
+  final String? confirmButtonText;
+  final String? cancelButtonText;
   final List<String? Function(String?)> validators;
   final TextInputType keyboardType;
   final TextInputAction textInputAction;
@@ -20,8 +21,8 @@ class CommonInputDialog extends StatefulWidget {
     required this.title,
     this.hintText,
     this.initialValue,
-    this.confirmButtonText = 'OK',
-    this.cancelButtonText = 'Cancel',
+    this.confirmButtonText,
+    this.cancelButtonText,
     this.validators = const [],
     this.keyboardType = TextInputType.text,
     this.textInputAction = TextInputAction.done,
@@ -41,8 +42,8 @@ class CommonInputDialog extends StatefulWidget {
     required String title,
     String? hintText,
     String? initialValue,
-    String confirmButtonText = 'OK',
-    String cancelButtonText = 'Cancel',
+    String? confirmButtonText,
+    String? cancelButtonText,
     List<String? Function(String?)> validators = const [],
     TextInputType keyboardType = TextInputType.text,
     TextInputAction textInputAction = TextInputAction.done,
@@ -152,7 +153,7 @@ class _CommonInputDialogState extends State<CommonInputDialog> {
       actions: [
         TextButton(
           onPressed: _isSubmitting ? null : _cancel,
-          child: Text(widget.cancelButtonText),
+          child: Text(widget.cancelButtonText ?? context.l10n.cancel),
         ),
         ElevatedButton(
           onPressed: _isSubmitting ? null : _submitForm,
@@ -162,7 +163,7 @@ class _CommonInputDialogState extends State<CommonInputDialog> {
                   width: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text(widget.confirmButtonText),
+              : Text(widget.confirmButtonText ?? context.l10n.ok),
         ),
       ],
     );

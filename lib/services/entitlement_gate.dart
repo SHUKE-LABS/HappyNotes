@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import '../exceptions/api_exception.dart';
 import '../screens/subscription/subscription_paywall.dart';
 import '../utils/util.dart';
+import '../l10n/localizations.dart';
 
 class EntitlementGate {
   static const int notEntitledErrorCode = 110;
-  static const String webMessage =
-      'This feature requires a subscription purchased in the Happy Notes app.';
+  static const String webMessage = 'This feature requires a subscription purchased in the Happy Notes app.';
 
   EntitlementGate._();
 
@@ -29,7 +29,7 @@ class EntitlementGate {
     if (!context.mounted) return true;
 
     if (web ?? kIsWeb) {
-      Util.showError(ScaffoldMessenger.of(context), webMessage);
+      Util.showError(ScaffoldMessenger.of(context), context.l10n.subscriptionRequired);
       return true;
     }
 

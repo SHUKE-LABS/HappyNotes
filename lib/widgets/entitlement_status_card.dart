@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../entities/entitlement_status.dart';
+import '../l10n/localizations.dart';
 
 class EntitlementStatusCard extends StatelessWidget {
   final EntitlementStatus? status;
@@ -21,11 +22,12 @@ class EntitlementStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final currentStatus = status;
     if (currentStatus == null) {
       final children = <Widget>[
         Text(
-          isLoading ? 'Loading plan…' : 'Plan unavailable',
+          isLoading ? l10n.loadingPlan : l10n.planUnavailable,
           style: Theme.of(context).textTheme.titleMedium,
         ),
         if (errorMessage != null && errorMessage!.isNotEmpty) ...[
@@ -41,7 +43,7 @@ class EntitlementStatusCard extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(l10n.retry),
             ),
           ),
       ];
@@ -50,7 +52,7 @@ class EntitlementStatusCard extends StatelessWidget {
 
     final children = <Widget>[
       Text(
-        'Plan: ${_planName(currentStatus.plan)}',
+        l10n.planStatus(_planName(currentStatus.plan, l10n)),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 8),
@@ -60,7 +62,7 @@ class EntitlementStatusCard extends StatelessWidget {
     if (currentStatus.syncPaused) {
       children
         ..add(const SizedBox(height: 8))
-        ..add(const Text('Sync is paused until a subscription is active.'));
+        ..add(Text(l10n.syncPaused));
     }
     if (isLoading) {
       children
@@ -83,7 +85,7 @@ class EntitlementStatusCard extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(l10n.retry),
             ),
           ),
         );
@@ -107,27 +109,24 @@ class EntitlementStatusCard extends StatelessWidget {
   }
 
   List<Widget> _details(BuildContext context, EntitlementStatus currentStatus) {
+    final l10n = context.l10n;
     switch (currentStatus.plan) {
       case EntitlementPlan.trial:
         return [
-          Text('${currentStatus.daysLeft} days left in your free trial.'),
-          if (currentStatus.trialEndsAt != null)
-            Text(
-                'Trial ends ${_formatDate(context, currentStatus.trialEndsAt!)}.'),
+          Text(l10n.daysLeftTrial(currentStatus.daysLeft)),
+          if (currentStatus.trialEndsAt != null) Text(l10n.trialEnds(_formatDate(context, currentStatus.trialEndsAt!))),
         ];
       case EntitlementPlan.free:
-        return const [Text('Basic notes are free.')];
+        return [Text(l10n.basicNotesFree)];
       case EntitlementPlan.premium:
         return [
           if (currentStatus.premiumExpiresAt != null)
-            Text(
-              'Premium until ${_formatDate(context, currentStatus.premiumExpiresAt!)}.',
-            )
+            Text(l10n.premiumUntil(_formatDate(context, currentStatus.premiumExpiresAt!)))
           else
-            const Text('Premium is active.'),
+            Text(l10n.premiumActive),
         ];
       case EntitlementPlan.lifetime:
-        return const [Text('Lifetime access.')];
+        return [Text(l10n.lifetimeAccess)];
     }
   }
 
@@ -137,12 +136,12 @@ class EntitlementStatusCard extends StatelessWidget {
     ).format(date.toLocal());
   }
 
-  String _planName(EntitlementPlan plan) {
+  String _planName(EntitlementPlan plan, AppLocalizations l10n) {
     return switch (plan) {
-      EntitlementPlan.trial => 'Trial',
-      EntitlementPlan.free => 'Free',
-      EntitlementPlan.premium => 'Premium',
-      EntitlementPlan.lifetime => 'Lifetime',
+      EntitlementPlan.trial => l10n.trialPlan,
+      EntitlementPlan.free => l10n.freePlan,
+      EntitlementPlan.premium => l10n.premiumPlan,
+      EntitlementPlan.lifetime => l10n.lifetimePlan,
     };
   }
 }

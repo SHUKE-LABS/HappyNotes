@@ -5,6 +5,7 @@ import 'package:happy_notes/screens/components/controllers/tag_cloud_controller.
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/screens/tag_notes/tag_notes.dart';
 import 'package:happy_notes/dependency_injection.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 
 class MyTagsPage extends StatefulWidget {
   const MyTagsPage({super.key});
@@ -64,14 +65,15 @@ class MyTagsPageState extends State<MyTagsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tags'),
+        title: Text(l10n.tags),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loadTags,
-            tooltip: 'Refresh',
+            tooltip: l10n.refresh,
           ),
         ],
       ),
@@ -84,6 +86,7 @@ class MyTagsPageState extends State<MyTagsPage> {
   }
 
   Widget _buildBody() {
+    final l10n = context.l10n;
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -95,20 +98,17 @@ class MyTagsPageState extends State<MyTagsPage> {
           children: [
             const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
             const SizedBox(height: 16),
-            const Text('Unable to load tags',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+            Text(l10n.unableToLoadTags, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(_error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.grey)),
+              child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: _loadTags,
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(l10n.retry),
             ),
           ],
         ),
@@ -116,17 +116,16 @@ class MyTagsPageState extends State<MyTagsPage> {
     }
 
     if (_tagData == null || _tagData!.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.tag, size: 64, color: Colors.grey),
             SizedBox(height: 12),
-            Text('No tags yet',
-                style: TextStyle(fontSize: 18, color: Colors.grey)),
+            Text(l10n.noTagsYet, style: TextStyle(fontSize: 18, color: Colors.grey)),
             SizedBox(height: 8),
             Text(
-              'Add #tags to your notes to organize them',
+              l10n.addTagsToNotes,
               style: TextStyle(fontSize: 14, color: Colors.grey),
             ),
           ],

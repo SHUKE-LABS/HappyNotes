@@ -15,12 +15,13 @@ import 'package:happy_notes/entities/user.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
+import 'package:happy_notes/providers/locale_provider.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 
 import '../../app_config.dart';
 import '../../app_constants.dart';
 import '../../dependency_injection.dart';
 import '../../utils/timezone_helper.dart';
-import '../../utils/app_version.dart';
 import '../components/timezone_dropdown_item.dart';
 import '../trash_bin/trash_bin_page.dart';
 import '../../screens/subscription/subscription_paywall.dart';
@@ -105,9 +106,11 @@ class SettingsState extends State<Settings> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final localeProvider = context.watch<LocaleProvider?>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(l10n.settings),
         actions: [
           _isLoadingAvatar
               ? const Padding(
@@ -119,8 +122,7 @@ class SettingsState extends State<Settings> {
                   ),
                 )
               : IconButton(
-                  icon: (_currentUser?.gravatar != null &&
-                          _currentUser!.gravatar.isNotEmpty)
+                  icon: (_currentUser?.gravatar != null && _currentUser!.gravatar.isNotEmpty)
                       ? CircleAvatar(
                           radius: 18,
                           backgroundImage: NetworkImage(_currentUser!.gravatar),
@@ -132,12 +134,11 @@ class SettingsState extends State<Settings> {
                           backgroundColor: Colors.grey[300],
                           child: const Icon(Icons.person, size: 18),
                         ),
-                  tooltip: 'Profile',
+                  tooltip: l10n.profile,
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                          builder: (context) => const ProfilePage()),
+                      MaterialPageRoute(builder: (context) => const ProfilePage()),
                     );
                   },
                 ),
@@ -148,14 +149,13 @@ class SettingsState extends State<Settings> {
         child: ListView(
           children: [
             ListTile(
-              title: const Text('Page Size'),
-              subtitle: const Text('Number of notes per page.'),
+              title: Text(l10n.pageSize),
+              subtitle: Text(l10n.notesPerPage),
               trailing: DropdownButton<int>(
                 value: AppConfig.pageSize,
                 onChanged: (int? newValue) async {
                   if (newValue == null) return;
-                  final result = await _settingsController.save(
-                      context, AppConstants.pageSize, newValue.toString());
+                  final result = await _settingsController.save(context, AppConstants.pageSize, newValue.toString());
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -171,7 +171,44 @@ class SettingsState extends State<Settings> {
               ),
             ),
             ListTile(
-              title: const Text('Timezone'),
+              title: Text(l10n.appLanguage),
+              subtitle: Text(
+                localeProvider?.isAutoDetectMode ?? true
+                    ? l10n.systemLanguage
+                    : localeProvider?.locale.languageCode == 'zh'
+                        ? l10n.simplifiedChinese
+                        : l10n.english,
+              ),
+              trailing: DropdownButton<Locale>(
+                value: localeProvider?.isAutoDetectMode ?? true
+                    ? const Locale('system')
+                    : localeProvider?.locale ?? const Locale('en'),
+                items: [
+                  DropdownMenuItem(
+                    value: const Locale('system'),
+                    child: Text(l10n.systemLanguage),
+                  ),
+                  DropdownMenuItem(
+                    value: const Locale('en'),
+                    child: Text(l10n.english),
+                  ),
+                  DropdownMenuItem(
+                    value: const Locale('zh'),
+                    child: Text(l10n.simplifiedChinese),
+                  ),
+                ],
+                onChanged: (locale) async {
+                  if (locale == null) return;
+                  if (locale.languageCode == 'system') {
+                    await localeProvider?.resetToSystemLocale();
+                  } else {
+                    await localeProvider?.changeLocale(locale);
+                  }
+                },
+              ),
+            ),
+            ListTile(
+              title: Text(l10n.timezone),
               trailing: SizedBox(
                 width: 245,
                 child: TimezoneDropdownItem(
@@ -179,8 +216,7 @@ class SettingsState extends State<Settings> {
                   value: AppConfig.timezone,
                   onChanged: (String? newValue) async {
                     if (newValue != null) {
-                      final result = await _settingsController.save(
-                          context, AppConstants.timezone, newValue);
+                      final result = await _settingsController.save(context, AppConstants.timezone, newValue);
                       if (result && mounted) {
                         setState(() {});
                       }
@@ -190,13 +226,13 @@ class SettingsState extends State<Settings> {
               ),
             ),
             ListTile(
-              title: const Text('Markdown'),
-              subtitle: const Text('Format notes with Markdown.'),
+              title: Text(l10n.markdown),
+              subtitle: Text(l10n.formatNotesWithMarkdown),
               trailing: Switch(
                 value: AppConfig.markdownIsEnabled,
                 onChanged: (bool newValue) async {
-                  final result = await _settingsController.save(context,
-                      AppConstants.markdownIsEnabled, newValue ? "1" : "0");
+                  final result =
+                      await _settingsController.save(context, AppConstants.markdownIsEnabled, newValue ? "1" : "0");
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -204,15 +240,13 @@ class SettingsState extends State<Settings> {
               ),
             ),
             ListTile(
-              title: const Text('Private notes by default'),
-              subtitle: const Text('New notes will be private by default.'),
+              title: Text(l10n.privateNotesByDefault),
+              subtitle: Text(l10n.newNotesPrivate),
               trailing: Switch(
                 value: AppConfig.privateNoteOnlyIsEnabled,
                 onChanged: (bool newValue) async {
                   final result = await _settingsController.save(
-                      context,
-                      AppConstants.privateNoteOnlyIsEnabled,
-                      newValue ? "1" : "0");
+                      context, AppConstants.privateNoteOnlyIsEnabled, newValue ? "1" : "0");
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -220,42 +254,39 @@ class SettingsState extends State<Settings> {
               ),
             ),
             ListTile(
-              title: const Text('Telegram Sync'),
-              subtitle: const Text('Sync notes to Telegram.'),
+              title: Text(l10n.telegramSync),
+              subtitle: Text(l10n.syncNotesToTelegram),
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (context) => const TelegramSyncSettings()),
+                  MaterialPageRoute(builder: (context) => const TelegramSyncSettings()),
                 );
               },
             ),
             ListTile(
-              title: const Text('Mastodon Sync'),
-              subtitle: const Text('Sync notes to Mastodon.'),
+              title: Text(l10n.mastodonSync),
+              subtitle: Text(l10n.syncNotesToMastodon),
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (context) => const MastodonSyncSettings()),
+                  MaterialPageRoute(builder: (context) => const MastodonSyncSettings()),
                 );
               },
             ),
             ListTile(
-              title: const Text('Fanfou Sync'),
-              subtitle: const Text('Sync notes to Fanfou.'),
+              title: Text(l10n.fanfouSync),
+              subtitle: Text(l10n.syncNotesToFanfou),
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (context) => const FanfouSyncSettings()),
+                  MaterialPageRoute(builder: (context) => const FanfouSyncSettings()),
                 );
               },
             ),
             ListTile(
               leading: const Icon(Icons.sync),
-              title: const Text('Ember Sync'),
-              subtitle: const Text('Sync public notes to Ember.'),
+              title: Text(l10n.emberSync),
+              subtitle: Text(l10n.syncPublicNotesToEmber),
               onTap: () {
                 Navigator.push(
                   context,
@@ -280,8 +311,7 @@ class SettingsState extends State<Settings> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                          builder: (_) => const SubscriptionPaywall()),
+                      MaterialPageRoute(builder: (_) => const SubscriptionPaywall()),
                     );
                   },
                 );
@@ -291,7 +321,7 @@ class SettingsState extends State<Settings> {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Trash Bin'),
+              title: Text(l10n.trashBin),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.push(
@@ -302,22 +332,20 @@ class SettingsState extends State<Settings> {
             ),
             ListTile(
               leading: const Icon(Icons.person_remove_outlined),
-              title: const Text('Delete account'),
-              subtitle:
-                  const Text('Permanently delete your account and notes.'),
+              title: Text(l10n.deleteAccount),
+              subtitle: Text(l10n.permanentlyDeleteAccountAndNotes),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (context) => const DeleteAccountPage()),
+                  MaterialPageRoute(builder: (context) => const DeleteAccountPage()),
                 );
               },
             ),
             ListTile(
               leading: const Icon(Icons.contact_support),
-              title: const Text('Contact Us'),
-              subtitle: const Text('Get help and support'),
+              title: Text(l10n.contactUs),
+              subtitle: Text(l10n.getHelpAndSupport),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showContactDialog(context),
             ),
@@ -325,8 +353,10 @@ class SettingsState extends State<Settings> {
             Center(
               child: Text(
                 _packageInfo == null
-                    ? 'Version: ${AppConfig.version}'
-                    : buildVersionText(_packageInfo!),
+                    ? l10n.version(AppConfig.version)
+                    : l10n.version(
+                        '${_packageInfo!.version} (${_packageInfo!.buildNumber}) · ${AppConfig.version}',
+                      ),
                 style: const TextStyle(fontSize: 16, color: Colors.grey),
               ),
             ),
@@ -339,7 +369,7 @@ class SettingsState extends State<Settings> {
                   // Navigation will be handled automatically by InitialPage Consumer<AuthProvider>
                   // No need to call widget.onLogout
                 },
-                child: const Text('Logout'),
+                child: Text(l10n.logout),
               ),
             ),
           ],
@@ -369,25 +399,26 @@ class SettingsState extends State<Settings> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Contact Us',
+              context.l10n.contactUs,
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 20),
             ListTile(
               leading: const Icon(Icons.code),
-              title: const Text('GitHub Repository'),
-              subtitle: const Text('Source code and issue tracking'),
+              title: Text(context.l10n.githubRepository),
+              subtitle: Text(context.l10n.sourceCodeAndIssueTracking),
               onTap: () => _launchGitHub(context),
             ),
             ListTile(
               leading: const Icon(Icons.telegram),
-              title: const Text('Telegram Support'),
-              subtitle: const Text('Join our support group'),
+              title: Text(context.l10n.telegramSupport),
+              subtitle: Text(context.l10n.joinSupportGroup),
               onTap: () => _launchTelegram(context),
             ),
             ListTile(
               leading: const Icon(Icons.email),
-              title: const Text('Email Support'),
+              title: Text(context.l10n.emailSupport),
+              // The support address is deliberately untranslated.
               subtitle: const Text('weizhong2004@gmail.com'),
               onTap: () => _launchEmail(context),
             ),
@@ -406,7 +437,7 @@ class SettingsState extends State<Settings> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch GitHub: $e')),
+          SnackBar(content: Text(context.l10n.errorLaunchingService('GitHub', e.toString()))),
         );
       }
     }
@@ -420,7 +451,7 @@ class SettingsState extends State<Settings> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch Telegram: $e')),
+          SnackBar(content: Text(context.l10n.errorLaunchingService('Telegram', e.toString()))),
         );
       }
     }
@@ -434,7 +465,7 @@ class SettingsState extends State<Settings> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not launch email client: $e')),
+          SnackBar(content: Text(context.l10n.errorLaunchingService('email client', e.toString()))),
         );
       }
     }

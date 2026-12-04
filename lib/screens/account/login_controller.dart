@@ -6,6 +6,7 @@ import '../../dependency_injection.dart';
 import '../../services/account_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 class LoginController {
   final tokenManager = locator<TokenUtils>();
@@ -19,16 +20,16 @@ class LoginController {
 
   bool get googleSignInAvailable => googleAuthService.isAvailable;
 
-  String? validateUsername(String? value) {
+  String? validateUsername(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your email or username';
+      return l10n.pleaseEnterEmailOrUsername;
     }
     return null;
   }
 
-  String? validatePassword(String? value) {
+  String? validatePassword(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
-      return 'Please enter your password';
+      return l10n.pleaseEnterPassword;
     }
     return null;
   }
@@ -54,11 +55,11 @@ class LoginController {
           // No manual navigation needed, InitialPage will respond to state change
         } else {
           // Show error message if login fails
-          final errorMessage = authProvider.error ?? 'Login failed';
+          final errorMessage = authProvider.error ?? context.l10n.loginFailed;
           Util.showError(scaffoldContext, errorMessage);
         }
       } catch (e) {
-        Util.showError(scaffoldContext, 'An unexpected error occurred: ${e.toString()}');
+        Util.showError(scaffoldContext, context.l10n.unexpectedError(e.toString()));
       } finally {
         _isSubmitting = false;
         onSubmittingStateChanged?.call(false);
@@ -78,7 +79,7 @@ class LoginController {
       await _completeGoogleSignIn(context, idToken);
     } catch (e) {
       if (context.mounted) {
-        Util.showError(ScaffoldMessenger.of(context), 'An unexpected error occurred: ${e.toString()}');
+        Util.showError(ScaffoldMessenger.of(context), context.l10n.unexpectedError(e.toString()));
       }
     } finally {
       _isSubmitting = false;
@@ -105,7 +106,7 @@ class LoginController {
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signInWithGoogle(idToken);
     if (!success) {
-      Util.showError(scaffoldContext, authProvider.error ?? 'Google sign-in failed');
+      Util.showError(scaffoldContext, authProvider.error ?? context.l10n.googleSignInFailed);
     }
   }
 

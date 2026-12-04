@@ -4,14 +4,14 @@ import 'package:happy_notes/entities/mastodon_user_account.dart';
 import '../../services/mastodon_user_account_service.dart';
 import '../../services/entitlement_gate.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 class MastodonSyncSettingsController {
   final MastodonUserAccountService _mastodonSettingService;
   bool isLoading = false;
   List<MastodonUserAccount> mastodonSettings = [];
 
-  MastodonSyncSettingsController(
-      {required MastodonUserAccountService mastodonUserAccountService})
+  MastodonSyncSettingsController({required MastodonUserAccountService mastodonUserAccountService})
       : _mastodonSettingService = mastodonUserAccountService;
 
   Future<void> getMastodonSettings(BuildContext context) async {
@@ -32,15 +32,14 @@ class MastodonSyncSettingsController {
     return await _mastodonSettingService.add(setting);
   }
 
-  Future<void> nextSyncType(
-      BuildContext context, MastodonUserAccount setting) async {
+  Future<void> nextSyncType(BuildContext context, MastodonUserAccount setting) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
     try {
       await _mastodonSettingService.nextSyncType(setting);
     } catch (error) {
       if (!context.mounted) return;
       if (await EntitlementGate.present(context, error)) return;
-      Util.showError(scaffoldContext, "Test failed: $error");
+      Util.showError(scaffoldContext, context.l10n.testFailed(error.toString()));
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/utils/util.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   final ProfileController controller;
@@ -51,7 +52,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         // Show error using Util.showError on failure
         Util.showError(
           ScaffoldMessenger.of(context),
-          widget.controller.errorMessage ?? 'Failed to change password.',
+          widget.controller.errorMessage ?? context.l10n.failedToChangePassword,
         );
       }
     }
@@ -59,9 +60,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Change Password'),
+        title: Text(l10n.changePassword),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -72,11 +74,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             children: [
               TextFormField(
                 controller: _currentPasswordController,
-                decoration: const InputDecoration(labelText: 'Current Password'),
+                decoration: InputDecoration(labelText: l10n.currentPassword),
                 obscureText: true,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter your current password';
+                    return l10n.pleaseEnterCurrentPassword;
                   }
                   return null;
                 },
@@ -84,15 +86,15 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _newPasswordController,
-                decoration: const InputDecoration(labelText: 'New Password'),
+                decoration: InputDecoration(labelText: l10n.newPassword),
                 obscureText: true,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please enter a new password';
+                    return l10n.pleaseEnterNewPassword;
                   }
                   // Add more complex password rules if needed
                   if (value.length < 6) {
-                    return 'Password must be at least 6 characters';
+                    return l10n.passwordMinLengthShort;
                   }
                   return null;
                 },
@@ -100,14 +102,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirmPasswordController,
-                decoration: const InputDecoration(labelText: 'Confirm New Password'),
+                decoration: InputDecoration(labelText: l10n.confirmNewPassword),
                 obscureText: true,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Please confirm your new password';
+                    return l10n.pleaseConfirmNewPassword;
                   }
                   if (value != _newPasswordController.text) {
-                    return 'Passwords do not match';
+                    return l10n.passwordsDoNotMatch;
                   }
                   return null;
                 },
@@ -121,7 +123,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
-                    : const Text('Update Password'),
+                    : Text(l10n.updatePassword),
               ),
             ],
           ),

@@ -3,19 +3,20 @@ import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/screens/components/shared_fab.dart';
 import 'package:happy_notes/screens/new_note/new_note.dart';
 import 'package:happy_notes/utils/util.dart';
+import '../../l10n/localizations.dart';
 
 /// Floating Action Button for creating notes.
 class CreateNoteFAB extends StatelessWidget {
   final bool isPrivate;
   final String heroTag;
-  final String successMessage;
+  final String? successMessage;
   final VoidCallback? onPressed;
 
   const CreateNoteFAB({
     super.key,
     required this.isPrivate,
     required this.heroTag,
-    this.successMessage = 'Note saved successfully.',
+    this.successMessage,
     this.onPressed,
   });
 
@@ -29,7 +30,7 @@ class CreateNoteFAB extends StatelessWidget {
       ),
     );
     if (savedNote != null) {
-      Util.showInfo(scaffoldMessenger, successMessage);
+      Util.showInfo(scaffoldMessenger, successMessage ?? context.l10n.noteSavedSuccessfully);
     }
   }
 

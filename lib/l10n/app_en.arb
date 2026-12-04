@@ -1,0 +1,407 @@
+{
+  "appTitle": "Happy Notes",
+  "takeNote": "Take note",
+  "validatingSession": "Validating session...",
+  "authenticationError": "Authentication Error",
+  "retry": "Retry",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "close": "Close",
+  "go": "Go",
+  "open": "Open",
+  "save": "Save",
+  "delete": "Delete",
+  "add": "Add",
+  "test": "Test",
+  "update": "Update",
+  "later": "Later",
+  "refresh": "Refresh",
+  "submit": "Submit",
+  "register": "Register",
+  "login": "Login",
+  "registration": "Registration",
+  "username": "Username",
+  "email": "Email",
+  "password": "Password",
+  "notes": "Notes",
+  "memories": "Memories",
+  "search": "Search",
+  "tags": "Tags",
+  "settings": "Settings",
+  "profile": "Profile",
+  "signInWithGoogle": "Sign in with Google",
+  "dontHaveAccountRegister": "Don't have an account? Register here",
+  "pleaseEnterUsername": "Please enter your username",
+  "pleaseEnterEmailOrUsername": "Please enter your email or username",
+  "pleaseEnterValidEmail": "Please enter a valid email address",
+  "pleaseEnterPassword": "Please enter your password",
+  "passwordMinLength": "Password must be at least 6 characters long",
+  "loginFailed": "Login failed",
+  "registrationSuccessful": "Registration successful",
+  "registrationFailed": "Registration failed",
+  "unexpectedError": "An unexpected error occurred: {error}",
+  "pageSize": "Page Size",
+  "notesPerPage": "Number of notes per page.",
+  "timezone": "Timezone",
+  "markdown": "Markdown",
+  "formatNotesWithMarkdown": "Format notes with Markdown.",
+  "privateNotesByDefault": "Private notes by default",
+  "newNotesPrivate": "New notes will be private by default.",
+  "telegramSync": "Telegram Sync",
+  "syncNotesToTelegram": "Sync notes to Telegram.",
+  "mastodonSync": "Mastodon Sync",
+  "syncNotesToMastodon": "Sync notes to Mastodon.",
+  "fanfouSync": "Fanfou Sync",
+  "syncNotesToFanfou": "Sync notes to Fanfou.",
+  "emberSync": "Ember Sync",
+  "syncPublicNotesToEmber": "Sync public notes to Ember.",
+  "trashBin": "Trash Bin",
+  "deleteAccount": "Delete account",
+  "deleteAccountPageTitle": "Delete your account",
+  "deleteAccountPermanentlyQuestion": "Delete account permanently?",
+  "permanentlyDeleteAccountAndNotes": "Permanently delete your account and notes.",
+  "contactUs": "Contact Us",
+  "getHelpAndSupport": "Get help and support",
+  "logout": "Logout",
+  "githubRepository": "GitHub Repository",
+  "sourceCodeAndIssueTracking": "Source code and issue tracking",
+  "telegramSupport": "Telegram Support",
+  "joinSupportGroup": "Join our support group",
+  "emailSupport": "Email Support",
+  "appLanguage": "App Language",
+  "systemLanguage": "System language",
+  "english": "English",
+  "simplifiedChinese": "简体中文",
+  "languageChanged": "Language changed",
+  "languageReset": "Language reset to system default",
+  "changeLanguage": "Change language",
+  "addSyncSetting": "Add Sync Setting - {service}",
+  "authorize": "Authorize",
+  "authorizationFailed": "Authorization failed: {error}",
+  "changePassword": "Change Password",
+  "currentPassword": "Current Password",
+  "newPassword": "New Password",
+  "confirmNewPassword": "Confirm New Password",
+  "updatePassword": "Update Password",
+  "addAccount": "Get an API key",
+  "apiKey": "{service} API Key",
+  "syncMode": "Sync mode",
+  "sourceNote": "Source Note",
+  "publicNotes": "Public Notes",
+  "privateNotes": "Private Notes",
+  "allNotes": "All Notes (Public + Private)",
+  "notesWithSpecificTag": "Notes with Specific Tag",
+  "tag": "Tag",
+  "channelId": "Channel ID",
+  "channelName": "Channel Name",
+  "botToken": "Telegram Bot Token",
+  "tokenRemark": "Token Remark",
+  "saveSettings": "Save Settings",
+  "testThisSetting": "Test this setting?",
+  "testFailed": "Test failed: {error}",
+  "failedToSaveSettings": "Failed to save settings: {error}",
+  "failedToLoadAccounts": "Failed to load {service} accounts: {error}",
+  "tapAddToConfigure": "Tap Add to configure Ember sync.",
+  "errorLaunchingService": "Could not launch {service}: {error}",
+  "enterPageNumber": "Enter a page number: 1 ~ {totalPages}",
+  "invalidPageNumber": "Invalid page number",
+  "chooseHourOn": "Choose an hour on {date}",
+  "searchDate": "Search Date",
+  "previousDay": "Previous Day",
+  "nextDay": "Next Day",
+  "addMemory": "Add Memory",
+  "home": "Home",
+  "myNotes": "My Notes",
+  "newContentTapRefresh": "New content — tap to refresh",
+  "myMemories": "My Memories",
+  "noMemoriesAvailable": "No memories available. Compose notes from now on",
+  "noNotesAvailable": "No notes available. Create a new note to get started.",
+  "discoverNotes": "Discover Notes",
+  "noTagsYet": "No tags yet",
+  "unableToLoadTags": "Unable to load tags",
+  "noteNotFound": "Note not found",
+  "unableToLoadPublicNote": "Unable to load public note",
+  "publicNote": "Public note",
+  "publicNoteNumber": "Public note #{id}",
+  "searchKeywordOrDate": "Enter keyword or date",
+  "searchFor": "Search: \"{query}\"",
+  "viewAsTag": "View as Tag",
+  "searchText": "Search Text",
+  "notesWithTag": "Notes with tag: {tag}",
+  "noNotesFound": "No notes found matching your query.",
+  "viewMore": "View more",
+  "deleteNote": "Delete note",
+  "undeleteNote": "Undelete note",
+  "deleteNoteQuestion": "Each note is a story, are you sure you want to delete it?",
+  "undeleteNoteQuestion": "Are you sure you want to undelete this note?",
+  "publishedOn": "Published on {date} at {time}",
+  "private": "Private",
+  "public": "Public",
+  "withMarkdown": " with M↓",
+  "noteDoesNotExist": "Note doesn't exist, or, you don't have permission to read it.",
+  "deletedNoteNotice": "You are viewing a deleted note",
+  "failedToLoadNote": "Failed to load note",
+  "failedToUpdateNote": "Failed to update note: {error}",
+  "noteUpdated": "Note successfully updated.",
+  "noteDeleted": "Note successfully deleted.",
+  "noteUndeleted": "Note successfully undeleted.",
+  "failedToUndeleteNote": "Failed to undelete note",
+  "yesToQuit": "Yes to quit Happy Notes",
+  "trialNearlyOver": "Your trial is nearly over",
+  "trialDaysLeft": "Your free trial ends in {days} days. Subscribe in the app to keep using cost-bearing features.",
+  "syncPaused": "Sync is paused until a subscription is active.",
+  "daysLeftTrial": "{days} days left in your free trial.",
+  "basicNotesFree": "Basic notes are free.",
+  "premiumActive": "Premium is active.",
+  "lifetimeAccess": "Lifetime access.",
+  "subscription": "Subscription",
+  "subscriptionsPurchasedInApp": "Subscriptions are purchased in the Happy Notes app.",
+  "subscriptionsUnavailable": "Subscriptions are not available right now.",
+  "subscriptionProductUnavailable": "The subscription product is not available.",
+  "restorePurchases": "Restore purchases",
+  "privacyWarning": "Privacy Warning",
+  "publicImagesWarning": "Any images you upload will be publicly accessible to anyone with the image URL, even in private notes. Please do not upload sensitive or private photos.",
+  "dontShowAgain": "Don't show this warning again",
+  "iUnderstand": "I understand",
+  "openImage": "Open Image",
+  "saveImage": "Save Image",
+  "openImageQuestion": "Open this image in browser?",
+  "saveImageQuestion": "Save this image to your device gallery?",
+  "markdownToolbar": "Markdown",
+  "bold": "Bold",
+  "paste": "Paste",
+  "addImage": "Add image",
+  "link": "Link",
+  "heading": "Heading",
+  "inlineCode": "Inline code",
+  "codeBlock": "Code block",
+  "quote": "Quote",
+  "horizontalRule": "Horizontal rule",
+  "italic": "Italic",
+  "strikethrough": "Strikethrough",
+  "numberedList": "Numbered list",
+  "bulletList": "Bullet list",
+  "undo": "Undo",
+  "redo": "Redo",
+  "loadingNextPage": "Loading next page...",
+  "loadingPreviousPage": "Loading previous page...",
+  "refreshing": "Refreshing...",
+  "lastSynced": "Last synced {time}",
+  "permanentlyDeleteNote": "Permanently Delete Note?",
+  "permanentlyDeleteNoteWarning": "This will permanently delete this note. This action cannot be undone.",
+  "permanentDeleteNotImplemented": "Permanent delete not implemented",
+  "allDeletedNotesPurged": "All deleted notes have been purged.",
+  "purgeAllDeletedNotes": "Purge All Deleted Notes",
+  "trashEmpty": "Trash is empty",
+  "noteRestored": "Note restored successfully",
+  "failedToRestoreNote": "Failed to restore note",
+  "unsavedChanges": "Unsaved changes",
+  "unsavedChangesQuestion": "You have unsaved changes. Do you really want to leave?",
+  "failedToLoadTagSuggestions": "Failed to load tag suggestions",
+  "errorPrefix": "Error: {error}",
+  "togglePrivacyFailed": "Toggle privacy failed: {error}",
+  "deleteFailed": "Delete failed: {error}",
+  "accountDeletionWarning": "This action cannot be undone. Your account and all associated data will be permanently deleted.",
+  "confirmIdentity": "Confirm your identity before continuing.",
+  "useAccountPassword": "Use my account password",
+  "confirmWithGoogle": "Confirm with Google",
+  "signInGoogleAgain": "Sign in with Google again",
+  "googleSignInComplete": "Google sign-in complete.",
+  "deletePermanently": "Delete permanently",
+  "deleteAccountPermanently": "Delete account permanently",
+  "failedToLoadProfile": "Something went wrong.",
+  "setUpAvatar": "Set up your avatar",
+  "gravatarSubtitle": "Powered by Gravatar — tap to manage your photo",
+  "getTheApp": "Get the app",
+  "storeLinksUnavailable": "Store links are not available yet.",
+  "restore": "Restore",
+  "pullDownToRefresh": "Pull down to refresh",
+  "unableToLoadNotes": "Unable to load notes",
+  "noteSavedSuccessfully": "Note saved successfully.",
+  "noteDeletedSuccessfully": "Note deleted successfully.",
+  "findNotes": "Find Notes",
+  "tagCloud": "Tag Cloud",
+  "jumpToNote": "Jump to Note",
+  "enterNoteId": "Enter note ID",
+  "navigateToDateOrSearchText": "Navigate to date or search text",
+  "continueInBrowser": "Continue in browser",
+  "openAuthorizationPage": "Open {host} to log in and approve access, then return here.",
+  "authorizationSuccessful": "Authorization successful",
+  "emberAccountAdded": "Ember account added.",
+  "testMessageSentSuccessfully": "Test message sent successfully.",
+  "pleaseWriteSomething": "Please write something",
+  "failedToSaveNote": "Failed to save note",
+  "draftRestoredFrom": "Draft restored from {time}",
+  "justNow": "just now",
+  "minutesAgo": "{minutes} min ago",
+  "hoursAgo": "{hours} hours ago",
+  "yesterday": "yesterday",
+  "daysAgo": "{days} days ago",
+  "loadingPlan": "Loading plan…",
+  "planUnavailable": "Plan unavailable",
+  "planStatus": "Plan: {plan}",
+  "trialEnds": "Trial ends {date}.",
+  "premiumUntil": "Premium until {date}.",
+  "trialPlan": "Trial",
+  "freePlan": "Free",
+  "premiumPlan": "Premium",
+  "lifetimePlan": "Lifetime",
+  "updateRequired": "Update required",
+  "updateAvailable": "Update available",
+  "unsupportedVersion": "This version of Happy Notes is no longer supported. Update to continue.",
+  "latestVersionAvailable": "Happy Notes {version} is available.",
+  "couldNotOpenUpdateUrl": "Could not open client update URL: {url}",
+  "longNoteEditingDescription": "Long-note editing and subscriptions are available in the app.",
+  "googlePlay": "Google Play",
+  "appStore": "App Store",
+  "areYouSure": "Are you sure?",
+  "yes": "Yes",
+  "yesToConfirm": "Yes to confirm.",
+  "deleteAllNotesWarning": "This will permanently delete all notes in the trash. This action cannot be undone.",
+  "activate": "Activate",
+  "disable": "Disable",
+  "addEmberAccount": "Add Ember Account",
+  "emberApiKey": "Ember API Key",
+  "mastodonInstanceUrl": "Mastodon Instance URL",
+  "addFanfouAccount": "Add Sync Setting - Fanfou",
+  "addMastodonAccount": "Add Sync Setting - Mastodon",
+  "addTelegramAccount": "Add Sync Setting - Telegram",
+  "defaultName": "default name",
+  "version": "Version: {version}",
+  "couldNotLaunchGravatar": "Could not launch Gravatar: {error}",
+  "googleSignInFailed": "Google sign-in failed",
+  "updateError": "Could not open client update URL: {error}",
+  "noteIdTitle": "{id} - {visibility}{markdown}",
+  "privateNoteOnDate": "{visibility} note{markdown} on {date}",
+  "privateNoteTitle": "{visibility} note{markdown}",
+  "restoreNote": "Restore",
+  "noteMetadataHint": "Tap to view note details, long press to jump to note by ID",
+  "enableMarkdown": "with M↓",
+  "accountPassword": "Use my account password",
+  "failedToLoadEmberAccounts": "Failed to load Ember accounts: {error}",
+  "testFailedWithError": "Test failed: {error}",
+  "failedToSaveSettingsWithError": "Failed to save settings: {error}",
+  "authorizationFailedWithError": "Authorization failed: {error}",
+  "errorLaunchingWithError": "Could not launch {service}: {error}",
+  "failedToLoadAccountsWithError": "Failed to load {service} accounts: {error}",
+  "unexpectedErrorWithError": "An unexpected error occurred: {error}",
+  "failedToUpdateNoteWithError": "Failed to update note: {error}",
+  "errorWithValue": "Error: {error}",
+  "togglePrivacyFailedWithError": "Toggle privacy failed: {error}",
+  "deleteFailedWithError": "Delete failed: {error}",
+  "openImageInBrowserQuestion": "Open this image in browser?",
+  "saveImageToGalleryQuestion": "Save this image to your device gallery?",
+  "deleteAccountWarning": "This action cannot be undone. Your account and all associated data will be permanently deleted."
+  ,"searchYourNotes": "Search your notes by keyword or date"
+  ,"dateFormats": "Date formats: 2024-01-15, 2024-Jan-15"
+  ,"noMemoriesOnDay": "No memories on this day"
+  ,"tapAddMemory": "Tap \"Add Memory\" above to create your first memory"
+  ,"addTagsToNotes": "Add #tags to your notes to organize them"
+  ,"passwordChangedSuccessfully": "Password changed successfully!"
+  ,"somethingWentWrong": "Something went wrong."
+  ,"googleSignInUnavailable": "Google sign-in is not available in this build."
+  ,"googleSignInCanceled": "Google sign-in was canceled."
+  ,"signInAgainBeforeDeleting": "Sign in with Google again before deleting your account."
+  ,"emberTaggedNotes": "Public notes tagged #ember"
+  ,"deleteAccountDescription": "Your account and all notes will be deleted permanently and at once. Copies already posted to Telegram, Mastodon, Fanfou, or Ember will not be removed."
+  ,"deleteAccountPageDescription": "This permanently deletes your account and all notes immediately. Copies already posted to Telegram, Mastodon, Fanfou, or Ember are not removed."
+  ,"signInLinkedGoogleAccount": "Sign in again with the Google account linked to this Happy Notes account."
+  ,"pleaseEnterCurrentPassword": "Please enter your current password"
+  ,"pleaseEnterNewPassword": "Please enter a new password"
+  ,"passwordMinLengthShort": "Password must be at least 6 characters"
+  ,"pleaseConfirmNewPassword": "Please confirm your new password"
+  ,"passwordsDoNotMatch": "Passwords do not match"
+  ,"failedToChangePassword": "Failed to change password."
+  ,"previous": "Previous"
+  ,"next": "Next"
+  ,"pageOf": "{current} of {total}"
+  ,"failedToLoadImage": "Failed to load image"
+  ,"linkedNotes": "Linked Notes"
+  ,"errorLoadingLinkedNotes": "Error loading linked notes: {error}"
+  ,"chooseHourPrompt": "Choose an hour on {date}"
+  ,"useCurrentHour": "Or click OK to use current hour"
+  ,"downloadTriggered": "Download triggered!"
+  ,"imageSaved": "Image saved!"
+  ,"failedToDownloadImage": "Failed to download image"
+  ,"failedToSaveImage": "Failed to save image"
+  ,"releaseToLoadNextPage": "Release to load next page"
+  ,"pullUpToLoadNextPage": "Pull up to load next page"
+  ,"releaseToRefresh": "Release to refresh"
+  ,"pullDownToLoadPreviousPage": "Pull down to load previous page"
+  ,"releaseToLoadPreviousPage": "Release to load previous page"
+  ,"privatePromptSmile": "What made you smile today?"
+  ,"privatePromptGrateful": "What's one thing you're grateful for today?"
+  ,"privatePromptJoy": "What's a moment that brought you joy?"
+  ,"privatePromptGoal": "What's a goal you accomplished recently?"
+  ,"privatePromptLearned": "What's something new you learned today?"
+  ,"privatePromptChallenge": "How did you overcome a challenge today?"
+  ,"privatePromptWitnessedKindness": "What's a kind act you witnessed today?"
+  ,"privatePromptPerformedKindness": "What's a kind act you performed today?"
+  ,"privatePromptFavoriteQuote": "What's a favorite quote that inspires you?"
+  ,"privatePromptFavoriteSaying": "What's a favorite saying that inspires you?"
+  ,"privatePromptPlace": "Describe a place you visited today."
+  ,"privatePromptVictory": "What's a small victory you had today?"
+  ,"privatePromptLookingForward": "What's something you're looking forward to?"
+  ,"privatePromptAdviceHelpful": "What's a piece of advice you find helpful?"
+  ,"publicPromptTip": "What's a helpful tip you discovered recently?"
+  ,"publicPromptHack": "What's a helpful life hack you discovered recently?"
+  ,"publicPromptBook": "What book would you recommend and why?"
+  ,"publicPromptMovie": "What movie would you recommend and why?"
+  ,"publicPromptExperience": "What's a memorable experience you had recently?"
+  ,"publicPromptAdvice": "What's a piece of advice worth sharing today?"
+  ,"publicPromptHobby": "What's a hobby that you love to share?"
+  ,"publicPromptActivity": "What's an activity you love to share?"
+  ,"publicPromptFact": "What's an interesting fact you learned today?"
+  ,"publicPromptTrivia": "What's a piece of trivia you learned today?"
+  ,"publicPromptRecipe": "What's a recipe you tried recently?"
+  ,"publicPromptDish": "What's a dish you tried that others might like?"
+  ,"publicPromptWonderfulPlace": "What's a place you visited that is wonderful?"
+  ,"publicPromptMotivatingQuote": "What's a quote or saying that motivates you and why?"
+  ,"publicPromptMotivatingQuoteShort": "What's a quote that motivates you and why?"
+  ,"publicPromptMotivatingSaying": "What's a saying that motivates you and why?"
+  ,"publicPromptProduct": "What's a product you recently used and would recommend?"
+  ,"publicPromptService": "What's a service you recently used and would recommend?"
+  ,"noEmberAccounts": "No Ember Accounts"
+  ,"emberTestSucceeded": "Ember connection test succeeded."
+  ,"allPublicNotes": "All public notes"
+  ,"publicNotesOnly": "Public note only"
+  ,"notesWithServiceTag": "Note with tag {service} only"
+  ,"unknown": "Unknown"
+  ,"normal": "Normal"
+  ,"disabled": "Disabled"
+  ,"untested": "Untested"
+  ,"syncSettings": "Sync Settings"
+  ,"noTelegramSyncSettings": "No Telegram Sync Settings"
+  ,"addSyncSettingPrompt": "Tap the + button to add a new sync setting"
+  ,"testSettingQuestion": "Test this setting?"
+  ,"testSettingDescription": "This setting hasn't been tested yet and may not sync. Test it now?"
+  ,"testNow": "Test now"
+  ,"noteType": "Note Type"
+  ,"channel": "Channel"
+  ,"instance": "Instance"
+  ,"account": "Account"
+  ,"syncType": "Sync Type"
+  ,"requiredField": "{field} is required"
+  ,"selectSourceNoteType": "Please select a source note type"
+  ,"tagHint": "Enter tag text, such as \"memories\""
+  ,"tagRequiredForSync": "Tag is required for tag-based sync"
+  ,"telegramChannelIdHint": "Telegram channel ID"
+  ,"channelNameHint": "Channel name that helps you remember"
+  ,"botTokenHint": "Your bot token"
+  ,"tokenRemarkHint": "Add a description for this token"
+  ,"emberApiKeyRequired": "Ember API Key is required"
+  ,"syncModeRequired": "Sync mode is required"
+  ,"authorizeFanfouDescription": "Authorize Happy Notes to post to your Fanfou (饭否) account. A browser will open for you to log in and approve access; return here once done."
+  ,"failedToAddEmberAccount": "Failed to add Ember account"
+  ,"failedToActivateEmberAccount": "Failed to activate Ember account"
+  ,"failedToDisableEmberAccount": "Failed to disable Ember account"
+  ,"failedToDeleteEmberAccount": "Failed to delete Ember account"
+  ,"emberConnectionTestFailed": "Ember connection test failed"
+  ,"failedToChangeEmberSyncMode": "Failed to change Ember sync mode"
+  ,"accountDeletionFailed": "Account deletion failed. Nothing was deleted."
+  ,"subscriptionRequired": "This feature requires a subscription purchased in the Happy Notes app."
+  ,"today": "Today"
+  ,"yearsAgo": "{years} year{years, plural, =1 {} other {s}} ago"
+  ,"monthsAgo": "{months} month{months, plural, =1 {} other {s}} ago"
+  ,"weeksAgo": "{weeks} week{weeks, plural, =1 {} other {s}} ago"
+}

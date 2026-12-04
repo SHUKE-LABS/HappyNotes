@@ -5,9 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../apis/client_version_policy_api.dart';
 import '../models/client_version_policy.dart';
 import '../services/client_version_update_service.dart';
+import '../l10n/localizations.dart';
 
-typedef StorePolicyLoader = Future<ClientVersionPolicy> Function(
-    String platform);
+typedef StorePolicyLoader = Future<ClientVersionPolicy> Function(String platform);
 
 /// A small web-only entry point to the native stores. Store URLs are read from
 /// the existing anonymous client-version policy endpoint, so no store URL is
@@ -44,10 +44,7 @@ class _GetTheAppEntryState extends State<GetTheAppEntry> {
         final loader = widget.policyLoader ?? GetTheAppEntry._loadPolicy;
         final policy = await loader(platform);
         final uri = Uri.tryParse(policy.storeUrl);
-        links[platform] =
-            uri != null && ClientVersionUpdateService.isValidStoreUri(uri)
-                ? uri
-                : null;
+        links[platform] = uri != null && ClientVersionUpdateService.isValidStoreUri(uri) ? uri : null;
       } catch (_) {
         links[platform] = null;
       }
@@ -65,10 +62,9 @@ class _GetTheAppEntryState extends State<GetTheAppEntry> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Get the app', style: Theme.of(context).textTheme.titleMedium),
+            Text(context.l10n.getTheApp, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            const Text(
-                'Long-note editing and subscriptions are available in the app.'),
+            Text(context.l10n.longNoteEditingDescription),
             const SizedBox(height: 12),
             FutureBuilder<Map<String, Uri?>>(
               future: _linksFuture,
@@ -80,7 +76,7 @@ class _GetTheAppEntryState extends State<GetTheAppEntry> {
                 if (android != null) {
                   buttons.add(_storeButton(
                     context,
-                    label: 'Google Play',
+                    label: context.l10n.googlePlay,
                     icon: Icons.android,
                     uri: android,
                   ));
@@ -88,13 +84,13 @@ class _GetTheAppEntryState extends State<GetTheAppEntry> {
                 if (ios != null) {
                   buttons.add(_storeButton(
                     context,
-                    label: 'App Store',
+                    label: context.l10n.appStore,
                     icon: Icons.apple,
                     uri: ios,
                   ));
                 }
                 if (buttons.isEmpty) {
-                  return const Text('Store links are not available yet.');
+                  return Text(context.l10n.storeLinksUnavailable);
                 }
                 return Wrap(spacing: 8, runSpacing: 8, children: buttons);
               },

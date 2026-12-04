@@ -4,6 +4,7 @@ import '../../entities/ember_user_account.dart';
 import '../../services/ember_user_account_service.dart';
 import '../../services/entitlement_gate.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 class EmberSyncSettingsController {
   final EmberUserAccountService _emberUserAccountService;
@@ -21,7 +22,7 @@ class EmberSyncSettingsController {
     } catch (error) {
       if (!context.mounted) return false;
       if (await EntitlementGate.present(context, error)) return false;
-      Util.showError(messenger, 'Failed to load Ember accounts: $error');
+      Util.showError(messenger, context.l10n.failedToLoadEmberAccounts(error.toString()));
       return false;
     }
   }
@@ -33,7 +34,7 @@ class EmberSyncSettingsController {
   }) {
     return _run(
       context,
-      'Failed to add Ember account',
+      context.l10n.failedToAddEmberAccount,
       () => _emberUserAccountService.add(apiKey, syncType: syncType),
     );
   }
@@ -41,7 +42,7 @@ class EmberSyncSettingsController {
   Future<bool> activate(BuildContext context, int accountId) {
     return _run(
       context,
-      'Failed to activate Ember account',
+      context.l10n.failedToActivateEmberAccount,
       () => _emberUserAccountService.activate(accountId),
     );
   }
@@ -49,7 +50,7 @@ class EmberSyncSettingsController {
   Future<bool> disable(BuildContext context, int accountId) {
     return _run(
       context,
-      'Failed to disable Ember account',
+      context.l10n.failedToDisableEmberAccount,
       () => _emberUserAccountService.disable(accountId),
     );
   }
@@ -57,7 +58,7 @@ class EmberSyncSettingsController {
   Future<bool> delete(BuildContext context, int accountId) {
     return _run(
       context,
-      'Failed to delete Ember account',
+      context.l10n.failedToDeleteEmberAccount,
       () => _emberUserAccountService.delete(accountId),
     );
   }
@@ -65,7 +66,7 @@ class EmberSyncSettingsController {
   Future<bool> test(BuildContext context, int accountId) {
     return _run(
       context,
-      'Ember connection test failed',
+      context.l10n.emberConnectionTestFailed,
       () => _emberUserAccountService.test(accountId),
     );
   }
@@ -73,7 +74,7 @@ class EmberSyncSettingsController {
   Future<bool> nextSyncType(BuildContext context, int accountId) {
     return _run(
       context,
-      'Failed to change Ember sync mode',
+      context.l10n.failedToChangeEmberSyncMode,
       () => _emberUserAccountService.nextSyncType(accountId),
     );
   }

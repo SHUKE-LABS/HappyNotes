@@ -3,6 +3,7 @@ import 'package:happy_notes/entities/fanfou_user_account.dart';
 
 import '../../services/fanfou_user_account_service.dart';
 import '../../utils/util.dart';
+import '../../l10n/localizations.dart';
 
 class FanfouSyncSettingsController {
   final FanfouUserAccountService _fanfouSettingService;
@@ -29,7 +30,7 @@ class FanfouSyncSettingsController {
     try {
       await _fanfouSettingService.nextSyncType();
     } catch (error) {
-      Util.showError(scaffoldContext, "Test failed: $error");
+      Util.showError(scaffoldContext, context.l10n.testFailed(error.toString()));
     }
   }
 

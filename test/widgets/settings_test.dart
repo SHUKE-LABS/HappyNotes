@@ -232,10 +232,18 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Telegram Sync'), findsOneWidget);
-      expect(find.text('Mastodon Sync'), findsOneWidget);
-      expect(find.text('Fanfou Sync'), findsOneWidget);
-      expect(find.text('Ember Sync'), findsOneWidget);
+      for (final label in [
+        'Telegram Sync',
+        'Mastodon Sync',
+        'Fanfou Sync',
+        'Ember Sync',
+      ]) {
+        if (find.text(label).evaluate().isEmpty) {
+          await tester.drag(find.byType(ListView), const Offset(0, -500));
+          await tester.pumpAndSettle();
+        }
+        expect(find.text(label), findsOneWidget);
+      }
     });
 
     testWidgets('renders every plan and detail on the Settings surface',

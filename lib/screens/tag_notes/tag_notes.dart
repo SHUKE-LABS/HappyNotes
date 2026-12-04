@@ -17,6 +17,7 @@ import '../../entities/note.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/utils/util.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 
 class TagNotes extends StatefulWidget {
   final String tag;
@@ -64,28 +65,27 @@ class TagNotesState extends State<TagNotes> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     UserSession().isDesktop = MediaQuery.of(context).size.width >= 600;
 
     return Scaffold(
       appBar: AppBar(
         title: TappableAppBarTitle(
-          title: 'Notes with tag: ${widget.tag}',
-          onTap: () =>
-              NavigationHelper.showTagInputDialog(context, replacePage: true),
+          title: l10n.notesWithTag(widget.tag),
+          onTap: () => NavigationHelper.showTagInputDialog(context, replacePage: true),
           onLongPress: () async {
             final navigator = Navigator.of(context);
             final tagCloudController = TagCloudController();
             final tagData = await tagCloudController.loadTagCloud(context);
             // Show tag diagram on long press
             if (!mounted) return;
-            NavigationHelper.showTagDiagram(navigator.context, tagData,
-                myNotesOnly: widget.myNotesOnly);
+            NavigationHelper.showTagDiagram(navigator.context, tagData, myNotesOnly: widget.myNotesOnly);
           },
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
-            tooltip: 'Search Text',
+            tooltip: l10n.searchText,
             onPressed: () {
               Navigator.pushReplacement(
                 context,
@@ -129,14 +129,13 @@ class TagNotesState extends State<TagNotes> {
           );
 
           if (savedNote != null && mounted) {
-            final noteContainsTag =
-                savedNote.tags?.contains(widget.tag) ?? false;
+            final noteContainsTag = savedNote.tags?.contains(widget.tag) ?? false;
             if (noteContainsTag && currentPageNumber == 1) {
               // Optimistically insert the note at the top.
               tagProvider.insertNoteIfOnFirstPage(savedNote);
             } else {
               // Fallback to success feedback when no in-place insert is applied.
-              Util.showInfo(scaffoldMessenger, 'Note saved successfully.');
+              Util.showInfo(scaffoldMessenger, l10n.noteSavedSuccessfully);
             }
           }
         },
@@ -147,6 +146,7 @@ class TagNotesState extends State<TagNotes> {
   Widget _buildBody() {
     return Consumer<TagNotesProvider>(
       builder: (context, tagProvider, child) {
+        final l10n = context.l10n;
         if (tagProvider.isLoading) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -156,10 +156,10 @@ class TagNotesState extends State<TagNotes> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Error: ${tagProvider.error}'),
+                Text(l10n.errorPrefix(tagProvider.error!)),
                 ElevatedButton(
                   onPressed: () => navigateToPage(currentPageNumber),
-                  child: const Text('Retry'),
+                  child: Text(l10n.retry),
                 ),
               ],
             ),
@@ -167,10 +167,7 @@ class TagNotesState extends State<TagNotes> {
         }
 
         if (tagProvider.notes.isEmpty) {
-          return const Center(
-            child:
-                Text('No notes available. Create a new note to get started.'),
-          );
+          return Center(child: Text(l10n.noNotesAvailable));
         }
 
         return Column(
@@ -196,9 +193,7 @@ class TagNotesState extends State<TagNotes> {
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => NoteDetail(
-                              note: note,
-                              enterEditing: note.userId == UserSession().id),
+                          builder: (context) => NoteDetail(note: note, enterEditing: note.userId == UserSession().id),
                         ),
                       );
                       navigateToPage(currentPageNumber);
@@ -208,9 +203,7 @@ class TagNotesState extends State<TagNotes> {
                       final result = await tagProvider.deleteNote(note.id);
                       if (result.isError && mounted) {
                         messenger.showSnackBar(
-                          SnackBar(
-                              content: Text(
-                                  'Delete failed: ${result.errorMessage}')),
+                          SnackBar(content: Text(l10n.deleteFailedWithError(result.errorMessage!))),
                         );
                       }
                       await navigateToPage(currentPageNumber);
@@ -220,16 +213,14 @@ class TagNotesState extends State<TagNotes> {
                       final result = await tagProvider.setNotePrivacy(note.id, !note.isPrivate);
                       if (result.isError && mounted) {
                         messenger.showSnackBar(
-                          SnackBar(content: Text('Toggle privacy failed: ${result.errorMessage}')),
+                          SnackBar(content: Text(l10n.togglePrivacyFailedWithError(result.errorMessage!))),
                         );
                       }
                     },
                   ),
                   noteCallbacks: NoteListCallbacks(
-                    onTagTap: (note, tag) =>
-                        NavigationHelper.onTagTap(context, note, tag),
-                    onRefresh: () async =>
-                        await navigateToPage(currentPageNumber),
+                    onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
+                    onRefresh: () async => await navigateToPage(currentPageNumber),
                   ),
                   config: const ListItemConfig(
                     showDate: false,

@@ -3,6 +3,7 @@ import '../../entities/note.dart';
 import '../../screens/memories/memories_on_day.dart';
 import '../../utils/timezone_helper.dart';
 import 'memory_list_item.dart';
+import '../../l10n/localizations.dart';
 
 class MemoryList extends StatelessWidget {
   final List<Note> notes;
@@ -47,13 +48,12 @@ class MemoryList extends StatelessWidget {
                 onTap: () => _navigateToMemoriesOnDay(context, date),
                 child: Container(
                   color: const Color(0xFFEBDDFF), // Light purple background
-                  padding: const EdgeInsets.symmetric(
-                      vertical: 8.0, horizontal: 16.0),
+                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        _formatDate(date),
+                        _formatDate(context, date),
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: 16,
@@ -102,22 +102,23 @@ class MemoryList extends StatelessWidget {
     );
   }
 
-  String _formatDate(DateTime date) {
+  String _formatDate(BuildContext context, DateTime date) {
+    final l10n = context.l10n;
     final now = DateTime.now();
     final difference = now.difference(date);
     if (difference.inDays >= 365) {
       final years = (difference.inDays / 365).round();
-      return '$years year${years > 1 ? 's' : ''} ago';
+      return l10n.yearsAgo(years);
     } else if (difference.inDays >= 30) {
       final months = (difference.inDays / 30).round();
-      return '$months month${months > 1 ? 's' : ''} ago';
+      return l10n.monthsAgo(months);
     } else if (difference.inDays >= 7) {
       final weeks = difference.inDays ~/ 7;
-      return '$weeks week${weeks > 1 ? 's' : ''} ago';
+      return l10n.weeksAgo(weeks);
     } else if (difference.inDays >= 1) {
-      return '${difference.inDays} day${difference.inDays > 1 ? 's' : ''} ago';
+      return l10n.daysAgo(difference.inDays);
     } else {
-      return 'Today';
+      return l10n.today;
     }
   }
 }

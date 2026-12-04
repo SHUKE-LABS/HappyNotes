@@ -12,6 +12,7 @@ import '../components/tappable_app_bar_title.dart';
 import '../../providers/discovery_provider.dart';
 import '../../providers/note_list_provider.dart';
 import '../components/controllers/tag_cloud_controller.dart';
+import '../../l10n/localizations.dart';
 
 class Discovery extends StatefulWidget {
   const Discovery({super.key});
@@ -62,6 +63,7 @@ class DiscoveryState extends State<Discovery> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     UserSession().isDesktop = MediaQuery.of(context).size.width >= 600;
     return Scaffold(
       appBar: AppBar(
@@ -70,11 +72,11 @@ class DiscoveryState extends State<Discovery> {
             IconButton(
               icon: const Icon(Icons.refresh),
               onPressed: refreshPage,
-              tooltip: 'Refresh',
+              tooltip: l10n.refresh,
             ),
         ],
         title: TappableAppBarTitle(
-          title: 'Discover Notes',
+          title: l10n.discoverNotes,
           onTap: () => NavigationHelper.showTagInputDialog(context),
           onLongPress: () async {
             final navigator = Navigator.of(context);
@@ -105,10 +107,10 @@ class DiscoveryState extends State<Discovery> {
     );
   }
 
-
   Widget _buildBody() {
     return Consumer<DiscoveryProvider>(
       builder: (context, discoveryProvider, child) {
+        final l10n = context.l10n;
         if (discoveryProvider.isLoading) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -118,10 +120,10 @@ class DiscoveryState extends State<Discovery> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('Error: ${discoveryProvider.error}'),
+                Text(l10n.errorPrefix(discoveryProvider.error!)),
                 ElevatedButton(
                   onPressed: () => navigateToPage(currentPageNumber),
-                  child: const Text('Retry'),
+                  child: Text(l10n.retry),
                 ),
               ],
             ),
@@ -129,7 +131,7 @@ class DiscoveryState extends State<Discovery> {
         }
 
         if (discoveryProvider.notes.isEmpty) {
-          return const Center(child: Text('No notes available. Create a new note to get started.'));
+          return Center(child: Text(l10n.noNotesAvailable));
         }
 
         return Column(
@@ -164,18 +166,18 @@ class DiscoveryState extends State<Discovery> {
                       final messenger = ScaffoldMessenger.of(context);
                       final result = await discoveryProvider.deleteNote(note.id);
                       if (result.isError && mounted) {
-                        messenger.showSnackBar(
-                          SnackBar(content: Text('Delete failed: ${result.errorMessage}')),
-                        );
+                        messenger.showSnackBar(SnackBar(
+                          content: Text(l10n.deleteFailedWithError(result.errorMessage!)),
+                        ));
                       }
                     },
                     onTogglePrivacy: (note) async {
                       final messenger = ScaffoldMessenger.of(context);
                       final result = await discoveryProvider.setNotePrivacy(note.id, !note.isPrivate);
                       if (result.isError && mounted) {
-                        messenger.showSnackBar(
-                          SnackBar(content: Text('Toggle privacy failed: ${result.errorMessage}')),
-                        );
+                        messenger.showSnackBar(SnackBar(
+                          content: Text(l10n.togglePrivacyFailedWithError(result.errorMessage!)),
+                        ));
                       }
                     },
                   ),

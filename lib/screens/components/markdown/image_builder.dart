@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../../../services/image_service.dart';
 import '../../../utils/util.dart';
 import '../../../app_config.dart';
+import '../../../l10n/localizations.dart';
 
 // Conditional imports for web
 import 'web_image_stub.dart' if (dart.library.html) 'web_image_impl.dart';
@@ -154,19 +155,19 @@ class ImageBuilder extends MarkdownElementBuilder {
     showDialog(
       context: parentContext,
       builder: (ctx) => AlertDialog(
-        title: const Text(kIsWeb ? 'Open Image' : 'Save Image'),
-        content: const Text(kIsWeb ? 'Open this image in browser?' : 'Save this image to your device gallery?'),
+        title: Text(kIsWeb ? parentContext.l10n.openImage : parentContext.l10n.saveImage),
+        content: Text(kIsWeb ? parentContext.l10n.openImageQuestion : parentContext.l10n.saveImageQuestion),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(parentContext.l10n.cancel),
           ),
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
               await _saveImage(url);
             },
-            child: const Text(kIsWeb ? 'Open' : 'Save'),
+            child: Text(kIsWeb ? parentContext.l10n.open : parentContext.l10n.save),
           ),
         ],
       ),
@@ -179,8 +180,8 @@ class ImageBuilder extends MarkdownElementBuilder {
 
     if (parentContext.mounted) {
       final message = result
-          ? (kIsWeb ? 'Download triggered!' : 'Image saved!')
-          : (kIsWeb ? 'Failed to download image' : 'Failed to save image');
+          ? (kIsWeb ? parentContext.l10n.downloadTriggered : parentContext.l10n.imageSaved)
+          : (kIsWeb ? parentContext.l10n.failedToDownloadImage : parentContext.l10n.failedToSaveImage);
       Util.showInfo(ScaffoldMessenger.of(parentContext), message);
     }
   }

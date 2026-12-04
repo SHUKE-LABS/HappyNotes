@@ -35,6 +35,7 @@ api/
 .pub-cache/
 .pub/
 /build/
+lib/generated/
 tool/e2e/out/
 
 # Symbolication related

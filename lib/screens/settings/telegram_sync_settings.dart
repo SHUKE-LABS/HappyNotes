@@ -6,6 +6,7 @@ import '../../services/dialog_services.dart';
 import '../../services/entitlement_gate.dart';
 import '../../utils/util.dart';
 import 'add_telegram_setting.dart';
+import '../../l10n/localizations.dart';
 
 class TelegramSyncSettings extends StatefulWidget {
   const TelegramSyncSettings({super.key});
@@ -15,8 +16,7 @@ class TelegramSyncSettings extends StatefulWidget {
 }
 
 class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
-  final TelegramSyncSettingsController _settingsController =
-      locator<TelegramSyncSettingsController>();
+  final TelegramSyncSettingsController _settingsController = locator<TelegramSyncSettingsController>();
   bool _isLoading = false;
 
   @override
@@ -80,6 +80,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
 
   Widget _buildSettingCard(TelegramSettings setting) {
     final isSmallScreen = MediaQuery.of(context).size.width < 600;
+    final l10n = context.l10n;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -93,23 +94,21 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildInfoRow(
-                  'Note Type',
+                  l10n.noteType,
                   '${_getSyncTypeDescription(setting.syncType)}'
-                      '${setting.syncType == 4 ? ' - ${setting.syncValue}' : ''}',
+                  '${setting.syncType == 4 ? ' - ${setting.syncValue}' : ''}',
                 ),
                 const SizedBox(height: 8),
-                _buildInfoRow(
-                    'Channel', '${setting.channelName}/${setting.channelId}'),
+                _buildInfoRow(l10n.channel, '${setting.channelName}/${setting.channelId}'),
                 const SizedBox(height: 8),
-                _buildInfoRow('Token Remark', setting.tokenRemark ?? ''),
+                _buildInfoRow(l10n.tokenRemark, setting.tokenRemark ?? ''),
               ],
             ),
             const SizedBox(height: 16),
             Row(
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: setting.isActive
                         ? Colors.green.withValues(alpha: 0.1)
@@ -119,7 +118,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
-                    setting.statusText ?? 'Unknown',
+                    _statusText(setting.statusText, l10n),
                     style: TextStyle(
                       color: setting.isActive
                           ? Colors.green
@@ -133,14 +132,13 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                 if (!setting.isTested) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.orange.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Text(
-                      'Untested',
+                    child: Text(
+                      l10n.untested,
                       style: TextStyle(
                         color: Colors.orange,
                         fontWeight: FontWeight.bold,
@@ -155,25 +153,21 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                     if (setting.isActive || setting.isDisabled)
                       _buildActionButton(
                         icon: setting.isActive ? Icons.pause : Icons.play_arrow,
-                        label: setting.isActive ? 'Disable' : 'Activate',
-                        iconColor:
-                            setting.isActive ? Colors.orange : Colors.green,
+                        label: setting.isActive ? l10n.disable : l10n.activate,
+                        iconColor: setting.isActive ? Colors.orange : Colors.green,
                         compact: isSmallScreen,
                         onPressed: () async {
                           final messenger = ScaffoldMessenger.of(context);
                           try {
                             if (setting.isDisabled) {
-                              await _settingsController
-                                  .activateTelegramSetting(setting);
+                              await _settingsController.activateTelegramSetting(setting);
                             }
                             if (setting.isActive) {
-                              await _settingsController
-                                  .disableTelegramSetting(setting);
+                              await _settingsController.disableTelegramSetting(setting);
                             }
                           } catch (error) {
                             if (!mounted) return;
-                            if (!await EntitlementGate.present(
-                                context, error)) {
+                            if (!await EntitlementGate.present(context, error)) {
                               Util.showError(messenger, error.toString());
                             }
                           }
@@ -183,26 +177,23 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                     if (!setting.isTested)
                       _buildActionButton(
                         icon: Icons.send,
-                        label: 'Test',
+                        label: l10n.test,
                         iconColor: Colors.blue,
                         compact: isSmallScreen,
                         onPressed: () async {
-                          if (await _settingsController.testTelegramSetting(
-                              context, setting)) {
+                          if (await _settingsController.testTelegramSetting(context, setting)) {
                             _loadSyncSettings();
                           }
                         },
                       ),
                     _buildActionButton(
                       icon: Icons.delete,
-                      label: 'Delete',
+                      label: l10n.delete,
                       iconColor: Colors.red,
                       compact: isSmallScreen,
                       onPressed: () async {
-                        if (true ==
-                            await DialogService.showConfirmDialog(context)) {
-                          await _settingsController
-                              .deleteTelegramSetting(setting);
+                        if (true == await DialogService.showConfirmDialog(context)) {
+                          await _settingsController.deleteTelegramSetting(setting);
                           _loadSyncSettings();
                         }
                       },
@@ -228,8 +219,8 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
             color: Colors.grey,
           ),
           const SizedBox(height: 16),
-          const Text(
-            'No Telegram Sync Settings',
+          Text(
+            context.l10n.noTelegramSyncSettings,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -238,7 +229,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Tap the + button to add a new sync setting',
+            context.l10n.addSyncSettingPrompt,
             style: TextStyle(
               color: Colors.grey.shade600,
             ),
@@ -252,7 +243,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Telegram Sync'),
+        title: Text(context.l10n.telegramSync),
         actions: [
           TextButton.icon(
             onPressed: () {
@@ -266,7 +257,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
               ).then((_) => _loadSyncSettings());
             },
             icon: const Icon(Icons.add),
-            label: const Text('Add'),
+            label: Text(context.l10n.add),
           ),
         ],
       ),
@@ -281,8 +272,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         itemCount: _settingsController.telegramSettings.length,
                         itemBuilder: (context, index) {
-                          return _buildSettingCard(
-                              _settingsController.telegramSettings[index]);
+                          return _buildSettingCard(_settingsController.telegramSettings[index]);
                         },
                       ),
               ),
@@ -291,17 +281,27 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
   }
 
   String _getSyncTypeDescription(int syncType) {
+    final l10n = context.l10n;
     switch (syncType) {
       case 1:
-        return 'Public';
+        return l10n.public;
       case 2:
-        return 'Private';
+        return l10n.private;
       case 3:
-        return 'All (Public + Private)';
+        return l10n.allNotes;
       case 4:
-        return 'Tag';
+        return l10n.tag;
       default:
-        return 'Unknown';
+        return l10n.unknown;
     }
+  }
+
+  String _statusText(String? status, AppLocalizations l10n) {
+    return switch (status) {
+      'Normal' => l10n.normal,
+      'Disabled' => l10n.disabled,
+      'Untested' => l10n.untested,
+      _ => status ?? l10n.unknown,
+    };
   }
 }

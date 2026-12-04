@@ -1,33 +1,39 @@
 import 'package:flutter/material.dart';
+import '../l10n/localizations.dart';
 
 class DialogService {
   static Future<bool?> showUnsavedChangesDialog(BuildContext context) {
-    return showConfirmDialog(context,
-        title: 'Unsaved changes', text: 'You have unsaved changes. Do you really want to leave?');
+    final l10n = context.l10n;
+    return showConfirmDialog(
+      context,
+      title: l10n.unsavedChanges,
+      text: l10n.unsavedChangesQuestion,
+    );
   }
 
   static Future<bool?> showConfirmDialog(
     BuildContext context, {
-    String title = 'Yes to confirm.',
-    String text = "Are you sure?",
-    String noText = 'Cancel',
-    String yesText = 'Yes',
+    String? title,
+    String? text,
+    String? noText,
+    String? yesText,
     Function? yesCallback,
     Function? noCallback,
   }) async {
+    final l10n = context.l10n;
     var result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(text),
+        title: Text(title ?? l10n.yesToConfirm),
+        content: Text(text ?? l10n.areYouSure),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(noText),
+            child: Text(noText ?? l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(yesText),
+            child: Text(yesText ?? l10n.yes),
           ),
         ],
       ),

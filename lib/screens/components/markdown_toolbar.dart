@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../utils/util.dart';
 import 'controllers/markdown_format_service.dart';
+import '../../l10n/localizations.dart';
 
 /// A unified toolbar for the note editor.
 /// In non-markdown mode: shows only M↓ toggle and # tag button.
@@ -38,6 +39,7 @@ class MarkdownToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final iconSize = isSmallScreen ? 18.0 : 20.0;
     final padding = isSmallScreen ? 6.0 : 8.0;
 
@@ -59,7 +61,7 @@ class MarkdownToolbar extends StatelessWidget {
         children: [
           // M↓ toggle — always visible
           _buildButton(
-            tooltip: 'Markdown',
+            tooltip: l10n.markdownToolbar,
             child: Text(
               'M↓',
               style: TextStyle(
@@ -74,7 +76,7 @@ class MarkdownToolbar extends StatelessWidget {
           if (!isMarkdown) ...[
             // Non-markdown mode: only # tag button
             _buildButton(
-              tooltip: 'Tag',
+              tooltip: l10n.tag,
               icon: Icons.tag,
               iconSize: iconSize,
               iconColor: Colors.grey,
@@ -86,7 +88,7 @@ class MarkdownToolbar extends StatelessWidget {
             _verticalDivider(),
             // Tag
             _buildButton(
-              tooltip: 'Tag',
+              tooltip: l10n.tag,
               icon: Icons.tag,
               iconSize: iconSize,
               onTap: onTagPressed,
@@ -94,21 +96,21 @@ class MarkdownToolbar extends StatelessWidget {
             ),
             // Bold
             _buildButton(
-              tooltip: 'Bold',
+              tooltip: l10n.bold,
               icon: Icons.format_bold,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.wrapSelection(
-                textController,
-                prefix: '**',
-                suffix: '**',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '**',
+                    suffix: '**',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Paste
             if (onPaste != null && Util.isPasteBoardSupported())
               _buildButton(
-                tooltip: 'Paste',
+                tooltip: l10n.paste,
                 icon: Icons.paste,
                 iconSize: iconSize - 2,
                 onTap: onPaste!,
@@ -118,7 +120,7 @@ class MarkdownToolbar extends StatelessWidget {
             // Image upload
             if (onImageUpload != null && (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS))
               _buildButton(
-                tooltip: 'Add image',
+                tooltip: l10n.addImage,
                 icon: Icons.add_photo_alternate,
                 iconSize: iconSize - 2,
                 onTap: onImageUpload!,
@@ -127,121 +129,121 @@ class MarkdownToolbar extends StatelessWidget {
               ),
             // Link
             _buildButton(
-              tooltip: 'Link',
+              tooltip: l10n.link,
               icon: Icons.link,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.insertLink(
-                textController,
-                onChanged: onChanged,
-              )),
+                    textController,
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Heading
             _buildButton(
-              tooltip: 'Heading',
+              tooltip: l10n.heading,
               icon: Icons.title,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.cycleHeading(
-                textController,
-                onChanged: onChanged,
-              )),
+                    textController,
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Inline code (before Code block)
             _buildButton(
-              tooltip: 'Inline code',
+              tooltip: l10n.inlineCode,
               icon: Icons.data_object,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.wrapSelection(
-                textController,
-                prefix: '`',
-                suffix: '`',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '`',
+                    suffix: '`',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Code block
             _buildButton(
-              tooltip: 'Code block',
+              tooltip: l10n.codeBlock,
               icon: Icons.code,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.insertCodeBlock(
-                textController,
-                onChanged: onChanged,
-              )),
+                    textController,
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Quote
             _buildButton(
-              tooltip: 'Quote',
+              tooltip: l10n.quote,
               icon: Icons.format_quote,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.toggleLinePrefix(
-                textController,
-                prefix: '> ',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '> ',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Horizontal rule
             _buildButton(
-              tooltip: 'Horizontal rule',
+              tooltip: l10n.horizontalRule,
               icon: Icons.horizontal_rule,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.insertHorizontalRule(
-                textController,
-                onChanged: onChanged,
-              )),
+                    textController,
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Italic (before Strikethrough)
             _buildButton(
-              tooltip: 'Italic',
+              tooltip: l10n.italic,
               icon: Icons.format_italic,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.wrapSelection(
-                textController,
-                prefix: '*',
-                suffix: '*',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '*',
+                    suffix: '*',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Strikethrough
             _buildButton(
-              tooltip: 'Strikethrough',
+              tooltip: l10n.strikethrough,
               icon: Icons.format_strikethrough,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.wrapSelection(
-                textController,
-                prefix: '~~',
-                suffix: '~~',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '~~',
+                    suffix: '~~',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Numbered list
             _buildButton(
-              tooltip: 'Numbered list',
+              tooltip: l10n.numberedList,
               icon: Icons.format_list_numbered,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.toggleLinePrefix(
-                textController,
-                prefix: '1. ',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '1. ',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             // Bullet list
             _buildButton(
-              tooltip: 'Bullet list',
+              tooltip: l10n.bulletList,
               icon: Icons.format_list_bulleted,
               iconSize: iconSize,
               onTap: withRefocus(() => MarkdownFormatService.toggleLinePrefix(
-                textController,
-                prefix: '- ',
-                onChanged: onChanged,
-              )),
+                    textController,
+                    prefix: '- ',
+                    onChanged: onChanged,
+                  )),
               padding: padding,
             ),
             _verticalDivider(),
@@ -252,7 +254,7 @@ class MarkdownToolbar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _buildButton(
-                      tooltip: 'Undo',
+                      tooltip: l10n.undo,
                       icon: Icons.undo,
                       iconSize: iconSize,
                       iconColor: value.canUndo ? Colors.black87 : Colors.grey.shade400,
@@ -265,7 +267,7 @@ class MarkdownToolbar extends StatelessWidget {
                       padding: padding,
                     ),
                     _buildButton(
-                      tooltip: 'Redo',
+                      tooltip: l10n.redo,
                       icon: Icons.redo,
                       iconSize: iconSize,
                       iconColor: value.canRedo ? Colors.black87 : Colors.grey.shade400,

@@ -12,6 +12,7 @@ import '../../services/draft_service.dart';
 import '../../utils/util.dart';
 import '../components/note_edit.dart';
 import '../components/hour_picker_dialog.dart';
+import '../../l10n/localizations.dart';
 
 class NewNote extends StatefulWidget {
   final bool isPrivate;
@@ -98,7 +99,7 @@ class NewNoteState extends State<NewNote> {
         if (mounted) {
           Util.showInfo(
             ScaffoldMessenger.of(context),
-            'Draft restored from ${_formatRelativeTime(draft.savedAt)}',
+            context.l10n.draftRestoredFrom(_formatRelativeTime(context, draft.savedAt)),
           );
         }
       });
@@ -106,14 +107,15 @@ class NewNoteState extends State<NewNote> {
     _draftLoaded = true;
   }
 
-  String _formatRelativeTime(DateTime savedAt) {
+  String _formatRelativeTime(BuildContext context, DateTime savedAt) {
+    final l10n = context.l10n;
     final now = DateTime.now();
     final diff = now.difference(savedAt);
-    if (diff.inSeconds < 60) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
-    if (diff.inHours < 24) return '${diff.inHours} hours ago';
-    if (diff.inDays == 1) return 'yesterday';
-    return '${diff.inDays} days ago';
+    if (diff.inSeconds < 60) return l10n.justNow;
+    if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours);
+    if (diff.inDays == 1) return l10n.yesterday;
+    return l10n.daysAgo(diff.inDays);
   }
 
   /// Handle SaveNoteResult from controller
@@ -136,10 +138,18 @@ class NewNoteState extends State<NewNote> {
         }
         break;
       case SaveNoteValidationError validationError:
-        Util.showInfo(scaffoldMessenger, validationError.message);
+        Util.showInfo(
+          scaffoldMessenger,
+          validationError.message == 'Please write something'
+              ? context.l10n.pleaseWriteSomething
+              : validationError.message,
+        );
         break;
       case SaveNoteServiceError serviceError:
-        Util.showError(scaffoldMessenger, serviceError.message);
+        Util.showError(
+          scaffoldMessenger,
+          serviceError.message.startsWith('Failed to save note') ? context.l10n.failedToSaveNote : serviceError.message,
+        );
         break;
     }
   }
@@ -240,7 +250,7 @@ class NewNoteState extends State<NewNote> {
                 title: Consumer<NoteModel>(
                   builder: (context, noteModel, child) {
                     return Text(
-                      _getNoteTitle(noteModel),
+                      _getNoteTitle(context, noteModel),
                       style: TextStyle(
                         color: noteModel.isPrivate ? Colors.blue.shade700 : Colors.orange.shade700,
                       ),
@@ -260,11 +270,15 @@ class NewNoteState extends State<NewNote> {
         });
   }
 
-  String _getNoteTitle(NoteModel noteModel) {
-    String privacyStatus = noteModel.isPrivate ? 'Private' : 'Public';
-    String markdownIndicator = noteModel.isMarkdown ? ' with M↓' : '';
-    String onDate = widget.date != null ? ' on ${DateFormat('dd-MMM-yyyy').format(widget.date!)}' : '';
-
-    return '$privacyStatus note$markdownIndicator$onDate';
+  String _getNoteTitle(BuildContext context, NoteModel noteModel) {
+    final l10n = context.l10n;
+    final visibility = noteModel.isPrivate ? l10n.private : l10n.public;
+    final markdown = noteModel.isMarkdown ? l10n.withMarkdown : '';
+    if (widget.date == null) {
+      return l10n.privateNoteTitle(visibility, markdown);
+    }
+    final locale = Localizations.localeOf(context).toString();
+    final date = DateFormat('dd-MMM-yyyy', locale).format(widget.date!);
+    return l10n.privateNoteOnDate(visibility, markdown, date);
   }
 }

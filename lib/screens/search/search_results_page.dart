@@ -17,6 +17,7 @@ import 'package:happy_notes/screens/components/tappable_app_bar_title.dart';
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 
 class SearchResultsPage extends StatefulWidget {
   final String query;
@@ -47,20 +48,19 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
       key: const ValueKey<String>('e2e-search-results-page'),
       appBar: AppBar(
         title: TappableAppBarTitle(
-          title: 'Search: "${widget.query}"',
-          onTap: () =>
-              NavigationHelper.showTagInputDialog(context, replacePage: true),
+          title: l10n.searchFor(widget.query),
+          onTap: () => NavigationHelper.showTagInputDialog(context, replacePage: true),
           onLongPress: () async {
             final navigator = Navigator.of(context);
             final tagCloudController = TagCloudController();
             final tagData = await tagCloudController.loadTagCloud(context);
             if (!mounted) return;
-            NavigationHelper.showTagDiagram(navigator.context, tagData,
-                myNotesOnly: true);
+            NavigationHelper.showTagDiagram(navigator.context, tagData, myNotesOnly: true);
           },
         ),
         actions: [
@@ -68,13 +68,12 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
           if (NavigationHelper.isValidTagFormat(widget.query))
             IconButton(
               icon: const Icon(Icons.label),
-              tooltip: 'View as Tag',
+              tooltip: l10n.viewAsTag,
               onPressed: () {
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        TagNotes(tag: widget.query, myNotesOnly: true),
+                    builder: (context) => TagNotes(tag: widget.query, myNotesOnly: true),
                   ),
                 );
               },
@@ -104,6 +103,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
   }
 
   Widget _buildBody(SearchProvider searchProvider) {
+    final l10n = context.l10n;
     if (searchProvider.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -112,14 +112,13 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
-          child: Text('Error: ${searchProvider.error}',
-              style: const TextStyle(color: Colors.red)),
+          child: Text(l10n.errorPrefix(searchProvider.error!), style: const TextStyle(color: Colors.red)),
         ),
       );
     }
 
     if (searchProvider.searchResults.isEmpty) {
-      return const Center(child: Text('No notes found matching your query.'));
+      return Center(child: Text(l10n.noNotesFound));
     }
 
     return Column(
@@ -132,10 +131,8 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
               showDateHeader: true,
               callbacks: ListItemCallbacks<Note>(
                 onTap: (note) async {
-                  final result = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => NoteDetail(note: note)));
+                  final result =
+                      await Navigator.push(context, MaterialPageRoute(builder: (context) => NoteDetail(note: note)));
                   if (result == true && mounted) {
                     final searchProvider = context.read<SearchProvider>();
                     navigateToPage(searchProvider.currentPage);
@@ -145,9 +142,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                   final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => NoteDetail(
-                              note: note,
-                              enterEditing: note.userId == UserSession().id)));
+                          builder: (context) => NoteDetail(note: note, enterEditing: note.userId == UserSession().id)));
                   if (result == true && mounted) {
                     final searchProvider = context.read<SearchProvider>();
                     navigateToPage(searchProvider.currentPage);
@@ -156,11 +151,9 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 onDelete: (note) async {
                   final result = await searchProvider.deleteNote(note.id);
                   if (result.isSuccess && mounted) {
-                    Util.showInfo(ScaffoldMessenger.of(context),
-                        'Note deleted successfully.');
+                    Util.showInfo(ScaffoldMessenger.of(context), l10n.noteDeletedSuccessfully);
                   } else if (result.isError && mounted) {
-                    Util.showError(
-                        ScaffoldMessenger.of(context), result.errorMessage!);
+                    Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
                   }
                 },
                 onTogglePrivacy: (note) async {
@@ -171,8 +164,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 },
               ),
               noteCallbacks: NoteListCallbacks(
-                onTagTap: (note, tag) =>
-                    NavigationHelper.onTagTap(context, note, tag),
+                onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
                 onRefresh: () {
                   final searchProvider = context.read<SearchProvider>();
                   return navigateToPage(searchProvider.currentPage);

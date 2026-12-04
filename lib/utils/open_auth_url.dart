@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../l10n/localizations.dart';
 
 /// Opens an OAuth authorize page for the user.
 ///
@@ -24,12 +25,12 @@ Future<void> openAuthUrl(BuildContext context, Uri url) async {
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Continue in browser'),
-      content: Text('Open ${url.host} to log in and approve access, then return here.'),
+      title: Text(context.l10n.continueInBrowser),
+      content: Text(context.l10n.openAuthorizationPage(url.host)),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
+          child: Text(context.l10n.cancel),
         ),
         TextButton(
           onPressed: () {
@@ -37,7 +38,7 @@ Future<void> openAuthUrl(BuildContext context, Uri url) async {
             launchUrl(url);
             Navigator.of(dialogContext).pop(true);
           },
-          child: const Text('Open'),
+          child: Text(context.l10n.open),
         ),
       ],
     ),

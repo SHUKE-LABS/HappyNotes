@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../l10n/localizations.dart';
 
 // Stub implementation for non-web platforms
 Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress, {bool isFullScreen = false}) {
@@ -34,8 +35,8 @@ Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress
                   children: [
                     const Icon(Icons.broken_image, color: Colors.grey),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Failed to load image',
+                    Text(
+                      context.l10n.failedToLoadImage,
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
