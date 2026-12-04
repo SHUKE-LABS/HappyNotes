@@ -16,6 +16,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Test App Store Connect verdict helper
+        run: bash bin/lib/app_store_connect_test.sh
+
       - name: Test GitHub Pages 404 redirect
         run: node test/web/404_test.js
 

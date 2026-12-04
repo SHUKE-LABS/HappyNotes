@@ -30,7 +30,7 @@ The iOS job uses automatic signing with the Team ID configured in the Xcode proj
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
-The job creates the archive without local code signing, then writes the `.p8` only to the runner's temporary directory for automatic App Store signing during export. It removes the key after the job and passes the same credentials to the TestFlight upload action.
+The job creates the archive without local code signing, then writes the `.p8` only to the runner's temporary directory for automatic App Store signing during export. It removes the key after the job and passes the same credentials to the TestFlight upload action. When the upload fails, the verdict step also reads the temporary key to query the matching App Store Connect `buildUploads` record.
 
 The Play upload commits the internal-track changes without sending them for review automatically. If Play Console shows changes waiting for review, the release owner must send them for review there.
 
@@ -38,7 +38,7 @@ Promotion beyond TestFlight and the Play internal track remains manual in App St
 
 The upload action uses `status: completed`. If the first post-merge dispatch is rejected with Play's `Only releases with status draft may be created on draft app` error, use `status: draft` for that one onboarding dispatch, then restore `completed` before normal releases.
 
-Do not re-run a completed platform job after its store upload has succeeded: a re-run keeps the same `github.run_number`, so a store may reject the duplicate build number. Because the Android Play upload runs before its GitHub Release step, a failed Play upload does not publish an APK-only release. The iOS job is independent, so an iOS failure does not block the Android job or its GitHub Release. If iOS fails before uploading, re-run only the failed iOS job; it keeps the shared build number and is safe because no iOS build with that number was uploaded. If upload state is uncertain, dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place.
+Do not re-run a completed platform job after its store upload has succeeded: a re-run keeps the same `github.run_number`, so a store may reject the duplicate build number. Because the Android Play upload runs before its GitHub Release step, a failed Play upload does not publish an APK-only release. The iOS job is independent, so an iOS failure does not block the Android job or its GitHub Release; a failed iOS upload also reports its `buildUploads` state and ITMS codes in the job summary. If iOS fails before uploading, re-run only the failed iOS job; it keeps the shared build number and is safe because no iOS build with that number was uploaded. If upload state is uncertain, dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place.
 
 Target a cadence of at most once every two weeks, or sooner when enough user-visible changes have accumulated.
 
