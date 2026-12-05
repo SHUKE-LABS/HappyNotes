@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/app_config.dart';
@@ -16,6 +17,7 @@ import 'package:happy_notes/screens/components/markdown_body_here.dart';
 import 'package:happy_notes/screens/components/memory_list.dart';
 import 'package:happy_notes/screens/components/memory_list_item.dart';
 import 'package:happy_notes/screens/components/note_number_pill.dart';
+import 'package:happy_notes/screens/components/date_header.dart';
 import 'package:happy_notes/screens/components/note_view.dart';
 import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/screens/memories/memories.dart';
@@ -388,6 +390,51 @@ void main() {
 
     expect(find.byType(SearchResultsPage), findsOneWidget);
     expect(searchProvider.lastQuery, '2026-12-05');
+  });
+
+  testWidgets('MemoriesOnDay rows expose swipe actions and report failures',
+      (tester) async {
+    final date = DateTime(2026, 12, 5);
+    final provider = _FakeMemoriesProvider(
+      {
+        '20261205': [_noteAt(date, id: 33)],
+      },
+      deleteResult: OperationResult.error('delete failed'),
+      privacyResult: OperationResult.error('privacy failed'),
+    );
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MemoriesProvider>.value(
+        value: provider,
+        child: _app(MemoriesOnDay(date: date)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Slidable), findsOneWidget);
+    expect(find.byType(DateHeader), findsNothing);
+
+    await tester.drag(find.byType(Slidable), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(provider.deletedIds, [33]);
+    expect(find.text('delete failed'), findsOneWidget);
+
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.byType(Slidable), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Private'));
+    await tester.pumpAndSettle();
+
+    expect(provider.privacyChanges, [(33, true)]);
+    expect(find.text('privacy failed'), findsOneWidget);
   });
 
   testWidgets('MemoriesOnDay Add Memory opens a private dated NewNote',
