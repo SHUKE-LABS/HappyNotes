@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.15.0 … v2.11.0 (2026-12-05)
+## v2.16.0 … v2.11.0 (2026-12-05)
 
 ### Features
 - feat: localize English and Simplified Chinese UI (#120) (#126)
@@ -10,6 +10,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - feat: add sparrow empty states (#158)
 - feat: redesign note editor and toolbar (#147) (#160)
 - feat: redesign memories and note detail day views (#161)
+- feat: redesign navigation and auth entry (#162)
 
 ### Fixes
 - fix(ios): add photo and camera usage descriptions (#127)
