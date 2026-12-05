@@ -65,31 +65,6 @@ class MockNotesService extends _i1.Mock implements _i5.NotesService {
   }
 
   @override
-  _i6.Future<_i2.NotesResult> latest(
-    int? pageSize,
-    int? pageNumber,
-  ) =>
-      (super.noSuchMethod(
-        Invocation.method(
-          #latest,
-          [
-            pageSize,
-            pageNumber,
-          ],
-        ),
-        returnValue: _i6.Future<_i2.NotesResult>.value(_FakeNotesResult_0(
-          this,
-          Invocation.method(
-            #latest,
-            [
-              pageSize,
-              pageNumber,
-            ],
-          ),
-        )),
-      ) as _i6.Future<_i2.NotesResult>);
-
-  @override
   _i6.Future<_i2.NotesResult> myLatest(
     int? pageSize,
     int? pageNumber,

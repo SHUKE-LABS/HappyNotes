@@ -29,13 +29,6 @@ class NotesService {
     }
   }
 
-  // fetch all public notes from all users
-  Future<NotesResult> latest(int pageSize, int pageNumber) async {
-    var params = {'pageSize': pageSize, 'pageNumber': pageNumber};
-    var apiResult = (await NotesApi.latest(params)).data;
-    return _getPagedNotesResult(apiResult);
-  }
-
   // fetch my latest notes (include private ones)
   Future<NotesResult> myLatest(int pageSize, int pageNumber) async {
     var params = {'pageSize': pageSize, 'pageNumber': pageNumber};

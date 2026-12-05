@@ -76,7 +76,6 @@ void main() {
 
         // Verify correct service method was called
         verify(mockNotesService.tagNotes('flutter', 10, 1)).called(1);
-        verifyNever(mockNotesService.latest(any, any)); // Should NOT call latest
         verifyNever(mockNotesService.myLatest(any, any)); // Should NOT call myLatest
 
         // Verify results

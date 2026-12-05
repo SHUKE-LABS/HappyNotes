@@ -12,7 +12,7 @@ class MockDio implements Dio {
 
   // Return mock data based on the API endpoint
   dynamic _getMockData(String path, String method) {
-    if (path.contains('/notes/latest')) {
+    if (path.contains('/notes/latestDeleted')) {
       return {
         'successful': true,
         'data': {'totalCount': 0, 'dataList': []}
