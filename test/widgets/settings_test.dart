@@ -22,6 +22,8 @@ import 'package:provider/provider.dart';
 import '../test_helpers/seq_logger_setup.dart';
 
 class StubAuthProvider extends ChangeNotifier implements AuthProvider {
+  int logoutCalls = 0;
+
   @override
   String? get token => null;
 
@@ -61,7 +63,9 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
       false;
 
   @override
-  Future<void> logout() async {}
+  Future<void> logout() async {
+    logoutCalls++;
+  }
 
   @override
   Future<void> retryAuth() async {}
@@ -352,6 +356,119 @@ void main() {
 
       expect(find.text('Version: 2.0.0 (101) · ${AppConfig.version}'),
           findsOneWidget);
+    });
+
+    testWidgets('keeps the timezone control usable on narrow screens',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: const MaterialApp(home: Settings()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Timezone'), findsOneWidget);
+      expect(find.byType(DropdownButton<String>), findsOneWidget);
+    });
+
+    testWidgets('launches contact services and closes only after success',
+        (tester) async {
+      final launchedUrls = <String>[];
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(
+              urlLauncher: (url, mode) async {
+                launchedUrls.add(url);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact Us'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GitHub Repository'));
+      await tester.pumpAndSettle();
+
+      expect(launchedUrls, contains('https://github.com/shukebeta/HappyNotes'));
+      expect(find.text('GitHub Repository'), findsNothing);
+    });
+
+    testWidgets('keeps contact sheet open when launch returns false',
+        (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(urlLauncher: (_, __) async => false),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact Us'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GitHub Repository'));
+      await tester.pump();
+
+      expect(find.textContaining('Could not launch GitHub'), findsOneWidget);
+      expect(find.text('GitHub Repository'), findsOneWidget);
+    });
+
+    testWidgets('keeps contact sheet open when launch throws', (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(
+              urlLauncher: (_, __) async => throw StateError('blocked'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact Us'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Telegram Support'));
+      await tester.pump();
+
+      expect(find.textContaining('Could not launch Telegram'), findsOneWidget);
+      expect(find.text('Telegram Support'), findsOneWidget);
+    });
+
+    testWidgets('logs out without showing a confirmation dialog',
+        (tester) async {
+      final authProvider = StubAuthProvider();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: authProvider,
+          child: const MaterialApp(home: Settings()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Logout'));
+      await tester.pumpAndSettle();
+
+      expect(authProvider.logoutCalls, 1);
+      expect(find.byType(AlertDialog), findsNothing);
     });
   });
 }

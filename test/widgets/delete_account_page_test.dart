@@ -78,6 +78,7 @@ class FakeAuthProvider extends ChangeNotifier implements AuthProvider {
 class FakeGoogleAuthService extends GoogleAuthService {
   bool available = true;
   bool canceled = false;
+  Object? failure;
   int signInCalls = 0;
 
   @override
@@ -86,6 +87,7 @@ class FakeGoogleAuthService extends GoogleAuthService {
   @override
   Future<String?> signInWithButton() async {
     signInCalls++;
+    if (failure != null) throw failure!;
     return canceled ? null : 'fresh-google-id-token';
   }
 }
@@ -227,6 +229,42 @@ void main() {
     expect(googleAuthService.signInCalls, 1);
     expect(authProvider.deleteCalls, 0);
     expect(authProvider.isAuthenticated, isTrue);
+    expect(find.text('Google sign-in was canceled.'), findsOneWidget);
+  });
+
+  testWidgets('shows an unavailable snackbar when Google sign-in is disabled',
+      (tester) async {
+    googleAuthService.available = false;
+    final authProvider = FakeAuthProvider();
+    await pumpPage(tester, authProvider);
+
+    await tester.tap(find.text('Confirm with Google'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Google again'));
+    await tester.pump();
+
+    expect(find.text('Google sign-in is not available in this build.'),
+        findsOneWidget);
+    expect(googleAuthService.signInCalls, 0);
+    expect(authProvider.deleteCalls, 0);
+  });
+
+  testWidgets('shows a failure snackbar when Google sign-in throws',
+      (tester) async {
+    googleAuthService.failure = StateError('oauth blocked');
+    final authProvider = FakeAuthProvider();
+    await pumpPage(tester, authProvider);
+
+    await tester.tap(find.text('Confirm with Google'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in with Google again'));
+    await tester.pump();
+
+    expect(
+      find.textContaining('Authorization failed: Bad state: oauth blocked'),
+      findsOneWidget,
+    );
+    expect(authProvider.deleteCalls, 0);
   });
 
   testWidgets('returns to the sign-in screen after password deletion',

@@ -3,6 +3,7 @@ import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   final ProfileController controller;
@@ -76,7 +77,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             children: [
               TextFormField(
                 controller: _currentPasswordController,
-                decoration: InputDecoration(labelText: l10n.currentPassword),
+                decoration: InputDecoration(
+                  labelText: l10n.currentPassword,
+                  border: const OutlineInputBorder(
+                    borderRadius: HappyTheme.inputRadius,
+                  ),
+                ),
                 obscureText: true,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -88,7 +94,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _newPasswordController,
-                decoration: InputDecoration(labelText: l10n.newPassword),
+                decoration: InputDecoration(
+                  labelText: l10n.newPassword,
+                  border: const OutlineInputBorder(
+                    borderRadius: HappyTheme.inputRadius,
+                  ),
+                ),
                 obscureText: true,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -104,7 +115,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _confirmPasswordController,
-                decoration: InputDecoration(labelText: l10n.confirmNewPassword),
+                decoration: InputDecoration(
+                  labelText: l10n.confirmNewPassword,
+                  border: const OutlineInputBorder(
+                    borderRadius: HappyTheme.inputRadius,
+                  ),
+                ),
                 obscureText: true,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
