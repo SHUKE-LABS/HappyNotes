@@ -8,26 +8,30 @@ import '../screens/memories/memories_on_day.dart';
 import '../screens/tag_notes/tag_notes.dart';
 import '../screens/search/search_results_page.dart';
 import '../l10n/localizations.dart';
+import '../widgets/happy_dialog.dart';
 
 class NavigationHelper {
-  static Future<void> onTagTap(BuildContext context, Note note, String tag) async {
+  static Future<void> onTagTap(
+      BuildContext context, Note note, String tag) async {
+    final destination = _tagDestination(tag);
+    if (destination == null) return;
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => tag.startsWith('@')
-            ? NoteDetail(noteId: int.parse(tag.substring(1)))
-            : TagNotes(tag: tag, myNotesOnly: true),
+        builder: (context) => destination,
       ),
     );
   }
 
-  static Future<void> showTagInputDialog(BuildContext context, {bool replacePage = false}) async {
+  static Future<void> showTagInputDialog(BuildContext context,
+      {bool replacePage = false}) async {
     final navigator = Navigator.of(context);
     // Use the new dialog function
     final result = await Util.showKeywordOrTagDialog(
       context,
       context.l10n.findNotes,
       context.l10n.searchKeywordOrDate,
+      goTooltip: context.l10n.navigateToDateOrSearchText,
     );
 
     // Handle null or cancel
@@ -48,11 +52,13 @@ class NavigationHelper {
           final date = DateTime.parse(dateString);
           if (replacePage) {
             navigator.pushReplacement(
-              MaterialPageRoute(builder: (context) => MemoriesOnDay(date: date)),
+              MaterialPageRoute(
+                  builder: (context) => MemoriesOnDay(date: date)),
             );
           } else {
             navigator.push(
-              MaterialPageRoute(builder: (context) => MemoriesOnDay(date: date)),
+              MaterialPageRoute(
+                  builder: (context) => MemoriesOnDay(date: date)),
             );
           }
           return;
@@ -96,8 +102,9 @@ class NavigationHelper {
     };
 
     // Try yyyy-MMM-dd format
-    final monthNamePattern =
-        RegExp(r'^(\d{4})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(\d{2})$', caseSensitive: false);
+    final monthNamePattern = RegExp(
+        r'^(\d{4})-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-(\d{2})$',
+        caseSensitive: false);
     final monthMatch = monthNamePattern.firstMatch(input);
     if (monthMatch != null) {
       final year = monthMatch.group(1);
@@ -107,7 +114,8 @@ class NavigationHelper {
     }
 
     // Try yyyy-M-d format
-    final numericPattern = RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
+    final numericPattern =
+        RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
     final numericMatch = numericPattern.firstMatch(input);
     if (numericMatch != null) {
       final year = numericMatch.group(1);
@@ -124,17 +132,22 @@ class NavigationHelper {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(context.l10n.tagCloud),
+        return HappyDialog(
+          title: context.l10n.tagCloud,
           content: SingleChildScrollView(
             child: TagCloud(
               tagData: tagData,
               onTagTap: (tag) {
-                _navigateToTagNotes(context, tag, replacePage: replacePage, myNotesOnly: myNotesOnly);
+                _navigateToTagNotes(
+                  context,
+                  tag,
+                  replacePage: replacePage,
+                  myNotesOnly: myNotesOnly,
+                );
               },
             ),
           ),
-          actions: <Widget>[
+          actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
@@ -149,21 +162,32 @@ class NavigationHelper {
 
   static void _navigateToTagNotes(BuildContext context, String tag,
       {bool replacePage = true, bool myNotesOnly = true}) {
+    final destination = _tagDestination(tag, myNotesOnly: myNotesOnly);
+    if (destination == null) return;
+
     if (replacePage) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => TagNotes(tag: tag, myNotesOnly: myNotesOnly),
+          builder: (context) => destination,
         ),
       );
     } else {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (context) => TagNotes(tag: tag, myNotesOnly: myNotesOnly),
+          builder: (context) => destination,
         ),
       );
     }
+  }
+
+  static Widget? _tagDestination(String tag, {bool myNotesOnly = true}) {
+    if (tag.startsWith('@')) {
+      final noteId = int.tryParse(tag.substring(1));
+      return noteId == null ? null : NoteDetail(noteId: noteId);
+    }
+    return TagNotes(tag: tag, myNotesOnly: myNotesOnly);
   }
 
   static Future<void> showJumpToNoteDialog(BuildContext context) async {
@@ -172,6 +196,8 @@ class NavigationHelper {
       context,
       context.l10n.jumpToNote,
       context.l10n.enterNoteId,
+      showNotePrefix: true,
+      keyboardType: TextInputType.number,
     );
 
     // Handle null or cancel
