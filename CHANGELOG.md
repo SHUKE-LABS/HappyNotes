@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.18.0 … v2.11.0 (2026-12-05)
+## v2.18.1 … v2.11.0 (2026-12-05)
 
 ### Features
 - feat: localize English and Simplified Chinese UI (#120) (#126)
@@ -23,6 +23,9 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix(web): remove rough get-app card (#140)
 - fix: use platform-specific paste shortcut (#155)
 - fix: derive pagination layout from page width (#156)
+
+### Refactors
+- refactor: remove unreachable discovery client (#166)
 
 ### Other Changes
 - ci(ios): report App Store Connect upload verdict (#129)
