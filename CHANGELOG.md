@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.16.0 … v2.11.0 (2026-12-05)
+## v2.16.1 … v2.11.0 (2026-12-05)
 
 ### Features
 - feat: localize English and Simplified Chinese UI (#120) (#126)
@@ -25,6 +25,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 ### Other Changes
 - ci(ios): report App Store Connect upload verdict (#129)
 - Redesign note cards and navigation dialogs (#159)
+- Redesign settings and subscription surfaces (#163)
 
 ## v2.10.1 … v2.10.0 (2026-12-04)
 
