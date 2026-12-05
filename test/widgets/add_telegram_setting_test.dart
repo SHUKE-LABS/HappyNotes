@@ -13,8 +13,7 @@ import '../test_helpers/seq_logger_setup.dart';
 class StubTelegramSyncSettingsController extends TelegramSyncSettingsController {
   StubTelegramSyncSettingsController()
       : super(
-          telegramSettingService:
-              TelegramSettingsService(telegramSettingsApi: TelegramSettingsApi()),
+          telegramSettingService: TelegramSettingsService(telegramSettingsApi: TelegramSettingsApi()),
         );
 
   bool addCalled = false;
@@ -94,5 +93,20 @@ void main() {
 
     expect(stub.testCalled, isTrue);
     expect(find.text('Test now'), findsNothing);
+  });
+
+  testWidgets('tag-based sync requires a tag before saving', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AddTelegramSetting()));
+
+    await tester.tap(find.text('All Notes (Public + Private)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notes with Specific Tag'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save Settings'));
+    await tester.tap(find.text('Save Settings'));
+    await tester.pump();
+
+    expect(find.text('Tag is required for tag-based sync'), findsOneWidget);
+    expect(stub.addCalled, isFalse);
   });
 }

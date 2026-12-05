@@ -25,8 +25,8 @@ class InitialPageState extends State<InitialPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 16),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
                   Text(context.l10n.validatingSession),
                 ],
               ),

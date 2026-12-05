@@ -61,8 +61,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final sortedDates = widget.groupedItems.keys.toList()
-      ..sort((a, b) => b.compareTo(a)); // Newest first
+    final sortedDates = widget.groupedItems.keys.toList()..sort((a, b) => b.compareTo(a)); // Newest first
 
     return RefreshIndicator(
       onRefresh: widget.onRefresh ?? () async {},
@@ -71,12 +70,10 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
         child: ListView.builder(
           controller: widget.scrollController,
           physics: (widget.pullUpToLoadEnabled || widget.pullDownToLoadEnabled)
-              ? const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics())
+              ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics())
               : null,
           itemCount: _calculateItemCount(sortedDates),
-          itemBuilder: (context, index) =>
-              _buildItem(context, index, sortedDates),
+          itemBuilder: (context, index) => _buildItem(context, index, sortedDates),
         ),
       ),
     );
@@ -84,8 +81,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
 
   bool _handleScrollNotification(ScrollNotification notification) {
     // Skip if loading or no pull features enabled
-    if (widget.isAutoLoading ||
-        (!widget.pullUpToLoadEnabled && !widget.pullDownToLoadEnabled)) {
+    if (widget.isAutoLoading || (!widget.pullUpToLoadEnabled && !widget.pullDownToLoadEnabled)) {
       return false;
     }
 
@@ -93,9 +89,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
       final metrics = notification.metrics;
 
       // Handle pull-down (top overscroll)
-      if (widget.pullDownToLoadEnabled &&
-          widget.canAutoLoadPrevious &&
-          metrics.pixels <= 0) {
+      if (widget.pullDownToLoadEnabled && widget.canAutoLoadPrevious && metrics.pixels <= 0) {
         final overscroll = -metrics.pixels; // Convert to positive value
         if (overscroll > 0) {
           setState(() {
@@ -123,9 +117,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
       }
 
       // Handle pull-up (bottom overscroll) - existing logic
-      if (widget.pullUpToLoadEnabled &&
-          widget.canAutoLoadNext &&
-          metrics.pixels >= metrics.maxScrollExtent) {
+      if (widget.pullUpToLoadEnabled && widget.canAutoLoadNext && metrics.pixels >= metrics.maxScrollExtent) {
         final overscroll = metrics.pixels - metrics.maxScrollExtent;
         if (overscroll > 0) {
           setState(() {
@@ -156,15 +148,11 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
 
     if (notification is ScrollEndNotification) {
       // Backup triggers for ScrollEndNotification (in case ScrollUpdate didn't trigger)
-      if (_isPullingUp &&
-          _pullUpDistance >= _pullUpThreshold &&
-          !_hasTriggeredUp) {
+      if (_isPullingUp && _pullUpDistance >= _pullUpThreshold && !_hasTriggeredUp) {
         widget.onLoadMore?.call();
       }
 
-      if (_isPullingDown &&
-          _pullDownDistance >= _pullDownThreshold &&
-          !_hasTriggeredDown) {
+      if (_isPullingDown && _pullDownDistance >= _pullDownThreshold && !_hasTriggeredDown) {
         _handlePullDownTrigger();
       }
 
@@ -198,27 +186,29 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
   int _calculateItemCount(List<String> sortedDates) {
     int count = 0;
     for (final dateKey in sortedDates) {
-      if (widget.headerBuilder != null)
+      if (widget.headerBuilder != null) {
         count += 1; // Header (only if headerBuilder provided)
+      }
       count += widget.groupedItems[dateKey]!.length; // Items
     }
-    if (widget.canLoadMore) count += 1; // Loading indicator
-    if (widget.canAutoLoadNext && widget.pullUpToLoadEnabled)
+    if (widget.canLoadMore) {
+      count += 1; // Loading indicator
+    }
+    if (widget.canAutoLoadNext && widget.pullUpToLoadEnabled) {
       count += 1; // Pull-up indicator
-    if (widget.canAutoLoadPrevious && widget.pullDownToLoadEnabled)
+    }
+    if (widget.canAutoLoadPrevious && widget.pullDownToLoadEnabled) {
       count += 1; // Pull-down indicator
+    }
     return count;
   }
 
   Widget _buildItem(BuildContext context, int index, List<String> sortedDates) {
     final totalItemCount = _calculateItemCount(sortedDates);
-    final pullDownOffset =
-        widget.canAutoLoadPrevious && widget.pullDownToLoadEnabled ? 1 : 0;
+    final pullDownOffset = widget.canAutoLoadPrevious && widget.pullDownToLoadEnabled ? 1 : 0;
 
     // Pull-down indicator (top-most) - if enabled
-    if (widget.canAutoLoadPrevious &&
-        widget.pullDownToLoadEnabled &&
-        index == 0) {
+    if (widget.canAutoLoadPrevious && widget.pullDownToLoadEnabled && index == 0) {
       return _buildPullDownIndicator();
     }
 
@@ -230,16 +220,13 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
         pullDownOffset;
 
     // Auto-load next page indicator (bottom-most) - if enabled
-    if (widget.canAutoLoadNext &&
-        widget.pullUpToLoadEnabled &&
-        index == totalItemCount - 1) {
+    if (widget.canAutoLoadNext && widget.pullUpToLoadEnabled && index == totalItemCount - 1) {
       return _buildPullUpIndicator();
     }
 
     // Legacy loading indicator
     if (widget.canLoadMore && adjustedIndex == baseItemCount) {
-      return widget.loadingWidget ??
-          const Center(child: CircularProgressIndicator());
+      return widget.loadingWidget ?? const Center(child: CircularProgressIndicator());
     }
 
     int currentIndex = 0;
@@ -310,9 +297,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  shouldTrigger
-                      ? l10n.releaseToLoadNextPage
-                      : l10n.pullUpToLoadNextPage,
+                  shouldTrigger ? l10n.releaseToLoadNextPage : l10n.pullUpToLoadNextPage,
                   textAlign: TextAlign.center,
                   style: _pullIndicatorText(
                     shouldTrigger ? colors.accent : colors.muted,
@@ -357,9 +342,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
             const SizedBox(width: 8),
             Flexible(
               child: Text(
-                widget.currentPage == 1
-                    ? l10n.refreshing
-                    : l10n.loadingPreviousPage,
+                widget.currentPage == 1 ? l10n.refreshing : l10n.loadingPreviousPage,
                 textAlign: TextAlign.center,
                 style: _pullIndicatorText(colors.ink),
               ),
@@ -373,12 +356,8 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
     final shouldTrigger = progress >= 1.0;
 
     // Different messages based on current page
-    final pullMessage = widget.currentPage == 1
-        ? l10n.pullDownToRefresh
-        : l10n.pullDownToLoadPreviousPage;
-    final releaseMessage = widget.currentPage == 1
-        ? l10n.releaseToRefresh
-        : l10n.releaseToLoadPreviousPage;
+    final pullMessage = widget.currentPage == 1 ? l10n.pullDownToRefresh : l10n.pullDownToLoadPreviousPage;
+    final releaseMessage = widget.currentPage == 1 ? l10n.releaseToRefresh : l10n.releaseToLoadPreviousPage;
 
     return _buildPullIndicator(
       child: Column(

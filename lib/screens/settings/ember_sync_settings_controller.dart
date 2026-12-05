@@ -16,13 +16,14 @@ class EmberSyncSettingsController {
 
   Future<bool> load(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       emberAccounts = await _emberUserAccountService.getAll();
       return true;
     } catch (error) {
       if (!context.mounted) return false;
       if (await EntitlementGate.present(context, error)) return false;
-      Util.showError(messenger, context.l10n.failedToLoadEmberAccounts(error.toString()));
+      Util.showError(messenger, l10n.failedToLoadEmberAccounts(error.toString()));
       return false;
     }
   }

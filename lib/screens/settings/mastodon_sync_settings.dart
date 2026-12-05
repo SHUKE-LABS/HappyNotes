@@ -1,13 +1,16 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/settings/mastodon_sync_settings_controller.dart';
+
 import '../../dependency_injection.dart';
+import '../../entities/mastodon_user_account.dart';
+import '../../l10n/localizations.dart';
 import '../../services/dialog_services.dart';
 import '../../services/entitlement_gate.dart';
-import '../../utils/util.dart';
-import 'add_mastodon_user_account.dart';
-import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../utils/util.dart';
+import '../../widgets/state_message.dart';
+import '../../widgets/sync_setting_card.dart';
+import 'add_mastodon_user_account.dart';
 
 class MastodonSyncSettings extends StatefulWidget {
   const MastodonSyncSettings({super.key});
@@ -17,174 +20,178 @@ class MastodonSyncSettings extends StatefulWidget {
 }
 
 class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
-  final MastodonSyncSettingsController _settingsController =
-      locator<MastodonSyncSettingsController>();
+  final MastodonSyncSettingsController _settingsController = locator<MastodonSyncSettingsController>();
+  bool _isLoading = true;
+  bool _hasLoaded = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _loadSyncSettings();
+    if (!_hasLoaded) {
+      _hasLoaded = true;
+      _loadSyncSettings();
+    }
   }
 
   Future<void> _loadSyncSettings() async {
+    if (mounted) setState(() => _isLoading = true);
     await _settingsController.getMastodonSettings(context);
-    setState(() {
-      // syncSettings = settings;
-    });
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Widget _buildAccountCard(MastodonUserAccount setting) {
+    final iconOnly = MediaQuery.of(context).size.width < 600;
+    final l10n = context.l10n;
+    final colors = happyColors(context);
+
+    return SyncSettingCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSyncTypeRow(setting),
+          const SizedBox(height: 8),
+          SyncInfoRow(
+            label: l10n.instance,
+            value: setting.instanceUrl ?? '',
+          ),
+          const SizedBox(height: 12),
+          SyncStatusPill(
+            label: _statusText(setting.statusText, l10n),
+            variant: _statusVariant(setting),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                if (setting.isActive || setting.isDisabled)
+                  SyncActionButton(
+                    icon: setting.isActive ? Icons.pause : Icons.play_arrow,
+                    label: setting.isActive ? l10n.disable : l10n.activate,
+                    color: setting.isActive ? colors.warn : colors.accent,
+                    iconOnly: iconOnly,
+                    onPressed: () => _toggleSetting(setting),
+                  ),
+                SyncActionButton(
+                  icon: Icons.delete,
+                  label: l10n.delete,
+                  color: colors.danger,
+                  iconOnly: iconOnly,
+                  onPressed: () => _deleteSetting(setting),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSyncTypeRow(MastodonUserAccount setting) {
+    final l10n = context.l10n;
+    final labelStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold);
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 100, child: Text(l10n.syncType, style: labelStyle)),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () async {
+                await _settingsController.nextSyncType(context, setting);
+                if (mounted) await _loadSyncSettings();
+              },
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(_syncTypeText(setting.syncType, l10n)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _toggleSetting(MastodonUserAccount setting) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (setting.isActive) {
+        await _settingsController.disableMastodonSetting(setting);
+      } else {
+        await _settingsController.activateMastodonSetting(setting);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      if (!await EntitlementGate.present(context, error)) {
+        Util.showError(messenger, error.toString());
+      }
+    }
+    if (mounted) await _loadSyncSettings();
+  }
+
+  Future<void> _deleteSetting(MastodonUserAccount setting) async {
+    if (await DialogService.showConfirmDialog(context) != true || !mounted) {
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _settingsController.deleteMastodonSetting(setting);
+    } catch (error) {
+      if (!mounted) return;
+      if (!await EntitlementGate.present(context, error)) {
+        Util.showError(messenger, error.toString());
+      }
+    }
+    if (mounted) await _loadSyncSettings();
+  }
+
+  Widget _buildEmptyState() {
+    return StateMessage(
+      title: context.l10n.mastodonSync,
+      subtitle: context.l10n.addSyncSettingPrompt,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final iconOnly = MediaQuery.of(context).size.width < 600;
+    final addButton = TextButton.icon(
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AddMastodonUserAccount(
+              setting: _settingsController.mastodonSettings.lastOrNull,
+            ),
+          ),
+        ).then((_) => _loadSyncSettings());
+      },
+      icon: const Icon(Icons.add),
+      label: Text(iconOnly ? '' : l10n.add),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.mastodonSync),
         actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => AddMastodonUserAccount(
-                    setting: _settingsController.mastodonSettings.lastOrNull,
-                  ),
-                ),
-              ).then((_) {
-                _loadSyncSettings();
-              });
-            },
-            icon: const Icon(Icons.add),
-            label: Text(l10n.add),
-          ),
+          iconOnly ? Tooltip(message: l10n.add, child: addButton) : addButton,
         ],
       ),
-      body: ListView.builder(
+      body: SyncSettingsListView(
+        isLoading: _isLoading,
+        isEmpty: _settingsController.mastodonSettings.isEmpty,
+        emptyState: _buildEmptyState(),
         itemCount: _settingsController.mastodonSettings.length,
-        itemBuilder: (context, index) {
-          final setting = _settingsController.mastodonSettings[index];
-          final colors = happyColors(context);
-          return Column(
-            children: [
-              Card(
-                child: ListTile(
-                  title: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SelectableText.rich(
-                        TextSpan(
-                          style: DefaultTextStyle.of(context).style,
-                          children: [
-                            TextSpan(
-                              text: '${l10n.syncType}: ',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            TextSpan(
-                              text: _syncTypeText(setting.syncType, l10n),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: colors.accent,
-                                    fontSize: 16,
-                                  ),
-                              recognizer: TapGestureRecognizer()
-                                ..onTap = () async {
-                                  await _settingsController.nextSyncType(
-                                      context, setting);
-                                  _loadSyncSettings();
-                                },
-                            ),
-                          ],
-                        ),
-                      ),
-                      SelectableText.rich(
-                        TextSpan(
-                          style: DefaultTextStyle.of(context).style,
-                          children: [
-                            TextSpan(
-                              text: '${l10n.instance}: ',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            TextSpan(text: setting.instanceUrl),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          _statusText(setting.statusText, l10n),
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontSize: 16.0,
-                                    fontWeight: FontWeight.bold,
-                                    color: setting.isActive
-                                        ? colors.ink
-                                        : setting.isDisabled
-                                            ? colors.warn
-                                            : colors.danger,
-                                  ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (setting.isActive || setting.isDisabled)
-                        TextButton.icon(
-                          onPressed: () async {
-                            final scaffoldMessenger =
-                                ScaffoldMessenger.of(context);
-                            try {
-                              if (setting.isDisabled) {
-                                await _settingsController
-                                    .activateMastodonSetting(setting);
-                              }
-                              if (setting.isActive) {
-                                await _settingsController
-                                    .disableMastodonSetting(setting);
-                              }
-                            } catch (e) {
-                              if (!context.mounted) return;
-                              if (!await EntitlementGate.present(context, e)) {
-                                Util.showError(scaffoldMessenger, e.toString());
-                              }
-                            }
-                            _loadSyncSettings();
-                          },
-                          icon: Icon(
-                            setting.isActive ? Icons.pause : Icons.play_arrow,
-                            color:
-                                setting.isActive ? colors.warn : colors.accent,
-                          ),
-                          label: Text(
-                              setting.isActive ? l10n.disable : l10n.activate),
-                        ),
-                      TextButton.icon(
-                        onPressed: () async {
-                          if (true ==
-                              await DialogService.showConfirmDialog(context)) {
-                            await _settingsController
-                                .deleteMastodonSetting(setting);
-                            _loadSyncSettings();
-                          }
-                        },
-                        icon: Icon(Icons.delete, color: colors.danger),
-                        label: Text(l10n.delete),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+        itemBuilder: (_, index) => _buildAccountCard(_settingsController.mastodonSettings[index]),
+        onRefresh: _loadSyncSettings,
       ),
     );
   }
@@ -198,12 +205,24 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
     };
   }
 
+  SyncStatusPillVariant _statusVariant(MastodonUserAccount setting) {
+    if (setting.isActive) return SyncStatusPillVariant.success;
+    if (setting.isDisabled) return SyncStatusPillVariant.warning;
+    if (setting.statusText == 'Untested') {
+      return SyncStatusPillVariant.warning;
+    }
+    if (setting.statusText == 'Created') {
+      return SyncStatusPillVariant.success;
+    }
+    return SyncStatusPillVariant.danger;
+  }
+
   String _statusText(String? status, AppLocalizations l10n) {
     return switch (status) {
       'Normal' => l10n.normal,
       'Disabled' => l10n.disabled,
       'Created' => l10n.normal,
-      _ => status ?? l10n.unknown,
+      _ => status?.isNotEmpty == true ? status! : l10n.unknown,
     };
   }
 }

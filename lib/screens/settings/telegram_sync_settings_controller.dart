@@ -34,12 +34,13 @@ class TelegramSyncSettingsController {
 
   Future<bool> testTelegramSetting(BuildContext context, TelegramSettings setting) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       return await _telegramSettingService.test(setting);
     } catch (error) {
       if (!context.mounted) return false;
       if (await EntitlementGate.present(context, error)) return false;
-      Util.showError(scaffoldContext, context.l10n.testFailed(error.toString()));
+      Util.showError(scaffoldContext, l10n.testFailed(error.toString()));
       return false;
     }
   }

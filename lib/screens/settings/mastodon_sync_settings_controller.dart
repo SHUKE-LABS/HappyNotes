@@ -34,12 +34,13 @@ class MastodonSyncSettingsController {
 
   Future<void> nextSyncType(BuildContext context, MastodonUserAccount setting) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await _mastodonSettingService.nextSyncType(setting);
     } catch (error) {
       if (!context.mounted) return;
       if (await EntitlementGate.present(context, error)) return;
-      Util.showError(scaffoldContext, context.l10n.testFailed(error.toString()));
+      Util.showError(scaffoldContext, l10n.testFailed(error.toString()));
     }
   }
 
