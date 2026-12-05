@@ -8,10 +8,13 @@ import 'package:happy_notes/apis/note_tag_api.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/screens/components/controllers/html_to_markdown_converter.dart';
+import 'package:happy_notes/screens/components/markdown_toolbar.dart';
 import 'package:happy_notes/screens/components/note_edit.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
 import 'package:happy_notes/services/image_service.dart';
 import 'package:happy_notes/services/note_tag_service.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 import 'package:provider/provider.dart';
 
 class _RecordingClipboardService extends ClipboardService {
@@ -29,10 +32,14 @@ class _FakeImageService extends ImageService {
 }
 
 class _FakeNoteTagApi extends NoteTagApi {
+  final List<Map<String, dynamic>> tags;
+
+  _FakeNoteTagApi([this.tags = const []]);
+
   @override
   Future<Response<dynamic>> getMyTagCloud() async => Response<dynamic>(
         requestOptions: RequestOptions(),
-        data: {'successful': true, 'data': []},
+        data: {'successful': true, 'data': tags},
       );
 }
 
@@ -204,5 +211,247 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       noteModel.dispose();
     }
+  });
+
+  testWidgets('switches toolbar geometry and placement by width and platform',
+      (tester) async {
+    final noteModel = NoteModel(isMarkdown: true);
+    try {
+      Future<void> pumpEditor(Size size) {
+        return tester.pumpWidget(
+          MaterialApp(
+            theme: HappyTheme.light(),
+            home: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: Scaffold(
+                body: ChangeNotifierProvider<NoteModel>.value(
+                  value: noteModel,
+                  child: NoteEdit(onSubmit: () {}),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      await pumpEditor(const Size(390, 600));
+      await tester.pump();
+
+      expect(tester.getSize(find.byType(MarkdownToolbar)).height, 36);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.format_bold)).size,
+        18,
+      );
+      expect(
+        tester.getRect(find.byType(MarkdownToolbar)).top,
+        lessThan(tester
+            .getRect(find.byKey(
+              const ValueKey<String>('e2e-note-editor'),
+            ))
+            .top),
+      );
+
+      await pumpEditor(const Size(800, 600));
+      expect(tester.getSize(find.byType(MarkdownToolbar)).height, 40);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.format_bold)).size,
+        20,
+      );
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await pumpEditor(const Size(800, 600));
+      expect(
+        tester.getRect(find.byType(MarkdownToolbar)).top,
+        greaterThan(tester
+            .getRect(find.byKey(
+              const ValueKey<String>('e2e-note-editor'),
+            ))
+            .bottom),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      noteModel.dispose();
+    }
+  });
+
+  testWidgets('keeps the hint and controls privacy-aware', (tester) async {
+    final noteModel = NoteModel(isPrivate: true, isMarkdown: true);
+    addTearDown(noteModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HappyTheme.light(),
+        home: Scaffold(
+          body: ChangeNotifierProvider<NoteModel>.value(
+            value: noteModel,
+            child: NoteEdit(onSubmit: () {}, isSaving: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final privateHint = tester
+        .widget<TextField>(find.byKey(
+          const ValueKey<String>('e2e-note-editor'),
+        ))
+        .decoration
+        ?.hintText;
+    expect(privateHint, isNotEmpty);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      tester
+          .widget<InkWell>(find.byKey(
+            const ValueKey<String>('e2e-note-save'),
+          ))
+          .onTap,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<InkWell>(find.byKey(
+            const ValueKey<String>('e2e-note-privacy'),
+          ))
+          .onTap,
+      isNull,
+    );
+  });
+
+  testWidgets('privacy toggle updates the note model and icon', (tester) async {
+    final noteModel = NoteModel(isPrivate: true, isMarkdown: true);
+    addTearDown(noteModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HappyTheme.light(),
+        home: Scaffold(
+          body: ChangeNotifierProvider<NoteModel>.value(
+            value: noteModel,
+            child: NoteEdit(onSubmit: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(noteModel.isPrivate, isTrue);
+    expect(find.byIcon(Icons.lock), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('e2e-note-privacy')));
+    await tester.pump();
+
+    expect(noteModel.isPrivate, isFalse);
+    expect(find.byIcon(Icons.lock_open), findsOneWidget);
+  });
+
+  testWidgets('caches the hint across focus changes and follows privacy',
+      (tester) async {
+    final noteModel = NoteModel(isPrivate: true, isMarkdown: true);
+    addTearDown(noteModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HappyTheme.light(),
+        home: Scaffold(
+          body: ChangeNotifierProvider<NoteModel>.value(
+            value: noteModel,
+            child: NoteEdit(onSubmit: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final editor = find.byKey(const ValueKey<String>('e2e-note-editor'));
+    String hint() => tester.widget<TextField>(editor).decoration!.hintText!;
+    final l10n = tester.element(editor).l10n;
+    final privatePrompts = <String>{
+      l10n.privatePromptSmile,
+      l10n.privatePromptGrateful,
+      l10n.privatePromptJoy,
+      l10n.privatePromptGoal,
+      l10n.privatePromptLearned,
+      l10n.privatePromptChallenge,
+      l10n.privatePromptWitnessedKindness,
+      l10n.privatePromptPerformedKindness,
+      l10n.privatePromptFavoriteQuote,
+      l10n.privatePromptFavoriteSaying,
+      l10n.privatePromptPlace,
+      l10n.privatePromptVictory,
+      l10n.privatePromptLookingForward,
+      l10n.privatePromptAdviceHelpful,
+    };
+    final publicPrompts = <String>{
+      l10n.publicPromptTip,
+      l10n.publicPromptHack,
+      l10n.publicPromptBook,
+      l10n.publicPromptMovie,
+      l10n.publicPromptExperience,
+      l10n.publicPromptAdvice,
+      l10n.publicPromptHobby,
+      l10n.publicPromptActivity,
+      l10n.publicPromptFact,
+      l10n.publicPromptTrivia,
+      l10n.publicPromptRecipe,
+      l10n.publicPromptDish,
+      l10n.publicPromptWonderfulPlace,
+      l10n.publicPromptMotivatingQuote,
+      l10n.publicPromptMotivatingQuoteShort,
+      l10n.publicPromptMotivatingSaying,
+      l10n.publicPromptProduct,
+      l10n.publicPromptService,
+    };
+
+    final privateHint = hint();
+    expect(privatePrompts, contains(privateHint));
+
+    noteModel.unfocus();
+    await tester.pump();
+    noteModel.requestFocus();
+    await tester.pump();
+    expect(hint(), privateHint);
+
+    noteModel.togglePrivate();
+    await tester.pump();
+    expect(publicPrompts, contains(hint()));
+  });
+
+  testWidgets('pointer down closes the tag suggestion overlay', (tester) async {
+    await di.locator.unregister<NoteTagService>();
+    di.locator.registerSingleton<NoteTagService>(
+      NoteTagService(
+        noteTagApi: _FakeNoteTagApi([
+          {'tag': 'work', 'count': 1},
+        ]),
+      ),
+    );
+    final noteModel = NoteModel(isMarkdown: true);
+    addTearDown(noteModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HappyTheme.light(),
+        home: Scaffold(
+          body: ChangeNotifierProvider<NoteModel>.value(
+            value: noteModel,
+            child: NoteEdit(onSubmit: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Tag'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('work'), findsOneWidget);
+
+    final editorRect = tester.getRect(
+      find.byKey(const ValueKey<String>('e2e-note-editor')),
+    );
+    await tester.tapAt(editorRect.topLeft + const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('work'), findsNothing);
   });
 }

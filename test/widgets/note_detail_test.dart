@@ -97,7 +97,7 @@ void main() {
     fakeDio.putResponse = {'successful': true, 'data': _noteJson(updated)};
 
     await pumpNoteDetail(tester, note);
-    await tester.tap(find.byIcon(Icons.save));
+    await tester.tap(find.byKey(const ValueKey<String>('e2e-note-save')));
     await tester.pumpAndSettle();
 
     expect(find.text('Note successfully updated.'), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
     fakeDio.putResponse = {'successful': false, 'errorCode': AppConfig.quietErrorCode};
 
     await pumpNoteDetail(tester, note);
-    await tester.tap(find.byIcon(Icons.save));
+    await tester.tap(find.byKey(const ValueKey<String>('e2e-note-save')));
     await tester.pumpAndSettle();
 
     expect(find.text('Note successfully updated.'), findsOneWidget);

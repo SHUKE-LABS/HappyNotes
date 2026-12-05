@@ -68,16 +68,18 @@ class NewNoteState extends State<NewNote> {
 
   void _onDraftCleared() {
     if (mounted) {
+      _draftLoaded = false;
       setState(() {
         noteModel.content = '';
         noteModel.isPrivate = widget.isPrivate;
         noteModel.isMarkdown = AppConfig.markdownIsEnabled;
       });
+      _draftLoaded = true;
     }
   }
 
   void _onNoteModelChanged() {
-    if (_draftLoaded) {
+    if (_draftLoaded && !isSaving) {
       _draftService.saveDraft(
         content: noteModel.content,
         isPrivate: noteModel.isPrivate,
@@ -123,15 +125,15 @@ class NewNoteState extends State<NewNote> {
   }
 
   /// Handle SaveNoteResult from controller
-  void _handleSaveResultSync(
+  Future<void> _handleSaveResultSync(
     ScaffoldMessengerState scaffoldMessenger,
     NavigatorState navigator,
     SaveNoteResult result,
     VoidCallback? onSaveSuccessInMainMenu,
-  ) {
+  ) async {
     switch (result) {
       case SaveNoteSuccess success:
-        _draftService.clearDraft();
+        await _draftService.clearDraft();
         switch (success.action) {
           case SaveNoteAction.executeCallback:
             onSaveSuccessInMainMenu?.call();
@@ -167,8 +169,11 @@ class NewNoteState extends State<NewNote> {
   ) async {
     switch (result) {
       case PopHandlerAllow():
-        _draftService.clearDraft();
+        await _draftService.clearDraft();
+        if (!context.mounted) return;
+        _draftLoaded = false;
         noteModel.initialContent = '';
+        _draftLoaded = true;
         FocusScope.of(context).unfocus();
         Navigator.of(context).pop();
         break;
@@ -176,8 +181,11 @@ class NewNoteState extends State<NewNote> {
         final shouldPop =
             await DialogService.showUnsavedChangesDialog(context) ?? false;
         if (shouldPop && context.mounted) {
-          _draftService.clearDraft();
+          await _draftService.clearDraft();
+          if (!context.mounted) return;
+          _draftLoaded = false;
           noteModel.initialContent = '';
+          _draftLoaded = true;
           FocusScope.of(context).unfocus();
           Navigator.of(context).pop();
         }
@@ -233,7 +241,7 @@ class NewNoteState extends State<NewNote> {
               );
 
               if (mounted) {
-                _handleSaveResultSync(
+                await _handleSaveResultSync(
                   scaffoldMessenger,
                   navigator,
                   result,

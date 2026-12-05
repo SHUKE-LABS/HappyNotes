@@ -153,6 +153,11 @@ void main() {
   testWidgets('shared FAB uses distinct private/public badge colors and icons',
       (tester) async {
     await _pump(tester, const SharedFab(icon: Icons.edit, isPrivate: true));
+    expect(tester.getSize(find.byType(SharedFab)), const Size(50, 50));
+    expect(
+      tester.getSize(find.byType(FloatingActionButton)),
+      const Size(50, 50),
+    );
     final privateBadge =
         tester.widgetList<Container>(find.byType(Container)).firstWhere(
               (container) =>
@@ -178,6 +183,35 @@ void main() {
     final publicDecoration = publicBadge.decoration! as BoxDecoration;
     expect((publicDecoration.border! as Border).top.color, colors.accent);
     expect(find.byIcon(Icons.public), findsOneWidget);
+  });
+
+  testWidgets('shared FAB badge passes taps through and supports mini size',
+      (tester) async {
+    var tapCount = 0;
+    await _pump(
+      tester,
+      SharedFab(
+        icon: Icons.add,
+        onPressed: () => tapCount++,
+      ),
+    );
+    expect(tester.getSize(find.byType(SharedFab)), const Size(50, 50));
+    await tester.tapAt(tester.getCenter(find.byIcon(Icons.public)));
+    expect(tapCount, 1);
+
+    await _pump(
+      tester,
+      SharedFab(
+        icon: Icons.add,
+        mini: true,
+        onPressed: () {},
+      ),
+    );
+    expect(tester.getSize(find.byType(SharedFab)), const Size(40, 40));
+    expect(
+      tester.getSize(find.byType(FloatingActionButton)),
+      const Size(40, 40),
+    );
   });
 
   testWidgets('editor uses private/public backgrounds, borders, and locks',

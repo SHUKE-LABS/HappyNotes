@@ -160,6 +160,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
         heroTag: 'fab_home',
         onPressed: () async {
           final scaffoldMessenger = ScaffoldMessenger.of(context);
+          final colors = happyColors(context);
           final provider = Provider.of<NotesProvider>(context, listen: false);
           final Note? savedNote = await Navigator.push<Note>(
             context,
@@ -181,7 +182,11 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 );
               }
             } else {
-              Util.showInfo(scaffoldMessenger, l10n.noteSavedSuccessfully);
+              Util.showSaveSuccess(
+                scaffoldMessenger,
+                l10n.noteSavedSuccessfully,
+                colors: colors,
+              );
             }
           }
         },

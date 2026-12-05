@@ -9,6 +9,7 @@ import '../l10n/localizations.dart';
 import '../theme/happy_colors.dart';
 import 'timezone_helper.dart';
 import '../widgets/happy_dialog.dart';
+import '../widgets/sparrow.dart';
 
 class Util {
   static void showError(
@@ -45,6 +46,35 @@ class Util {
       content: Text(message),
       backgroundColor: HappyTheme.ink,
     ));
+  }
+
+  static void showSaveSuccess(
+      ScaffoldMessengerState scaffoldMessengerState, String message,
+      {HappyColors? colors}) {
+    final palette = colors ?? HappyColors.light;
+    scaffoldMessengerState.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Sparrow(pose: SparrowPose.chirping, size: 64),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: palette.ink),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: palette.accentSoft,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+        shape: const RoundedRectangleBorder(
+          borderRadius: HappyTheme.inputRadius,
+        ),
+      ),
+    );
   }
 
   static void showInfoDialog(
