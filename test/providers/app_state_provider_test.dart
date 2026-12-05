@@ -8,7 +8,6 @@ import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
-import 'package:happy_notes/providers/discovery_provider.dart';
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/models/notes_result.dart';
 
@@ -121,23 +120,6 @@ class MockTrashProvider extends Mock implements TrashProvider {
       );
 }
 
-class MockDiscoveryProvider extends Mock implements DiscoveryProvider {
-  @override
-  void clearNotesCache() => super.noSuchMethod(Invocation.method(#clearNotesCache, []));
-
-  @override
-  Future<void> onAuthStateChanged(bool isAuthenticated) => super.noSuchMethod(
-        Invocation.method(#onAuthStateChanged, [isAuthenticated]),
-        returnValue: Future.value(),
-      );
-
-  @override
-  Future<void> refresh() => super.noSuchMethod(
-        Invocation.method(#refresh, []),
-        returnValue: Future.value(),
-      );
-}
-
 void main() {
   group('AppStateProvider Tests', () {
     late AppStateProvider appStateProvider;
@@ -148,7 +130,6 @@ void main() {
     late MockTagNotesProvider mockTagNotesProvider;
     late MockMemoriesProvider mockMemoriesProvider;
     late MockTrashProvider mockTrashProvider;
-    late MockDiscoveryProvider mockDiscoveryProvider;
     setUp(() {
       // Initialize SeqLogger for tests
       setupSeqLoggerForTesting();
@@ -159,7 +140,6 @@ void main() {
       mockTagNotesProvider = MockTagNotesProvider();
       mockMemoriesProvider = MockMemoriesProvider();
       mockTrashProvider = MockTrashProvider();
-      mockDiscoveryProvider = MockDiscoveryProvider();
 
       // Setup default mock responses before creating provider
       when(mockAuthProvider.isAuthenticated).thenReturn(false);
@@ -173,8 +153,6 @@ void main() {
       when(mockMemoriesProvider.onAuthStateChanged(false)).thenAnswer((_) async {});
       when(mockTrashProvider.onAuthStateChanged(true)).thenAnswer((_) async {});
       when(mockTrashProvider.onAuthStateChanged(false)).thenAnswer((_) async {});
-      when(mockDiscoveryProvider.onAuthStateChanged(true)).thenAnswer((_) async {});
-      when(mockDiscoveryProvider.onAuthStateChanged(false)).thenAnswer((_) async {});
 
       notesProvider = NotesProvider(mockNotesService);
       appStateProvider = AppStateProvider(
@@ -184,7 +162,6 @@ void main() {
         mockTagNotesProvider,
         mockMemoriesProvider,
         mockTrashProvider,
-        mockDiscoveryProvider,
       );
     });
 
@@ -259,7 +236,6 @@ void main() {
         when(mockSearchProvider.refreshSearch()).thenAnswer((_) async {});
         when(mockMemoriesProvider.refreshMemories()).thenAnswer((_) async {});
         when(mockTrashProvider.refresh()).thenAnswer((_) async {});
-        when(mockDiscoveryProvider.refresh()).thenAnswer((_) async {});
 
         await appStateProvider.refreshAllData();
 
@@ -268,6 +244,7 @@ void main() {
         // Verify other providers were called
         verify(mockSearchProvider.refreshSearch()).called(1);
         verify(mockMemoriesProvider.refreshMemories()).called(1);
+        verify(mockTrashProvider.refresh()).called(1);
       });
 
       test('should not refresh data when not authenticated', () async {

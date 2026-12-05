@@ -7,7 +7,6 @@ import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
-import 'package:happy_notes/providers/discovery_provider.dart';
 import 'package:happy_notes/providers/provider_base.dart';
 
 /// Central application state coordinator
@@ -20,7 +19,6 @@ class AppStateProvider with ChangeNotifier {
   final TagNotesProvider _tagNotesProvider;
   final MemoriesProvider _memoriesProvider;
   final TrashProvider _trashProvider;
-  final DiscoveryProvider _discoveryProvider;
   bool? _lastHandledAuthState;
 
   bool _isInitialized = false;
@@ -33,7 +31,6 @@ class AppStateProvider with ChangeNotifier {
     this._tagNotesProvider,
     this._memoriesProvider,
     this._trashProvider,
-    this._discoveryProvider,
   ) {
     SeqLogger.info('AppStateProvider: Constructor called - setting up listeners');
     _initializeProvider();
@@ -81,7 +78,6 @@ class AppStateProvider with ChangeNotifier {
       _tagNotesProvider,
       _memoriesProvider,
       _trashProvider,
-      _discoveryProvider,
     ];
 
     // Notify all providers of auth state change
@@ -101,7 +97,6 @@ class AppStateProvider with ChangeNotifier {
       _tagNotesProvider,
       _memoriesProvider,
       _trashProvider,
-      _discoveryProvider,
     ];
 
     for (final provider in providers) {
@@ -120,7 +115,6 @@ class AppStateProvider with ChangeNotifier {
       await _searchProvider.refreshSearch();
       await _memoriesProvider.refreshMemories();
       await _trashProvider.refresh();
-      await _discoveryProvider.refresh();
 
       notifyListeners();
     } catch (e) {
@@ -178,7 +172,6 @@ class AppStateProvider with ChangeNotifier {
     _searchProvider.updateLocalCache(updatedNote);
     _tagNotesProvider.updateLocalCache(updatedNote);
     _trashProvider.updateLocalCache(updatedNote);
-    _discoveryProvider.updateLocalCache(updatedNote);
   }
 
   @override

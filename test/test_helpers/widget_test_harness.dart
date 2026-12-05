@@ -7,7 +7,6 @@ import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
-import 'package:happy_notes/providers/discovery_provider.dart';
 import 'package:happy_notes/providers/app_state_provider.dart';
 import 'package:happy_notes/apis/notes_api.dart';
 import 'package:get_it/get_it.dart';
@@ -47,7 +46,6 @@ Widget buildWidgetTestHarness(Widget child) {
       ),
       ChangeNotifierProvider(create: (_) => MemoriesProvider(di.locator())),
       ChangeNotifierProvider(create: (_) => TrashProvider(di.locator())),
-      ChangeNotifierProvider(create: (_) => DiscoveryProvider(di.locator())),
       ChangeNotifierProvider<AppStateProvider>(
         lazy: false,
         create: (context) => AppStateProvider(
@@ -57,7 +55,6 @@ Widget buildWidgetTestHarness(Widget child) {
           Provider.of<TagNotesProvider>(context, listen: false),
           Provider.of<MemoriesProvider>(context, listen: false),
           Provider.of<TrashProvider>(context, listen: false),
-          Provider.of<DiscoveryProvider>(context, listen: false),
         ),
       ),
     ],

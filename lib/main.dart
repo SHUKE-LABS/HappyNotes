@@ -11,7 +11,6 @@ import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
-import 'package:happy_notes/providers/discovery_provider.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/app_state_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
@@ -99,9 +98,6 @@ void main() async {
           create: (_) => TrashProvider(di.locator()),
         ),
         ChangeNotifierProvider(
-          create: (_) => DiscoveryProvider(di.locator()),
-        ),
-        ChangeNotifierProvider(
           create: (_) => LinkedNotesProvider(di.locator()),
         ),
         // Create AppStateProvider after individual providers - lazy: false to force immediate creation
@@ -116,7 +112,6 @@ void main() async {
               Provider.of<TagNotesProvider>(context, listen: false),
               Provider.of<MemoriesProvider>(context, listen: false),
               Provider.of<TrashProvider>(context, listen: false),
-              Provider.of<DiscoveryProvider>(context, listen: false),
             );
 
             // Register NoteUpdateCoordinator after AppStateProvider is created
