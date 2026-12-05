@@ -12,6 +12,7 @@ import 'package:happy_notes/entities/fanfou_user_account.dart';
 import 'package:happy_notes/entities/mastodon_user_account.dart';
 import 'package:happy_notes/entities/telegram_settings.dart';
 import 'package:happy_notes/exceptions/api_exception.dart';
+import 'package:happy_notes/screens/settings/add_fanfou_user_account.dart';
 import 'package:happy_notes/screens/settings/add_mastodon_user_account.dart';
 import 'package:happy_notes/screens/settings/ember_sync_settings.dart';
 import 'package:happy_notes/screens/settings/ember_sync_settings_controller.dart';
@@ -22,6 +23,7 @@ import 'package:happy_notes/screens/settings/mastodon_sync_settings_controller.d
 import 'package:happy_notes/screens/settings/telegram_sync_settings.dart';
 import 'package:happy_notes/screens/settings/telegram_sync_settings_controller.dart';
 import 'package:happy_notes/services/ember_user_account_service.dart';
+import 'package:happy_notes/services/fanfou_service.dart';
 import 'package:happy_notes/services/fanfou_user_account_service.dart';
 import 'package:happy_notes/services/mastodon_application_service.dart';
 import 'package:happy_notes/services/mastodon_service.dart';
@@ -47,8 +49,12 @@ TelegramSettings _telegramSetting({String status = 'Disabled'}) => TelegramSetti
       statusText: status,
     );
 
-MastodonUserAccount _mastodonAccount({String status = 'Disabled'}) => MastodonUserAccount(
-      instanceUrl: 'https://mastodon.social',
+MastodonUserAccount _mastodonAccount({
+  String status = 'Disabled',
+  String instanceUrl = 'https://mastodon.social',
+}) =>
+    MastodonUserAccount(
+      instanceUrl: instanceUrl,
       scope: 'read',
       accessToken: 'token',
       tokenType: 'Bearer',
@@ -79,6 +85,7 @@ class GateTelegramController extends TelegramSyncSettingsController {
   }
 
   final List<TelegramSettings> items;
+  bool deleteCalled = false;
 
   @override
   Future<void> getTelegramSettings(BuildContext context) async {
@@ -94,6 +101,12 @@ class GateTelegramController extends TelegramSyncSettingsController {
   Future<bool> disableTelegramSetting(TelegramSettings setting) async {
     throw _entitlementError;
   }
+
+  @override
+  Future<bool> deleteTelegramSetting(TelegramSettings setting) async {
+    deleteCalled = true;
+    return true;
+  }
 }
 
 class GateMastodonController extends MastodonSyncSettingsController {
@@ -107,15 +120,30 @@ class GateMastodonController extends MastodonSyncSettingsController {
   }
 
   final List<MastodonUserAccount> items;
+  int loadCalls = 0;
+  int nextSyncTypeCalls = 0;
+  bool deleteCalled = false;
 
   @override
   Future<void> getMastodonSettings(BuildContext context) async {
+    loadCalls++;
     mastodonSettings = items;
   }
 
   @override
   Future<bool> activateMastodonSetting(MastodonUserAccount setting) async {
     throw _entitlementError;
+  }
+
+  @override
+  Future<void> nextSyncType(BuildContext context, MastodonUserAccount setting) async {
+    nextSyncTypeCalls++;
+  }
+
+  @override
+  Future<bool> deleteMastodonSetting(MastodonUserAccount setting) async {
+    deleteCalled = true;
+    return true;
   }
 }
 
@@ -191,6 +219,25 @@ class RecordingMastodonService extends MastodonService {
     Future<void> Function(Uri url) openUrl,
   ) async {
     receivedInstanceUrl = instanceUrl;
+    return [];
+  }
+}
+
+class RecordingFanfouService extends FanfouService {
+  RecordingFanfouService({this.error})
+      : super(
+          fanfouUserAccountService: FanfouUserAccountService(
+            fanfouUserAccountApi: FanfouUserAccountApi(),
+          ),
+        );
+
+  final Object? error;
+  bool authorizeCalled = false;
+
+  @override
+  Future<List<FanfouUserAccount>> authorize(Future<void> Function(Uri url) openUrl) async {
+    authorizeCalled = true;
+    if (error != null) throw error!;
     return [];
   }
 }
@@ -351,6 +398,31 @@ void main() {
     expect(find.textContaining('subscription required'), findsOneWidget);
   });
 
+  testWidgets('Fanfou add shows its description and handles authorization errors', (tester) async {
+    final service = RecordingFanfouService(error: _entitlementError);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddFanfouUserAccount(service: service),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Authorize Happy Notes to post to your Fanfou (饭否) account. '
+        'A browser will open for you to log in and approve access; return here once done.',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Authorize'));
+    await tester.pumpAndSettle();
+
+    expect(service.authorizeCalled, isTrue);
+    expect(find.byType(SubscriptionPaywall), findsNothing);
+    expect(find.textContaining('subscription required'), findsOneWidget);
+  });
+
   testWidgets('Ember uses the entitlement gate for activation', (tester) async {
     GetIt.instance.registerSingleton<EmberSyncSettingsController>(
       EmberSyncSettingsController(
@@ -403,6 +475,20 @@ void main() {
     expect(find.byIcon(Icons.pause), findsOneWidget);
   });
 
+  testWidgets('Telegram shows the untested pill and Test action only when untested', (tester) async {
+    GetIt.instance.registerSingleton<TelegramSyncSettingsController>(
+      GateTelegramController([
+        _telegramSetting(status: 'Created'),
+        _telegramSetting(status: 'Normal'),
+      ]),
+    );
+    await tester.pumpWidget(const MaterialApp(home: TelegramSyncSettings()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Untested'), findsOneWidget);
+    expect(find.text('Test'), findsOneWidget);
+  });
+
   testWidgets('Ember delete waits for confirmation', (tester) async {
     final service = DeleteEmberService([_emberAccount(status: 'Normal')]);
     GetIt.instance.registerSingleton<EmberSyncSettingsController>(
@@ -421,6 +507,52 @@ void main() {
     expect(service.deleteCalled, isTrue);
   });
 
+  testWidgets('Telegram delete waits for confirmation', (tester) async {
+    final controller = GateTelegramController([_telegramSetting(status: 'Normal')]);
+    GetIt.instance.registerSingleton<TelegramSyncSettingsController>(controller);
+    await tester.pumpWidget(const MaterialApp(home: TelegramSyncSettings()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Are you sure?'), findsOneWidget);
+    expect(controller.deleteCalled, isFalse);
+
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(controller.deleteCalled, isTrue);
+  });
+
+  testWidgets('Mastodon cycles sync type and reloads after the action', (tester) async {
+    final controller = GateMastodonController([_mastodonAccount()]);
+    GetIt.instance.registerSingleton<MastodonSyncSettingsController>(controller);
+    await tester.pumpWidget(const MaterialApp(home: MastodonSyncSettings()));
+    await tester.pumpAndSettle();
+    final initialLoadCalls = controller.loadCalls;
+
+    await tester.tap(find.text('All Notes (Public + Private)'));
+    await tester.pumpAndSettle();
+
+    expect(controller.nextSyncTypeCalls, 1);
+    expect(controller.loadCalls, initialLoadCalls + 1);
+  });
+
+  testWidgets('Mastodon delete waits for confirmation', (tester) async {
+    final controller = GateMastodonController([_mastodonAccount(status: 'Normal')]);
+    GetIt.instance.registerSingleton<MastodonSyncSettingsController>(controller);
+    await tester.pumpWidget(const MaterialApp(home: MastodonSyncSettings()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Are you sure?'), findsOneWidget);
+    expect(controller.deleteCalled, isFalse);
+
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(controller.deleteCalled, isTrue);
+  });
+
   testWidgets('Mastodon authorization receives the normalized URL', (tester) async {
     final service = RecordingMastodonService();
     await tester.pumpWidget(
@@ -436,5 +568,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.receivedInstanceUrl, 'http://example.com');
+  });
+
+  testWidgets('Mastodon add keeps the default instance URL', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddMastodonUserAccount(
+          setting: _mastodonAccount(instanceUrl: 'https://old.example'),
+          service: RecordingMastodonService(),
+        ),
+      ),
+    );
+
+    final field = tester.widget<TextFormField>(find.byType(TextFormField));
+    expect(field.controller?.text, 'https://mastodon.social');
   });
 }

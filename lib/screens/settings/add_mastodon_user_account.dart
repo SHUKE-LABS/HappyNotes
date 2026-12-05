@@ -42,7 +42,7 @@ class AddMastodonUserAccountState extends State<AddMastodonUserAccount> {
     super.initState();
     _mastodonService = widget.service ?? locator<MastodonService>();
     _instanceController = TextEditingController(
-      text: widget.setting?.instanceUrl ?? 'https://mastodon.social',
+      text: 'https://mastodon.social',
     );
   }
 
