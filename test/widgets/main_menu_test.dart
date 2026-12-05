@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
@@ -156,6 +157,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(RailNavigation), findsOneWidget);
     expect(find.byType(BottomNavigation), findsNothing);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).labelType,
+      NavigationRailLabelType.all,
+    );
     expect(find.text('Notes'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.byKey(const ValueKey('e2e-nav-search')), findsOneWidget);
@@ -193,6 +198,19 @@ void main() {
   });
 
   testWidgets('system back opens the quit confirmation', (tester) async {
+    final platformCalls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        platformCalls.add(call);
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
     await tester.pumpWidget(
       buildWidgetTestHarness(
         const MediaQuery(
@@ -209,5 +227,18 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Yes to quit Happy Notes'), findsNothing);
+    expect(
+      platformCalls.where((call) => call.method == 'SystemNavigator.pop'),
+      isEmpty,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(
+      platformCalls.where((call) => call.method == 'SystemNavigator.pop'),
+      hasLength(1),
+    );
   });
 }
