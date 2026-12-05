@@ -37,6 +37,8 @@ class NoteEditState extends State<NoteEdit> {
   late NoteEditController noteEditController;
   late TagController tagController;
   final UndoHistoryController _undoController = UndoHistoryController();
+  String? _editorHint;
+  bool? _editorHintPrivacy;
 
   @override
   void initState() {
@@ -120,6 +122,7 @@ class NoteEditState extends State<NoteEdit> {
         noteModel.isPrivate ? colors.privateAccent : colors.accent;
     final backgroundColor =
         noteModel.isPrivate ? colors.privateSoft : colors.surface;
+    final editorHint = _getEditorHint(noteModel.isPrivate, context.l10n);
 
     return CallbackShortcuts(
       bindings: {
@@ -166,8 +169,7 @@ class NoteEditState extends State<NoteEdit> {
                       color: colors.ink,
                     ),
                 decoration: InputDecoration(
-                  hintText: HappyNotesPrompts.getRandom(
-                      noteModel.isPrivate, context.l10n),
+                  hintText: editorHint,
                   border: InputBorder.none,
                   filled: false,
                   contentPadding: const EdgeInsets.symmetric(
@@ -187,5 +189,13 @@ class NoteEditState extends State<NoteEdit> {
         ),
       ),
     );
+  }
+
+  String _getEditorHint(bool isPrivate, AppLocalizations l10n) {
+    if (_editorHint == null || _editorHintPrivacy != isPrivate) {
+      _editorHint = HappyNotesPrompts.getRandom(isPrivate, l10n);
+      _editorHintPrivacy = isPrivate;
+    }
+    return _editorHint!;
   }
 }

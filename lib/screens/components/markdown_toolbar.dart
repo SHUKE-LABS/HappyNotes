@@ -419,6 +419,7 @@ class MarkdownToolbar extends StatelessWidget {
   Widget _buildSaveButton(
       BuildContext context, AppLocalizations l10n, HappyColors colors) {
     final disabled = isSaving || isUploading || onSave == null;
+    final busy = isSaving || isUploading;
     final height = isSmallScreen ? 28.0 : 30.0;
     return Tooltip(
       message: l10n.save,
@@ -437,7 +438,7 @@ class MarkdownToolbar extends StatelessWidget {
             borderRadius: HappyTheme.pillRadius,
           ),
           child: Center(
-            child: disabled
+            child: busy
                 ? SizedBox(
                     width: isSmallScreen ? 16.0 : 18.0,
                     height: isSmallScreen ? 16.0 : 18.0,

@@ -16,29 +16,32 @@ class Draft {
   });
 
   Map<String, dynamic> toJson() => {
-    'content': content,
-    'isPrivate': isPrivate,
-    'isMarkdown': isMarkdown,
-    'savedAt': savedAt.toIso8601String(),
-  };
+        'content': content,
+        'isPrivate': isPrivate,
+        'isMarkdown': isMarkdown,
+        'savedAt': savedAt.toIso8601String(),
+      };
 
   factory Draft.fromJson(Map<String, dynamic> json) => Draft(
-    content: json['content'] as String,
-    isPrivate: json['isPrivate'] as bool,
-    isMarkdown: json['isMarkdown'] as bool,
-    savedAt: DateTime.parse(json['savedAt'] as String),
-  );
+        content: json['content'] as String,
+        isPrivate: json['isPrivate'] as bool,
+        isMarkdown: json['isMarkdown'] as bool,
+        savedAt: DateTime.parse(json['savedAt'] as String),
+      );
 }
 
 class DraftService extends ChangeNotifier {
   static const String _draftKey = 'happy_notes_draft';
+  int _operationGeneration = 0;
 
   Future<void> saveDraft({
     required String content,
     required bool isPrivate,
     required bool isMarkdown,
   }) async {
+    final operationGeneration = ++_operationGeneration;
     final prefs = await SharedPreferences.getInstance();
+    if (operationGeneration != _operationGeneration) return;
     final draft = Draft(
       content: content,
       isPrivate: isPrivate,
@@ -61,9 +64,9 @@ class DraftService extends ChangeNotifier {
   }
 
   Future<void> clearDraft() async {
+    _operationGeneration++;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_draftKey);
     notifyListeners();
   }
 }
-

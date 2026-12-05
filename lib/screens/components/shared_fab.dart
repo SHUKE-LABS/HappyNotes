@@ -41,8 +41,6 @@ class SharedFab extends StatelessWidget {
     final fabTheme = theme.floatingActionButtonTheme.copyWith(
       sizeConstraints: sizeConstraints,
       smallSizeConstraints: sizeConstraints,
-      foregroundColor: colors.surface,
-      backgroundColor: colors.accent,
     );
 
     return SizedBox(
