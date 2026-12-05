@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../entities/note.dart';
+import '../../theme/happy_colors.dart';
 
 class MemoryListItem extends StatelessWidget {
   final Note note;
@@ -28,10 +29,10 @@ class MemoryListItem extends StatelessWidget {
               note.content,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.black54,
-                fontSize: 14,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: happyColors(context).muted,
+                    fontSize: 14,
+                  ),
             ),
           ],
         ),

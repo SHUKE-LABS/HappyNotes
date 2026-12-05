@@ -4,6 +4,7 @@ import '../../screens/memories/memories_on_day.dart';
 import '../../utils/timezone_helper.dart';
 import 'memory_list_item.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class MemoryList extends StatelessWidget {
   final List<Note> notes;
@@ -47,17 +48,19 @@ class MemoryList extends StatelessWidget {
               GestureDetector(
                 onTap: () => _navigateToMemoriesOnDay(context, date),
                 child: Container(
-                  color: const Color(0xFFEBDDFF), // Light purple background
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                  color: happyColors(context).accentSoft,
+                  padding: const EdgeInsets.symmetric(
+                      vertical: 8.0, horizontal: 16.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         _formatDate(context, date),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                        ),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                              color: happyColors(context).ink,
+                            ),
                       ),
                       const Icon(Icons.arrow_forward_ios),
                     ],

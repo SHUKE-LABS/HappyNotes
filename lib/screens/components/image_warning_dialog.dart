@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class ImageWarningDialog extends StatefulWidget {
   const ImageWarningDialog({Key? key}) : super(key: key);
@@ -25,7 +26,10 @@ class _ImageWarningDialogState extends State<ImageWarningDialog> {
         children: [
           Text(
             context.l10n.publicImagesWarning,
-            style: TextStyle(fontSize: 16),
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontSize: 16,
+                  color: happyColors(context).ink,
+                ),
           ),
           const SizedBox(height: 16),
           Row(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../theme/happy_colors.dart';
 
 class DateHeader extends StatelessWidget {
   final DateTime date;
@@ -23,11 +24,10 @@ class DateHeader extends StatelessWidget {
           child: Text(
             _formatDate(context, date),
             style: style ??
-                const TextStyle(
-                  fontWeight: FontWeight.w300,
-                  fontSize: 16,
-                  color: Colors.blue,
-                ),
+                Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w300,
+                      color: happyColors(context).accent,
+                    ),
           ),
         ),
       ),

@@ -8,6 +8,8 @@ import '../../../services/image_service.dart';
 import '../../../utils/util.dart';
 import '../../../app_config.dart';
 import '../../../l10n/localizations.dart';
+import '../../../theme/happy_colors.dart';
+import '../../../theme/happy_theme.dart';
 
 // Conditional imports for web
 import 'web_image_stub.dart' if (dart.library.html) 'web_image_impl.dart';
@@ -39,12 +41,13 @@ class ImageBuilder extends MarkdownElementBuilder {
 
   void _showMobileFullScreenImage(String url) {
     final PhotoViewController controller = PhotoViewController();
+    final colors = happyColors(parentContext);
 
     showDialog(
       context: parentContext,
       barrierDismissible: true,
       builder: (ctx) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
+        backgroundColor: colors.ink,
         child: Stack(
           children: [
             Center(
@@ -52,19 +55,20 @@ class ImageBuilder extends MarkdownElementBuilder {
                 imageProvider: NetworkImage(url),
                 minScale: PhotoViewComputedScale.contained,
                 maxScale: PhotoViewComputedScale.covered * 4,
-                backgroundDecoration: const BoxDecoration(color: Colors.black),
+                backgroundDecoration: BoxDecoration(color: colors.ink),
                 enableRotation: false, // Disable rotation like web version
-                controller: controller, // Add controller for programmatic control
+                controller:
+                    controller, // Add controller for programmatic control
                 // Restrict pan boundaries to prevent losing the image
                 enablePanAlways: false, // Only allow pan when zoomed in
                 strictScale: true, // Enforce scale limits
                 tightMode: true, // Constrain panning to image boundaries
                 filterQuality: FilterQuality.high, // Better image quality
-                loadingBuilder: (context, event) => const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
+                loadingBuilder: (context, event) => Center(
+                  child: CircularProgressIndicator(color: colors.surface),
                 ),
-                errorBuilder: (context, error, stackTrace) => const Center(
-                  child: Icon(Icons.error, color: Colors.white, size: 48),
+                errorBuilder: (context, error, stackTrace) => Center(
+                  child: Icon(Icons.error, color: colors.surface, size: 48),
                 ),
               ),
             ),
@@ -77,7 +81,8 @@ class ImageBuilder extends MarkdownElementBuilder {
                   controller.reset();
                 },
                 onLongPress: () => _showSaveImageDialog(url),
-                child: Container(), // Transparent container for gesture detection
+                child:
+                    Container(), // Transparent container for gesture detection
               ),
             ),
             Positioned(
@@ -92,10 +97,10 @@ class ImageBuilder extends MarkdownElementBuilder {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.black54,
-                      borderRadius: BorderRadius.circular(20),
+                      color: colors.ink.withValues(alpha: 0.54),
+                      borderRadius: HappyTheme.inputRadius,
                     ),
-                    child: const Icon(Icons.close, color: Colors.white, size: 24),
+                    child: Icon(Icons.close, color: colors.surface, size: 24),
                   ),
                 ),
               ),
@@ -107,11 +112,12 @@ class ImageBuilder extends MarkdownElementBuilder {
   }
 
   void _showWebFullScreenImage(String url) {
+    final colors = happyColors(parentContext);
     showDialog(
       context: parentContext,
       barrierDismissible: true,
       builder: (ctx) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
+        backgroundColor: colors.ink,
         child: Stack(
           children: [
             Center(
@@ -133,10 +139,10 @@ class ImageBuilder extends MarkdownElementBuilder {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(20),
+                    color: colors.ink.withValues(alpha: 0.54),
+                    borderRadius: HappyTheme.inputRadius,
                   ),
-                  child: const Icon(Icons.close, color: Colors.white, size: 24),
+                  child: Icon(Icons.close, color: colors.surface, size: 24),
                 ),
               ),
             ),
@@ -155,8 +161,12 @@ class ImageBuilder extends MarkdownElementBuilder {
     showDialog(
       context: parentContext,
       builder: (ctx) => AlertDialog(
-        title: Text(kIsWeb ? parentContext.l10n.openImage : parentContext.l10n.saveImage),
-        content: Text(kIsWeb ? parentContext.l10n.openImageQuestion : parentContext.l10n.saveImageQuestion),
+        title: Text(kIsWeb
+            ? parentContext.l10n.openImage
+            : parentContext.l10n.saveImage),
+        content: Text(kIsWeb
+            ? parentContext.l10n.openImageQuestion
+            : parentContext.l10n.saveImageQuestion),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -167,7 +177,8 @@ class ImageBuilder extends MarkdownElementBuilder {
               Navigator.pop(ctx);
               await _saveImage(url);
             },
-            child: Text(kIsWeb ? parentContext.l10n.open : parentContext.l10n.save),
+            child: Text(
+                kIsWeb ? parentContext.l10n.open : parentContext.l10n.save),
           ),
         ],
       ),
@@ -180,8 +191,12 @@ class ImageBuilder extends MarkdownElementBuilder {
 
     if (parentContext.mounted) {
       final message = result
-          ? (kIsWeb ? parentContext.l10n.downloadTriggered : parentContext.l10n.imageSaved)
-          : (kIsWeb ? parentContext.l10n.failedToDownloadImage : parentContext.l10n.failedToSaveImage);
+          ? (kIsWeb
+              ? parentContext.l10n.downloadTriggered
+              : parentContext.l10n.imageSaved)
+          : (kIsWeb
+              ? parentContext.l10n.failedToDownloadImage
+              : parentContext.l10n.failedToSaveImage);
       Util.showInfo(ScaffoldMessenger.of(parentContext), message);
     }
   }

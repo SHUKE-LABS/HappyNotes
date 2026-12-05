@@ -18,6 +18,7 @@ import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 
 class SearchResultsPage extends StatefulWidget {
   final String query;
@@ -55,13 +56,15 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       appBar: AppBar(
         title: TappableAppBarTitle(
           title: l10n.searchFor(widget.query),
-          onTap: () => NavigationHelper.showTagInputDialog(context, replacePage: true),
+          onTap: () =>
+              NavigationHelper.showTagInputDialog(context, replacePage: true),
           onLongPress: () async {
             final navigator = Navigator.of(context);
             final tagCloudController = TagCloudController();
             final tagData = await tagCloudController.loadTagCloud(context);
             if (!mounted) return;
-            NavigationHelper.showTagDiagram(navigator.context, tagData, myNotesOnly: true);
+            NavigationHelper.showTagDiagram(navigator.context, tagData,
+                myNotesOnly: true);
           },
         ),
         actions: [
@@ -74,7 +77,8 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => TagNotes(tag: widget.query, myNotesOnly: true),
+                    builder: (context) =>
+                        TagNotes(tag: widget.query, myNotesOnly: true),
                   ),
                 );
               },
@@ -113,7 +117,13 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
-          child: Text(l10n.errorPrefix(searchProvider.error!), style: const TextStyle(color: Colors.red)),
+          child: Text(
+            l10n.errorPrefix(searchProvider.error!),
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: happyColors(context).danger),
+          ),
         ),
       );
     }
@@ -132,8 +142,10 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
               showDateHeader: true,
               callbacks: ListItemCallbacks<Note>(
                 onTap: (note) async {
-                  final result =
-                      await Navigator.push(context, MaterialPageRoute(builder: (context) => NoteDetail(note: note)));
+                  final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => NoteDetail(note: note)));
                   if (result == true && mounted) {
                     final searchProvider = context.read<SearchProvider>();
                     navigateToPage(searchProvider.currentPage);
@@ -143,7 +155,9 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                   final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => NoteDetail(note: note, enterEditing: note.userId == UserSession().id)));
+                          builder: (context) => NoteDetail(
+                              note: note,
+                              enterEditing: note.userId == UserSession().id)));
                   if (result == true && mounted) {
                     final searchProvider = context.read<SearchProvider>();
                     navigateToPage(searchProvider.currentPage);
@@ -152,20 +166,25 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 onDelete: (note) async {
                   final result = await searchProvider.deleteNote(note.id);
                   if (result.isSuccess && mounted) {
-                    Util.showInfo(ScaffoldMessenger.of(context), l10n.noteDeletedSuccessfully);
+                    Util.showInfo(ScaffoldMessenger.of(context),
+                        l10n.noteDeletedSuccessfully);
                   } else if (result.isError && mounted) {
-                    Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+                    Util.showError(
+                        ScaffoldMessenger.of(context), result.errorMessage!);
                   }
                 },
                 onTogglePrivacy: (note) async {
-                  final result = await searchProvider.setNotePrivacy(note.id, !note.isPrivate);
+                  final result = await searchProvider.setNotePrivacy(
+                      note.id, !note.isPrivate);
                   if (result.isError && mounted) {
-                    Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+                    Util.showError(
+                        ScaffoldMessenger.of(context), result.errorMessage!);
                   }
                 },
               ),
               noteCallbacks: NoteListCallbacks(
-                onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
+                onTagTap: (note, tag) =>
+                    NavigationHelper.onTagTap(context, note, tag),
                 onRefresh: () {
                   final searchProvider = context.read<SearchProvider>();
                   return navigateToPage(searchProvider.currentPage);

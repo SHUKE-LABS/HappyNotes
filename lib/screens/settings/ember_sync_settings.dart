@@ -7,6 +7,8 @@ import '../../utils/util.dart';
 import 'add_ember_account.dart';
 import 'ember_sync_settings_controller.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class EmberSyncSettings extends StatefulWidget {
   const EmberSyncSettings({super.key});
@@ -16,7 +18,8 @@ class EmberSyncSettings extends StatefulWidget {
 }
 
 class EmberSyncSettingsState extends State<EmberSyncSettings> {
-  final EmberSyncSettingsController _settingsController = locator<EmberSyncSettingsController>();
+  final EmberSyncSettingsController _settingsController =
+      locator<EmberSyncSettingsController>();
   bool _isLoading = true;
   bool _hasLoaded = false;
 
@@ -47,13 +50,15 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
   }
 
   Color _statusColor(EmberUserAccount account) {
-    if (account.isActive) return Colors.green;
-    if (account.isDisabled) return Colors.orange;
-    return Colors.red;
+    final colors = happyColors(context);
+    if (account.isActive) return colors.ink;
+    if (account.isDisabled) return colors.warn;
+    return colors.danger;
   }
 
   Widget _buildAccountCard(EmberUserAccount account) {
     final iconOnly = MediaQuery.of(context).size.width < 600;
+    final colors = happyColors(context);
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -64,28 +69,38 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
           children: [
             SelectableText(
               account.emberUrl,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: _statusColor(account).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
+                color: account.isActive
+                    ? colors.successBackground
+                    : account.isDisabled
+                        ? colors.warnBackground
+                        : colors.danger.withValues(alpha: 0.12),
+                borderRadius: HappyTheme.pillRadius,
               ),
               child: Text(
                 _statusText(account.status, context.l10n),
-                style: TextStyle(
-                  color: _statusColor(account),
-                  fontWeight: FontWeight.bold,
-                ),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: _statusColor(account),
+                      fontWeight: FontWeight.bold,
+                    ),
               ),
             ),
             if (account.lastError?.isNotEmpty == true) ...[
               const SizedBox(height: 8),
               Text(
                 account.lastError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: colors.danger),
               ),
             ],
             const SizedBox(height: 8),
@@ -93,7 +108,10 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
               children: [
                 Text(
                   '${context.l10n.syncMode}: ',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 TextButton(
                   onPressed: () => _runAction(
@@ -113,9 +131,11 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                   if (account.isActive || account.isDisabled)
                     _actionButton(
                       icon: account.isActive ? Icons.pause : Icons.play_arrow,
-                      label: account.isActive ? context.l10n.disable : context.l10n.activate,
+                      label: account.isActive
+                          ? context.l10n.disable
+                          : context.l10n.activate,
                       iconOnly: iconOnly,
-                      color: account.isActive ? Colors.orange : Colors.green,
+                      color: account.isActive ? colors.warn : colors.accent,
                       onPressed: () => _runAction(
                         () => account.isActive
                             ? _settingsController.disable(context, account.id)
@@ -126,7 +146,7 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                     icon: Icons.send,
                     label: context.l10n.test,
                     iconOnly: iconOnly,
-                    color: Colors.blue,
+                    color: colors.accent,
                     onPressed: () => _runAction(
                       () => _settingsController.test(context, account.id),
                       successMessage: context.l10n.emberTestSucceeded,
@@ -136,9 +156,11 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                     icon: Icons.delete,
                     label: context.l10n.delete,
                     iconOnly: iconOnly,
-                    color: Colors.red,
+                    color: colors.danger,
                     onPressed: () async {
-                      if (await DialogService.showConfirmDialog(context) == true && mounted) {
+                      if (await DialogService.showConfirmDialog(context) ==
+                              true &&
+                          mounted) {
                         await _runAction(
                           () => _settingsController.delete(context, account.id),
                         );
@@ -193,11 +215,12 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.sync_disabled, size: 64, color: Colors.grey),
+          Icon(Icons.sync_disabled,
+              size: 64, color: happyColors(context).muted),
           SizedBox(height: 16),
           Text(
             context.l10n.noEmberAccounts,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           SizedBox(height: 8),
           Text(context.l10n.tapAddToConfigure),
@@ -233,7 +256,8 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
                 : ListView.builder(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: _settingsController.emberAccounts.length,
-                    itemBuilder: (_, index) => _buildAccountCard(_settingsController.emberAccounts[index]),
+                    itemBuilder: (_, index) => _buildAccountCard(
+                        _settingsController.emberAccounts[index]),
                   ),
       ),
     );

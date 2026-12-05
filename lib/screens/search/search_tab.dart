@@ -4,6 +4,8 @@ import 'package:happy_notes/screens/search/search_results_page.dart';
 import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class SearchTab extends StatefulWidget {
   const SearchTab({super.key});
@@ -76,7 +78,8 @@ class SearchTabState extends State<SearchTab> {
       return '$year-$month-$day';
     }
 
-    final numericPattern = RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
+    final numericPattern =
+        RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
     final numericMatch = numericPattern.firstMatch(input);
     if (numericMatch != null) {
       final year = numericMatch.group(1);
@@ -91,6 +94,7 @@ class SearchTabState extends State<SearchTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.search),
@@ -111,7 +115,7 @@ class SearchTabState extends State<SearchTab> {
                   onPressed: () => _controller.clear(),
                 ),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: HappyTheme.inputRadius,
                 ),
               ),
               textInputAction: TextInputAction.search,
@@ -122,16 +126,22 @@ class SearchTabState extends State<SearchTab> {
               opacity: 0.6,
               child: Column(
                 children: [
-                  const Icon(Icons.search, size: 64, color: Colors.grey),
+                  Icon(Icons.search, size: 64, color: colors.muted),
                   const SizedBox(height: 12),
                   Text(
                     l10n.searchYourNotes,
-                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyLarge
+                        ?.copyWith(color: colors.muted),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     l10n.dateFormats,
-                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: colors.muted),
                   ),
                 ],
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:happy_notes/utils/util.dart'; // Import Util
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 
 class PaginationControls extends StatefulWidget {
   final int currentPage;
@@ -40,7 +41,8 @@ class PaginationControlsState extends State<PaginationControls> {
       widget.navigateToPage(newPage);
       _hidePageSelector();
     } else {
-      Util.showError(ScaffoldMessenger.of(context), context.l10n.invalidPageNumber);
+      Util.showError(
+          ScaffoldMessenger.of(context), context.l10n.invalidPageNumber);
     }
   }
 
@@ -72,6 +74,7 @@ class PaginationControlsState extends State<PaginationControls> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = happyColors(context);
     return Stack(
       children: [
         // This transparent container ensures the GestureDetector covers the whole area
@@ -102,10 +105,10 @@ class PaginationControlsState extends State<PaginationControls> {
                   onLongPress: _showPageSelector,
                   child: Text(
                     context.l10n.pageOf(widget.currentPage, widget.totalPages),
-                    style: const TextStyle(
-                      decoration: TextDecoration.underline,
-                      color: Colors.blue,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          decoration: TextDecoration.underline,
+                          color: colors.accent,
+                        ),
                   ),
                 )
               else

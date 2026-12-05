@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../../l10n/localizations.dart';
+import '../../../theme/happy_colors.dart';
 
 // Stub implementation for non-web platforms
-Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress, {bool isFullScreen = false}) {
+Widget createWebImage(
+    String src, VoidCallback? onTap, VoidCallback? onLongPress,
+    {bool isFullScreen = false}) {
   if (isFullScreen) {
     return Image.network(
       src,
@@ -33,17 +36,23 @@ Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.broken_image, color: Colors.grey),
+                    Icon(Icons.broken_image, color: happyColors(context).muted),
                     const SizedBox(height: 4),
                     Text(
                       context.l10n.failedToLoadImage,
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontSize: 12),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       src.length > 40 ? '${src.substring(0, 40)}...' : src,
-                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(fontSize: 10),
                     ),
                   ],
                 ),

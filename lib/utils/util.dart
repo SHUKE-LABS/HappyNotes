@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../theme/happy_theme.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:intl/intl.dart';
 
@@ -8,10 +9,11 @@ import '../l10n/localizations.dart';
 import 'timezone_helper.dart';
 
 class Util {
-  static void showError(ScaffoldMessengerState scaffoldMessengerState, String errorMessage) {
+  static void showError(
+      ScaffoldMessengerState scaffoldMessengerState, String errorMessage) {
     scaffoldMessengerState.showSnackBar(SnackBar(
       content: Text(errorMessage),
-      backgroundColor: Colors.orange,
+      backgroundColor: HappyTheme.warn,
     ));
   }
 
@@ -35,14 +37,16 @@ class Util {
     );
   }
 
-  static void showInfo(ScaffoldMessengerState scaffoldMessengerState, String message) {
+  static void showInfo(
+      ScaffoldMessengerState scaffoldMessengerState, String message) {
     scaffoldMessengerState.showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: Colors.blue, // Optional: Set a different background color for info messages
+      backgroundColor: HappyTheme.ink,
     ));
   }
 
-  static void showInfoDialog(BuildContext context, String title, String message) {
+  static void showInfoDialog(
+      BuildContext context, String title, String message) {
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -62,7 +66,8 @@ class Util {
     );
   }
 
-  static Future<String?> showInputDialog(BuildContext context, String title, String hintText) async {
+  static Future<String?> showInputDialog(
+      BuildContext context, String title, String hintText) async {
     TextEditingController controller = TextEditingController();
     return showDialog<String>(
       context: context,
@@ -111,7 +116,8 @@ class Util {
             onSubmitted: (value) {
               // Submit as 'go' action on Enter
               if (controller.text.isNotEmpty) {
-                Navigator.of(context).pop({'action': 'go', 'text': controller.text});
+                Navigator.of(context)
+                    .pop({'action': 'go', 'text': controller.text});
               } else {
                 Navigator.of(context).pop(); // Mimic Cancel if empty
               }
@@ -124,7 +130,8 @@ class Util {
               child: TextButton(
                 onPressed: () {
                   if (controller.text.isNotEmpty) {
-                    Navigator.of(context).pop({'action': 'go', 'text': controller.text});
+                    Navigator.of(context)
+                        .pop({'action': 'go', 'text': controller.text});
                   } else {
                     // Optionally show a message that input is needed for go
                     // Or just do nothing / mimic cancel
@@ -150,7 +157,9 @@ class Util {
     );
   }
 
-  static String formatUnixTimestampToLocalDate(int unixTimestamp, String strFormat, {String? timezone}) {
+  static String formatUnixTimestampToLocalDate(
+      int unixTimestamp, String strFormat,
+      {String? timezone}) {
     final dateTime = DateTime.fromMillisecondsSinceEpoch(unixTimestamp * 1000);
 
     if (timezone != null) {
@@ -201,7 +210,9 @@ class Util {
         Positioned(
           right: 0,
           bottom: 0,
-          child: Icon(AppConfig.privateNoteOnlyIsEnabled ? Icons.lock : Icons.public, size: 12),
+          child: Icon(
+              AppConfig.privateNoteOnlyIsEnabled ? Icons.lock : Icons.public,
+              size: 12),
         ),
       ],
     );

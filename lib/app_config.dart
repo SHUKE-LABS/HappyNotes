@@ -200,7 +200,7 @@ class AppConfig {
     final override = _overrides[AppConstants.fontFamily];
     if (override != null) return override;
     final fontFamily = UserSession().settings(AppConstants.fontFamily);
-    return fontFamily ?? 'Noto Sans';
+    return fontFamily ?? 'Nunito';
   }
 
   static String get version {

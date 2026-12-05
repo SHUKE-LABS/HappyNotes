@@ -21,6 +21,7 @@ import '../components/controllers/tag_cloud_controller.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import '../components/tappable_app_bar_title.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -65,8 +66,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _handleAppResumed();
     }
 
-    _wasInBackground =
-        (state == AppLifecycleState.paused || state == AppLifecycleState.hidden || state == AppLifecycleState.inactive);
+    _wasInBackground = (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.inactive);
   }
 
   void _handleAppResumed() {
@@ -76,7 +78,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final notesProvider = Provider.of<NotesProvider>(context, listen: false);
 
     // Auto-reload if logged in but notes list is empty (iOS Safari memory management fix)
-    if (authProvider.isAuthenticated && notesProvider.notes.isEmpty && !notesProvider.isLoadingList) {
+    if (authProvider.isAuthenticated &&
+        notesProvider.notes.isEmpty &&
+        !notesProvider.isLoadingList) {
       notesProvider.loadPage(1);
     }
   }
@@ -114,8 +118,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
         ],
         title: TappableAppBarTitle(
-          title:
-              AppConfig.envName == 'production' ? l10n.myNotes : '${l10n.myNotes} [${AppConfig.envName.toUpperCase()}]',
+          title: AppConfig.envName == 'production'
+              ? l10n.myNotes
+              : '${l10n.myNotes} [${AppConfig.envName.toUpperCase()}]',
           onTap: () => NavigationHelper.showTagInputDialog(context),
           onLongPress: () async {
             final navigator = Navigator.of(context);
@@ -139,7 +144,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     FloatingPagination(
                       currentPage: notesProvider.currentPage,
                       totalPages: notesProvider.totalPages,
-                      navigateToPage: (pageNumber) => navigateToPage(pageNumber),
+                      navigateToPage: (pageNumber) =>
+                          navigateToPage(pageNumber),
                     ),
                 ],
               );
@@ -165,7 +171,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
           if (!mounted) return;
           if (savedNote != null) {
             if (provider.currentPage == 1) {
-              if (_scrollController.hasClients && _scrollController.offset > 0) {
+              if (_scrollController.hasClients &&
+                  _scrollController.offset > 0) {
                 _scrollController.animateTo(
                   0,
                   duration: const Duration(milliseconds: 300),
@@ -183,6 +190,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildBody(NotesProvider notesProvider) {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     if (notesProvider.isLoadingList) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -198,15 +206,15 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.cloud_off,
                     size: 48,
-                    color: Colors.grey,
+                    color: colors.muted,
                   ),
                   const SizedBox(height: 16),
                   Text(
                     l10n.unableToLoadNotes,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   Padding(
@@ -214,7 +222,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                     child: Text(
                       notesProvider.listError!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 14, color: Colors.grey),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: colors.muted),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -249,15 +260,15 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         Text(
                           l10n.noNotesAvailable,
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16),
+                          style: Theme.of(context).textTheme.bodyLarge,
                         ),
                         SizedBox(height: 12),
                         Text(
                           l10n.pullDownToRefresh,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(color: colors.muted),
                         ),
                       ],
                     ),
@@ -293,7 +304,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 final saved = await Navigator.push<bool>(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => NoteDetail(note: note, enterEditing: note.userId == UserSession().id),
+                    builder: (context) => NoteDetail(
+                        note: note,
+                        enterEditing: note.userId == UserSession().id),
                   ),
                 );
                 _handleEditResult(saved);
@@ -301,19 +314,23 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onDelete: (note) async {
                 final result = await notesProvider.deleteNote(note.id);
                 if (!result.isSuccess && mounted) {
-                  Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+                  Util.showError(
+                      ScaffoldMessenger.of(context), result.errorMessage!);
                 }
               },
               onTogglePrivacy: (note) async {
-                final result = await notesProvider.setNotePrivacy(note.id, !note.isPrivate);
+                final result = await notesProvider.setNotePrivacy(
+                    note.id, !note.isPrivate);
                 if (!result.isSuccess && mounted) {
-                  Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+                  Util.showError(
+                      ScaffoldMessenger.of(context), result.errorMessage!);
                 }
               },
             ),
             noteCallbacks: NoteListCallbacks(
               onRefresh: refreshPage,
-              onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
+              onTagTap: (note, tag) =>
+                  NavigationHelper.onTagTap(context, note, tag),
               onDateHeaderTap: (date) => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -322,7 +339,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             ),
             config: const ListItemConfig(
-              showDate: false, // Don't show individual dates when showDateHeader is true
+              showDate:
+                  false, // Don't show individual dates when showDateHeader is true
               showAuthor: false,
               enableDismiss: true,
             ),
@@ -340,6 +358,7 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildSyncStatus(NotesProvider notesProvider) {
     final lastSyncedAt = notesProvider.lastSyncedAt;
+    final colors = happyColors(context);
     final children = <Widget>[];
 
     if (lastSyncedAt != null) {
@@ -355,7 +374,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   Localizations.localeOf(context).toString(),
                 ).format(lastSyncedAt),
               ),
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: colors.muted, fontSize: 12),
             ),
           ),
         ),

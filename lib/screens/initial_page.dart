@@ -4,6 +4,7 @@ import 'package:happy_notes/screens/main_menu.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'account/login.dart';
 import '../l10n/localizations.dart';
+import '../theme/happy_colors.dart';
 
 class InitialPage extends StatefulWidget {
   const InitialPage({super.key});
@@ -38,13 +39,14 @@ class InitialPageState extends State<InitialPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                  Icon(Icons.error_outline,
+                      size: 48, color: happyColors(context).danger),
                   const SizedBox(height: 16),
                   Text(context.l10n.authenticationError),
                   const SizedBox(height: 8),
                   Text(
                     authProvider.error!,
-                    style: const TextStyle(fontSize: 12),
+                    style: Theme.of(context).textTheme.bodySmall,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 16),

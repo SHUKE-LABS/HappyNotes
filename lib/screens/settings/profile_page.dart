@@ -5,6 +5,7 @@ import 'package:happy_notes/screens/settings/change_password_page.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -28,10 +29,14 @@ class ProfilePage extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Text(
-                    controller.errorMessage == 'Failed to load profile information.'
+                    controller.errorMessage ==
+                            'Failed to load profile information.'
                         ? context.l10n.failedToLoadProfile
                         : controller.errorMessage!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: happyColors(context).danger),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -49,9 +54,10 @@ class ProfilePage extends StatelessWidget {
                         radius: 30,
                         backgroundImage: NetworkImage(user.gravatar),
                         onBackgroundImageError: (_, __) {},
-                        backgroundColor: Colors.grey[300],
+                        backgroundColor: happyColors(context).line,
                       ),
-                      title: Text(user.username, style: Theme.of(context).textTheme.titleLarge),
+                      title: Text(user.username,
+                          style: Theme.of(context).textTheme.titleLarge),
                       subtitle: Text(user.email),
                     ),
                     ListTile(
@@ -69,7 +75,9 @@ class ProfilePage extends StatelessWidget {
                       onTap: () async {
                         final result = await Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => ChangePasswordPage(controller: controller)),
+                          MaterialPageRoute(
+                              builder: (context) =>
+                                  ChangePasswordPage(controller: controller)),
                         );
 
                         if (result == true && context.mounted) {
@@ -99,7 +107,8 @@ class ProfilePage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.couldNotLaunchGravatar(e.toString()))),
+          SnackBar(
+              content: Text(context.l10n.couldNotLaunchGravatar(e.toString()))),
         );
       }
     }

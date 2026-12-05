@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'page_selector.dart';
+import '../../theme/happy_colors.dart';
 
 class FloatingPagination extends StatefulWidget {
   final int currentPage;
@@ -41,13 +42,14 @@ class FloatingPaginationState extends State<FloatingPagination> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = happyColors(context);
     return Stack(
       children: [
         if (showPageSelector)
           GestureDetector(
             onTap: _handleCancel,
             child: Container(
-              color: Colors.black54,
+              color: colors.ink.withValues(alpha: 0.54),
               child: Center(
                 child: Material(
                   color: Colors.transparent,
@@ -74,8 +76,12 @@ class FloatingPaginationState extends State<FloatingPagination> {
                     child: FloatingActionButton(
                       heroTag: 'prevPage',
                       mini: true,
-                      onPressed: widget.currentPage == 1 ? null : () => widget.navigateToPage(widget.currentPage - 1),
-                      backgroundColor: widget.currentPage == 1 ? Colors.grey.shade400 : const Color(0xFFEBDDFF),
+                      onPressed: widget.currentPage == 1
+                          ? null
+                          : () => widget.navigateToPage(widget.currentPage - 1),
+                      backgroundColor: widget.currentPage == 1
+                          ? colors.disabledBackground
+                          : colors.accentSoft,
                       child: const Icon(Icons.arrow_upward),
                     ),
                   ),
@@ -89,12 +95,13 @@ class FloatingPaginationState extends State<FloatingPagination> {
                       heroTag: 'currPage',
                       mini: true,
                       onPressed: null,
-                      backgroundColor: const Color(0xFFEBDDFF),
+                      backgroundColor: colors.accentSoft,
                       child: Text(
                         '${widget.currentPage}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colors.ink,
+                            ),
                       ),
                     ),
                   ),
@@ -110,8 +117,9 @@ class FloatingPaginationState extends State<FloatingPagination> {
                       onPressed: widget.currentPage == widget.totalPages
                           ? null
                           : () => widget.navigateToPage(widget.currentPage + 1),
-                      backgroundColor:
-                          widget.currentPage == widget.totalPages ? Colors.grey.shade400 : const Color(0xFFEBDDFF),
+                      backgroundColor: widget.currentPage == widget.totalPages
+                          ? colors.disabledBackground
+                          : colors.accentSoft,
                       child: const Icon(Icons.arrow_downward),
                     ),
                   ),

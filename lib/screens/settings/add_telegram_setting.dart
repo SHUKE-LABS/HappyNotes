@@ -6,6 +6,7 @@ import 'telegram_sync_settings_controller.dart';
 import '../../utils/util.dart'; // Import Util
 import '../../services/entitlement_gate.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class AddTelegramSetting extends StatefulWidget {
   final TelegramSettings? setting;
@@ -24,7 +25,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
   final _formKey = GlobalKey<FormState>();
   int _syncType = 3;
   bool _isLoading = false;
-  final TelegramSyncSettingsController _settingsController = locator<TelegramSyncSettingsController>();
+  final TelegramSyncSettingsController _settingsController =
+      locator<TelegramSyncSettingsController>();
 
   @override
   void initState() {
@@ -65,7 +67,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
           labelText: label,
           hintText: hint,
           border: const OutlineInputBorder(),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           errorMaxLines: 2,
         ),
         validator: validator ??
@@ -119,7 +122,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
       if (mounted) {
         if (!context.mounted) return;
         if (!await EntitlementGate.present(context, e)) {
-          Util.showError(messenger, context.l10n.failedToSaveSettings(e.toString()));
+          Util.showError(
+              messenger, context.l10n.failedToSaveSettings(e.toString()));
         }
       }
     } finally {
@@ -132,12 +136,13 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.addTelegramAccount),
         actions: [
           if (_isLoading)
-            const Center(
+            Center(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16.0),
                 child: SizedBox(
@@ -145,7 +150,7 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.surface),
                   ),
                 ),
               ),
@@ -167,17 +172,15 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                     children: [
                       Text(
                         l10n.syncSettings,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
                         decoration: InputDecoration(
                           labelText: l10n.sourceNote,
                           border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          contentPadding: EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
                         ),
                         initialValue: _syncType,
                         items: [
@@ -198,7 +201,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                             child: Text(l10n.notesWithSpecificTag),
                           ),
                         ],
-                        onChanged: (value) => setState(() => _syncType = value!),
+                        onChanged: (value) =>
+                            setState(() => _syncType = value!),
                         validator: (value) {
                           if (value == null) {
                             return l10n.selectSourceNoteType;
@@ -213,7 +217,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                           label: l10n.tag,
                           hint: l10n.tagHint,
                           validator: (value) {
-                            if (_syncType == 4 && (value == null || value.trim().isEmpty)) {
+                            if (_syncType == 4 &&
+                                (value == null || value.trim().isEmpty)) {
                               return l10n.tagRequiredForSync;
                             }
                             return null;
@@ -253,22 +258,26 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: Theme.of(context).primaryColor,
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.accent,
+                    foregroundColor: colors.surface,
                   ),
                   onPressed: _isLoading ? null : _saveSetting,
                   child: _isLoading
-                      ? const SizedBox(
+                      ? SizedBox(
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(colors.surface),
                           ),
                         )
                       : Text(
                           l10n.saveSettings,
-                          style: TextStyle(fontSize: 16),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelLarge
+                              ?.copyWith(fontSize: 16),
                         ),
                 ),
               ),

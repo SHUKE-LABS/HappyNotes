@@ -88,7 +88,9 @@ class EntitlementStatusCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             displayError,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
           ),
         ],
         if (!isLoading && onRetry != null)
@@ -129,7 +131,9 @@ class EntitlementStatusCard extends StatelessWidget {
         ..add(
           Text(
             displayError,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
           ),
         );
       if (onRetry != null) {

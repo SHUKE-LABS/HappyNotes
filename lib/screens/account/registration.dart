@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../utils/util.dart';
 import '../main_menu.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class Registration extends StatefulWidget {
   const Registration({Key? key, required this.title}) : super(key: key);
@@ -55,7 +56,8 @@ class _RegistrationState extends State<Registration> {
     return null;
   }
 
-  Future<void> _registerUser(BuildContext context, AuthProvider authProvider) async {
+  Future<void> _registerUser(
+      BuildContext context, AuthProvider authProvider) async {
     if (!_formKey.currentState!.validate()) return;
 
     final username = _usernameController.text;
@@ -75,7 +77,8 @@ class _RegistrationState extends State<Registration> {
       );
     } else if (mounted) {
       // Error is stored in authProvider.error
-      final errorMessage = authProvider.error ?? context.l10n.registrationFailed;
+      final errorMessage =
+          authProvider.error ?? context.l10n.registrationFailed;
       Util.showError(scaffoldMessenger, errorMessage);
     }
   }
@@ -101,7 +104,8 @@ class _RegistrationState extends State<Registration> {
               ),
               const SizedBox(height: 32),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                 child: TextFormField(
                   controller: _usernameController,
                   decoration: InputDecoration(
@@ -112,7 +116,8 @@ class _RegistrationState extends State<Registration> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                 child: TextFormField(
                   controller: _emailController,
                   decoration: InputDecoration(
@@ -123,7 +128,8 @@ class _RegistrationState extends State<Registration> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
                 child: Consumer<AuthProvider>(
                   builder: (context, authProvider, child) {
                     return TextFormField(
@@ -134,20 +140,25 @@ class _RegistrationState extends State<Registration> {
                         labelText: l10n.password,
                       ),
                       validator: (value) => _validatePassword(value, l10n),
-                      onFieldSubmitted: (_) => _registerUser(context, authProvider),
+                      onFieldSubmitted: (_) =>
+                          _registerUser(context, authProvider),
                     );
                   },
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16.0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16.0),
                 child: Consumer<AuthProvider>(
                   builder: (context, authProvider, child) {
                     return Center(
                       child: ElevatedButton(
-                        onPressed: authProvider.isLoading ? null : () => _registerUser(context, authProvider),
+                        onPressed: authProvider.isLoading
+                            ? null
+                            : () => _registerUser(context, authProvider),
                         child: authProvider.isLoading
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? CircularProgressIndicator(
+                                color: happyColors(context).surface)
                             : Text(l10n.register),
                       ),
                     );

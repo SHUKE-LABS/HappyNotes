@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_selectionarea/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
+import '../../../theme/happy_theme.dart';
 
 class CodeElementBuilder extends MarkdownElementBuilder {
+  final Color codeColor;
+
+  CodeElementBuilder({Color? codeColor})
+      : codeColor = codeColor ?? HappyTheme.codeForeground;
+
   bool _isMultipleLine(md.Element element) {
-    return element.attributes['class'] != null || element.textContent.contains("\n");
+    return element.attributes['class'] != null ||
+        element.textContent.contains("\n");
   }
 
   @override
@@ -15,8 +22,7 @@ class CodeElementBuilder extends MarkdownElementBuilder {
         width: double.infinity, // Use full available width
         child: Text(
           element.textContent,
-          style:
-              TextStyle(fontSize: preferredStyle!.fontSize, height: preferredStyle.height, color: preferredStyle.color),
+          style: preferredStyle,
         ),
       );
     } else {
@@ -25,7 +31,7 @@ class CodeElementBuilder extends MarkdownElementBuilder {
         padding: const EdgeInsets.fromLTRB(2, 0, 2, 0),
         child: Text(
           element.textContent,
-          style: TextStyle(fontSize: preferredStyle!.fontSize, height: preferredStyle.height, color: Colors.green),
+          style: preferredStyle?.copyWith(color: codeColor),
         ),
       );
     }

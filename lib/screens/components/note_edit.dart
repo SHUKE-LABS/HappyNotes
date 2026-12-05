@@ -15,6 +15,8 @@ import 'controllers/tag_controller.dart';
 import 'controllers/html_to_markdown_converter.dart';
 import 'markdown_toolbar.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class NoteEdit extends StatefulWidget {
   final Note? note;
@@ -50,7 +52,8 @@ class NoteEditState extends State<NoteEdit> {
       clipboardService: clipboardService,
       htmlToMarkdownConverter: htmlToMarkdownConverter,
     );
-    tagController = TagController(noteTagService: noteTagService, noteEditController: noteEditController);
+    tagController = TagController(
+        noteTagService: noteTagService, noteEditController: noteEditController);
     final noteModel = context.read<NoteModel>();
     noteEditController.initialize(noteModel, widget.note, context);
   }
@@ -75,7 +78,8 @@ class NoteEditState extends State<NoteEdit> {
     return Consumer<NoteModel>(builder: (context, noteModel, child) {
       final screenWidth = MediaQuery.of(context).size.width;
       final isSmallScreen = screenWidth < 400;
-      final isMobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+      final isMobile = defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS;
 
       final toolbar = MarkdownToolbar(
         textController: noteEditController.textController,
@@ -92,8 +96,10 @@ class NoteEditState extends State<NoteEdit> {
           noteEditController.textController.selection.baseOffset,
           context,
         ),
-        onImageUpload: () => noteEditController.pickAndUploadImage(context, noteModel),
-        onPaste: () async => await noteEditController.pasteFromClipboard(context, noteModel),
+        onImageUpload: () =>
+            noteEditController.pickAndUploadImage(context, noteModel),
+        onPaste: () async =>
+            await noteEditController.pasteFromClipboard(context, noteModel),
         isUploading: noteModel.isUploading,
         isPasting: noteModel.isPasting,
         isSmallScreen: isSmallScreen,
@@ -118,6 +124,7 @@ class NoteEditState extends State<NoteEdit> {
   }
 
   Widget _buildFloatingButtons(NoteModel noteModel) {
+    final colors = happyColors(context);
     return Opacity(
       opacity: 0.7,
       child: Row(
@@ -128,7 +135,7 @@ class NoteEditState extends State<NoteEdit> {
             color: Colors.transparent,
             child: InkWell(
               onTap: widget.isSaving ? null : () => noteModel.togglePrivate(),
-              borderRadius: BorderRadius.circular(20.0),
+              borderRadius: HappyTheme.inputRadius,
               child: Container(
                 padding: const EdgeInsets.all(8.0),
                 decoration: BoxDecoration(
@@ -136,7 +143,7 @@ class NoteEditState extends State<NoteEdit> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
+                      color: colors.ink.withValues(alpha: 0.15),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
@@ -144,7 +151,8 @@ class NoteEditState extends State<NoteEdit> {
                 ),
                 child: Icon(
                   noteModel.isPrivate ? Icons.lock : Icons.lock_open,
-                  color: noteModel.isPrivate ? Colors.blue : Colors.grey,
+                  color:
+                      noteModel.isPrivate ? colors.privateAccent : colors.muted,
                   size: 20.0,
                 ),
               ),
@@ -156,8 +164,10 @@ class NoteEditState extends State<NoteEdit> {
             color: Colors.transparent,
             child: InkWell(
               key: const ValueKey<String>('e2e-note-save'),
-              onTap: (widget.isSaving || noteModel.isUploading) ? null : widget.onSubmit,
-              borderRadius: BorderRadius.circular(20.0),
+              onTap: (widget.isSaving || noteModel.isUploading)
+                  ? null
+                  : widget.onSubmit,
+              borderRadius: HappyTheme.inputRadius,
               child: Container(
                 padding: const EdgeInsets.all(10.0),
                 decoration: BoxDecoration(
@@ -165,7 +175,7 @@ class NoteEditState extends State<NoteEdit> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.2),
+                      color: colors.ink.withValues(alpha: 0.2),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -196,9 +206,12 @@ class NoteEditState extends State<NoteEdit> {
   }
 
   Widget _buildEditor(NoteModel noteModel) {
-    const baseBorderColor = Colors.grey;
-    final focusedBorderColor = noteModel.isPrivate ? Colors.blueAccent : Colors.orangeAccent;
-    final backgroundColor = noteModel.isPrivate ? Colors.blue.shade50 : Colors.white;
+    final colors = happyColors(context);
+    final baseBorderColor = colors.line;
+    final focusedBorderColor =
+        noteModel.isPrivate ? colors.privateAccent : colors.accent;
+    final backgroundColor =
+        noteModel.isPrivate ? colors.privateSoft : colors.surface;
 
     return CallbackShortcuts(
       bindings: {
@@ -230,7 +243,7 @@ class NoteEditState extends State<NoteEdit> {
                   color: hasFocus ? focusedBorderColor : baseBorderColor,
                   width: 2.0,
                 ),
-                borderRadius: BorderRadius.circular(4.0),
+                borderRadius: HappyTheme.inputRadius,
               ),
               child: TextField(
                 key: const ValueKey<String>('e2e-note-editor'),
@@ -243,7 +256,10 @@ class NoteEditState extends State<NoteEdit> {
                 expands: true,
                 enableInteractiveSelection: true,
                 stylusHandwritingEnabled: true,
-                style: const TextStyle(color: Colors.black, height: 1.5),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: colors.ink,
+                      height: 1.5,
+                    ),
                 decoration: InputDecoration(
                   hintText: prompt,
                   border: InputBorder.none,
@@ -252,7 +268,10 @@ class NoteEditState extends State<NoteEdit> {
                 onChanged: (text) {
                   noteModel.content = text;
                   tagController.handleTextChanged(
-                      text, noteEditController.textController.selection, noteModel, context);
+                      text,
+                      noteEditController.textController.selection,
+                      noteModel,
+                      context);
                 },
               ),
             );

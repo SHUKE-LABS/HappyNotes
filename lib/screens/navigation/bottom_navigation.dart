@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 // Constants
-const kSelectedItemColor = Colors.deepPurple;
-const kUnselectedItemColor = Colors.grey;
 const int indexNotes = 0;
 const int indexMemories = 1;
 const int indexSearch = 2;
@@ -24,10 +23,11 @@ class BottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = happyColors(context);
     return BottomNavigationBar(
       currentIndex: currentIndex,
-      selectedItemColor: kSelectedItemColor,
-      unselectedItemColor: kUnselectedItemColor,
+      selectedItemColor: colors.accent,
+      unselectedItemColor: colors.muted,
       type: BottomNavigationBarType.fixed,
       onTap: onTap,
       items: [

@@ -6,6 +6,7 @@ import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/screens/tag_notes/tag_notes.dart';
 import 'package:happy_notes/dependency_injection.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 
 class MyTagsPage extends StatefulWidget {
   const MyTagsPage({super.key});
@@ -87,6 +88,7 @@ class MyTagsPageState extends State<MyTagsPage> {
 
   Widget _buildBody() {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -96,13 +98,21 @@ class MyTagsPageState extends State<MyTagsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
+            Icon(Icons.cloud_off, size: 48, color: colors.muted),
             const SizedBox(height: 16),
-            Text(l10n.unableToLoadTags, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+            Text(l10n.unableToLoadTags,
+                style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+              child: Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: colors.muted),
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
@@ -120,13 +130,20 @@ class MyTagsPageState extends State<MyTagsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.tag, size: 64, color: Colors.grey),
+            Icon(Icons.tag, size: 64, color: colors.muted),
             SizedBox(height: 12),
-            Text(l10n.noTagsYet, style: TextStyle(fontSize: 18, color: Colors.grey)),
+            Text(l10n.noTagsYet,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(color: colors.muted)),
             SizedBox(height: 8),
             Text(
               l10n.addTagsToNotes,
-              style: TextStyle(fontSize: 14, color: Colors.grey),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: colors.muted),
             ),
           ],
         ),

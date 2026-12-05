@@ -15,6 +15,7 @@ import '../../services/seq_logger.dart';
 import '../../services/note_update_coordinator.dart';
 import '../../dependency_injection.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class NoteDetail extends StatefulWidget {
   final Note? note;
@@ -80,7 +81,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       _originalNote = fetchedNote;
       note = fetchedNote;
     } else if (mounted) {
-      Util.showError(ScaffoldMessenger.of(context), context.l10n.failedToLoadNote);
+      Util.showError(
+          ScaffoldMessenger.of(context), context.l10n.failedToLoadNote);
     }
 
     setState(() {
@@ -128,7 +130,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final coordinator = locator<NoteUpdateCoordinator>();
 
     try {
-      SeqLogger.info('NoteDetail._saveNote calling NotesService.update for noteId=$noteId');
+      SeqLogger.info(
+          'NoteDetail._saveNote calling NotesService.update for noteId=$noteId');
       final updatedNote = await notesService.update(
         noteId,
         noteModel.content,
@@ -137,7 +140,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       );
 
       if (updatedNote != null) {
-        SeqLogger.info('NoteDetail._saveNote success: updated note ${updatedNote.id}');
+        SeqLogger.info(
+            'NoteDetail._saveNote success: updated note ${updatedNote.id}');
 
         // Update local note for UI consistency
         note = updatedNote;
@@ -146,7 +150,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
         // Notify all relevant providers about the note update
         coordinator.notifyNoteUpdated(updatedNote);
       } else {
-        SeqLogger.info('NoteDetail._saveNote: no changes detected for noteId=$noteId');
+        SeqLogger.info(
+            'NoteDetail._saveNote: no changes detected for noteId=$noteId');
       }
 
       if (_editingFromDetailPage) {
@@ -173,7 +178,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       });
 
       if (mounted) {
-        Util.showError(scaffoldMessenger, context.l10n.failedToUpdateNote(e.toString()));
+        Util.showError(
+            scaffoldMessenger, context.l10n.failedToUpdateNote(e.toString()));
       }
       // Don't pop on error - let user retry
     }
@@ -201,7 +207,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
 
-    final success = await notesProvider.undeleteNote(note?.id ?? widget.noteId!);
+    final success =
+        await notesProvider.undeleteNote(note?.id ?? widget.noteId!);
 
     if (success) {
       navigator.pop(true);
@@ -253,23 +260,30 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
           _saveNoteHandler = () => _saveNote(nm);
           return PopScope(
             canPop: false,
-            onPopInvokedWithResult: (didPop, result) => _onPopInvoked(context, didPop),
+            onPopInvokedWithResult: (didPop, result) =>
+                _onPopInvoked(context, didPop),
             child: Scaffold(
               appBar: PreferredSize(
                 preferredSize: const Size.fromHeight(kToolbarHeight),
-                child: Consumer<NoteModel>(builder: (context, noteModel, child) {
+                child:
+                    Consumer<NoteModel>(builder: (context, noteModel, child) {
                   _saveNoteHandler = () => _saveNote(noteModel);
+                  final colors = happyColors(context);
 
                   return AppBar(
                     title: Text(
                       context.l10n.noteIdTitle(
                         '${note?.id}',
-                        noteModel.isPrivate ? context.l10n.private : context.l10n.public,
+                        noteModel.isPrivate
+                            ? context.l10n.private
+                            : context.l10n.public,
                         noteModel.isMarkdown ? context.l10n.withMarkdown : '',
                       ),
-                      style: TextStyle(
-                        color: noteModel.isPrivate ? Colors.blue.shade700 : Colors.orange.shade700,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: noteModel.isPrivate
+                                ? colors.privateAccent
+                                : colors.accent,
+                          ),
                     ),
                     actions: [
                       if (note?.userId == UserSession().id) ...[
@@ -297,15 +311,20 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                             } else if (value == 'trash_bin') {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (context) => const TrashBinPage()),
+                                MaterialPageRoute(
+                                    builder: (context) => const TrashBinPage()),
                               );
                             }
                           },
                           itemBuilder: (BuildContext context) {
                             return [
                               PopupMenuItem<String>(
-                                value: note?.deletedAt != null ? 'undelete' : 'delete',
-                                child: Text(note?.deletedAt != null ? context.l10n.undeleteNote : context.l10n.delete),
+                                value: note?.deletedAt != null
+                                    ? 'undelete'
+                                    : 'delete',
+                                child: Text(note?.deletedAt != null
+                                    ? context.l10n.undeleteNote
+                                    : context.l10n.delete),
                               ),
                               const PopupMenuDivider(),
                               PopupMenuItem<String>(
@@ -329,9 +348,10 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                     child: AnimatedBuilder(
                       animation: TimezoneHelper.readiness,
                       builder: (context, _) => Text(
-                        context.l10n.publishedOn('${note?.createdDate}', '${note?.createdTime}'),
+                        context.l10n.publishedOn(
+                            '${note?.createdDate}', '${note?.createdTime}'),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Colors.grey[600],
+                              color: happyColors(context).muted,
                             ),
                       ),
                     ),
@@ -349,11 +369,18 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                               if (note?.deletedAt != null)
                                 Container(
                                   width: double.infinity,
-                                  color: Colors.red.withValues(alpha: 0.2),
+                                  color: happyColors(context)
+                                      .danger
+                                      .withValues(alpha: 0.12),
                                   padding: const EdgeInsets.all(8.0),
                                   child: Text(
                                     context.l10n.deletedNoteNotice,
-                                    style: TextStyle(color: Colors.red),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: happyColors(context).danger,
+                                        ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
