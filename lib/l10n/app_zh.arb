@@ -110,6 +110,14 @@
   "previousDay": "前一天",
   "nextDay": "后一天",
   "addMemory": "添加回忆",
+  "dayNoteCount": "{count, plural, other {{count} 条笔记}}",
+  "@dayNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "home": "首页",
   "myNotes": "我的笔记",
   "newContentTapRefresh": "有新内容——点击刷新",

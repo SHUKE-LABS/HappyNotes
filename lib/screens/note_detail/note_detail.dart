@@ -7,6 +7,7 @@ import '../../services/dialog_services.dart';
 import '../../services/notes_services.dart';
 import '../account/user_session.dart';
 import '../components/note_view.dart';
+import '../components/note_number_pill.dart';
 import '../trash_bin/trash_bin_page.dart';
 import '../../providers/notes_provider.dart';
 import '../../utils/util.dart';
@@ -276,19 +277,38 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                   final colors = happyColors(context);
 
                   return AppBar(
-                    title: Text(
-                      context.l10n.noteIdTitle(
-                        '${note?.id}',
-                        noteModel.isPrivate
-                            ? context.l10n.private
-                            : context.l10n.public,
-                        noteModel.isMarkdown ? context.l10n.withMarkdown : '',
-                      ),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: noteModel.isPrivate
-                                ? colors.privateAccent
-                                : colors.accent,
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            context.l10n.noteIdTitle(
+                              '${note?.id ?? widget.noteId}',
+                              noteModel.isPrivate
+                                  ? context.l10n.private
+                                  : context.l10n.public,
+                              noteModel.isMarkdown
+                                  ? context.l10n.withMarkdown
+                                  : '',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(
+                                  color: noteModel.isPrivate
+                                      ? colors.privateAccent
+                                      : colors.accent,
+                                ),
                           ),
+                        ),
+                        if (note?.id != null || widget.noteId != null) ...[
+                          const SizedBox(width: 8),
+                          NoteNumberPill(
+                            noteId: note?.id ?? widget.noteId!,
+                            size: NoteNumberPillSize.large,
+                          ),
+                        ],
+                      ],
                     ),
                     actions: [
                       if (note?.userId == UserSession().id) ...[
