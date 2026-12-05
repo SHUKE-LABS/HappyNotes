@@ -6,6 +6,7 @@ import '../../../entities/note.dart';
 import '../../../providers/note_list_provider.dart';
 import '../date_header.dart';
 import '../grouped_list_view.dart';
+import '../../memories/memories_on_day.dart';
 import 'note_list_item.dart';
 import 'note_list_callbacks.dart';
 
@@ -30,9 +31,20 @@ class NoteList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<NoteListProvider>(context, listen: false);
+    final void Function(DateTime) onDateHeaderTap =
+        noteCallbacks.onDateHeaderTap ??
+            (date) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => MemoriesOnDay(date: date),
+                ),
+              );
+            };
 
     // Enable pull gestures for mobile platforms or web environments with touch capability
-    final isMobile = (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) ||
+    final isMobile = (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS) ||
         kIsWeb; // Simplified web check - assume web users have touch capability
 
     return GroupedListView<Note>(
@@ -48,7 +60,7 @@ class NoteList extends StatelessWidget {
       headerBuilder: showDateHeader
           ? (dateKey, date) => DateHeader(
                 date: date,
-                onTap: noteCallbacks.onDateHeaderTap != null ? () => noteCallbacks.onDateHeaderTap!(date) : null,
+                onTap: () => onDateHeaderTap(date),
               )
           : null,
       canAutoLoadNext: provider.canAutoLoadNext(),
