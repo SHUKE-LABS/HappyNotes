@@ -36,13 +36,6 @@ class NotesApi {
     return await _dio.put('/api/notev2/${params['id']}', data: params);
   }
 
-  static Future<Response> latest(Map<String, dynamic> params) async {
-    var pager = params['pageSize'] > 0 && params['pageNumber'] > 0
-        ? '/${params['pageSize']}/${params['pageNumber']}'
-        : '/${AppConfig.pageSize}/1';
-    return await _dio.get('/notes/latest$pager');
-  }
-
   static Future<Response> tagNotes(Map<String, dynamic> params) async {
     var pager = params['pageSize'] > 0 && params['pageNumber'] > 0
         ? '/${params['pageSize']}/${params['pageNumber']}'
