@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.11.9 … v2.11.0 (2026-12-05)
+## v2.12.0 … v2.11.0 (2026-12-05)
 
 ### Features
 - feat: localize English and Simplified Chinese UI (#120) (#126)
+- feat: add HappyNotes theme design tokens (#157)
 
 ### Fixes
 - fix(ios): add photo and camera usage descriptions (#127)
