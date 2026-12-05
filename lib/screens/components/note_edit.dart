@@ -210,7 +210,7 @@ class NoteEditState extends State<NoteEdit> {
         // Ctrl+V / Cmd+V for rich paste
         SingleActivator(
           LogicalKeyboardKey.keyV,
-          control: true,
+          control: defaultTargetPlatform != TargetPlatform.macOS,
           meta: defaultTargetPlatform == TargetPlatform.macOS,
         ): _handlePaste,
       },
