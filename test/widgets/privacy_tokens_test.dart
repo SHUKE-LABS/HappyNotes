@@ -50,6 +50,35 @@ Future<void> _resetDependencies() async {
   di.init();
 }
 
+TextSpan? _spanWithText(InlineSpan span, String text) {
+  if (span is! TextSpan) {
+    return null;
+  }
+  if (span.text == text) {
+    return span;
+  }
+  for (final child in span.children ?? const <InlineSpan>[]) {
+    final match = _spanWithText(child, text);
+    if (match != null) {
+      return match;
+    }
+  }
+  return null;
+}
+
+TextSpan _markdownSpan(WidgetTester tester, String text) {
+  for (final widget in tester.widgetList<Text>(find.byType(Text))) {
+    final span = widget.textSpan;
+    if (span != null) {
+      final match = _spanWithText(span, text);
+      if (match != null) {
+        return match;
+      }
+    }
+  }
+  fail('Markdown span not found: $text');
+}
+
 class _PrivacyNotesService extends NotesService {
   final Note? note;
 
@@ -148,6 +177,31 @@ void main() {
     final publicMarkdown =
         tester.widget<MarkdownBody>(find.byType(MarkdownBody));
     expect(publicMarkdown.styleSheet?.p?.color, colors.ink);
+  });
+
+  testWidgets('markdown body preserves semantic text styles', (tester) async {
+    await _pump(
+      tester,
+      const MarkdownBodyHere(
+        data: '## H2\n\n### H3\n\n**bold** *italic*',
+      ),
+    );
+
+    final h2 = _markdownSpan(tester, 'H2');
+    final h3 = _markdownSpan(tester, 'H3');
+    final bold = _markdownSpan(tester, 'bold');
+    final italic = _markdownSpan(tester, 'italic');
+    final bodyFontSize = HappyTheme.light().textTheme.bodyLarge!.fontSize!;
+
+    expect(h2.style?.fontSize, greaterThan(bodyFontSize));
+    expect(h3.style?.fontSize, greaterThanOrEqualTo(bodyFontSize));
+    expect(
+      h3.style?.fontWeight?.index,
+      greaterThanOrEqualTo(FontWeight.w500.index),
+    );
+    expect(bold.style?.fontWeight, FontWeight.w700);
+    expect(italic.style?.fontStyle, FontStyle.italic);
+    expect(h2.style?.color, colors.ink);
   });
 
   testWidgets('shared FAB uses distinct private/public badge colors and icons',
