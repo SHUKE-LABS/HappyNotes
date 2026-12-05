@@ -102,7 +102,6 @@ class PaginationControlsState extends State<PaginationControls> {
     );
 
     return Semantics(
-      button: true,
       label: label,
       child: GestureDetector(
         onLongPress: _showPageSelector,

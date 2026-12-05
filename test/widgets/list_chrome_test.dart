@@ -14,6 +14,7 @@ import 'package:happy_notes/screens/home_page/home_page.dart';
 import 'package:happy_notes/services/note_tag_service.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/apis/note_tag_api.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:provider/provider.dart';
 
@@ -164,6 +165,162 @@ void main() {
     expect(previousCalls, 1);
   });
 
+  testWidgets('next-page pull fires once past the bottom threshold',
+      (tester) async {
+    var nextCalls = 0;
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: _listItems(),
+            itemBuilder: (item) => Text('$item'),
+            scrollController: controller,
+            onLoadMore: () async => nextCalls++,
+            canAutoLoadNext: true,
+            pullUpToLoadEnabled: true,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(nextCalls, 1);
+  });
+
+  testWidgets('pull indicators keep idle and loading copy and colours',
+      (tester) async {
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: const <String, List<int>>{
+              '2024-01-01': <int>[1],
+            },
+            itemBuilder: (item) => Text('$item'),
+            canAutoLoadNext: true,
+            pullUpToLoadEnabled: true,
+          ),
+        ),
+      ),
+    );
+
+    final idleNext = tester.widget<Text>(
+      find.text('Pull up to load next page'),
+    );
+    expect(idleNext.style?.color, HappyColors.light.muted);
+
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: const <String, List<int>>{
+              '2024-01-01': <int>[1],
+            },
+            itemBuilder: (item) => Text('$item'),
+            canAutoLoadNext: true,
+            pullUpToLoadEnabled: true,
+            isAutoLoading: true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Loading next page...'), findsOneWidget);
+    expect(
+      tester
+          .widget<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          )
+          .color,
+      HappyColors.light.accent,
+    );
+
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: const <String, List<int>>{
+              '2024-01-01': <int>[1],
+            },
+            itemBuilder: (item) => Text('$item'),
+            canAutoLoadPrevious: true,
+            pullDownToLoadEnabled: true,
+            currentPage: 2,
+          ),
+        ),
+      ),
+    );
+    final idlePrevious = tester.widget<Text>(
+      find.text('Pull down to load previous page'),
+    );
+    expect(idlePrevious.style?.color, HappyColors.light.muted);
+
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: const <String, List<int>>{
+              '2024-01-01': <int>[1],
+            },
+            itemBuilder: (item) => Text('$item'),
+            canAutoLoadPrevious: true,
+            pullDownToLoadEnabled: true,
+            currentPage: 2,
+            isAutoLoading: true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Loading previous page...'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: const <String, List<int>>{
+              '2024-01-01': <int>[1],
+            },
+            itemBuilder: (item) => Text('$item'),
+            canAutoLoadPrevious: true,
+            pullDownToLoadEnabled: true,
+            currentPage: 1,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Pull down to refresh'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 300,
+          child: GroupedListView<int>(
+            groupedItems: const <String, List<int>>{
+              '2024-01-01': <int>[1],
+            },
+            itemBuilder: (item) => Text('$item'),
+            canAutoLoadPrevious: true,
+            pullDownToLoadEnabled: true,
+            currentPage: 1,
+            isAutoLoading: true,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Refreshing...'), findsOneWidget);
+  });
+
   testWidgets('floating pagination uses pill controls and keeps long press',
       (tester) async {
     final selectedPages = <int>[];
@@ -195,6 +352,67 @@ void main() {
     expect(find.byType(PageSelector), findsNothing);
   });
 
+  testWidgets('floating pagination disables arrows at both endpoints',
+      (tester) async {
+    final selectedPages = <int>[];
+    await tester.pumpWidget(
+      _app(
+        FloatingPagination(
+          currentPage: 1,
+          totalPages: 3,
+          navigateToPage: selectedPages.add,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    expect(selectedPages, isEmpty);
+
+    await tester.pumpWidget(
+      _app(
+        FloatingPagination(
+          currentPage: 3,
+          totalPages: 3,
+          navigateToPage: selectedPages.add,
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.arrow_downward));
+    expect(selectedPages, isEmpty);
+  });
+
+  testWidgets('page selector validates and submits localized page numbers',
+      (tester) async {
+    final selectedPages = <int>[];
+    await tester.pumpWidget(
+      _app(
+        PageSelector(
+          totalPages: 5,
+          onPageSelected: selectedPages.add,
+          onCancel: () {},
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Enter a page number: 1 ~ 5'), findsOneWidget);
+    final field = find.byType(TextField);
+    await tester.enterText(field, '0');
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    expect(find.text('Invalid page number'), findsOneWidget);
+    expect(selectedPages, isEmpty);
+
+    await tester.enterText(field, '6');
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+    expect(find.text('Invalid page number'), findsOneWidget);
+    expect(selectedPages, isEmpty);
+
+    await tester.enterText(field, '4');
+    await tester.tap(find.text('OK'));
+    expect(selectedPages, <int>[4]);
+  });
+
   testWidgets('desktop pagination keeps endpoint states and page jump entry',
       (tester) async {
     final selectedPages = <int>[];
@@ -217,16 +435,77 @@ void main() {
     await tester.pump();
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), '3');
-    await tester.tap(find.text('Go'));
+    await tester.tap(find.byType(TextField));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(selectedPages, <int>[1, 3, 3]);
     expect(find.byType(TextField), findsNothing);
 
     await tester.longPress(find.text('2 of 3'));
     await tester.pump();
+    await tester.enterText(find.byType(TextField), '4');
+    await tester.tap(find.text('Go'));
+    await tester.pump();
+    expect(find.text('Invalid page number'), findsOneWidget);
+    expect(selectedPages, <int>[1, 3, 3]);
     await tester.tapAt(const Offset(1, 1));
     await tester.pump();
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('desktop pagination disables previous and next at endpoints',
+      (tester) async {
+    await tester.pumpWidget(
+      _app(
+        PaginationControls(
+          currentPage: 1,
+          totalPages: 3,
+          navigateToPage: (_) {},
+        ),
+      ),
+    );
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Previous'),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Next'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+
+    await tester.pumpWidget(
+      _app(
+        PaginationControls(
+          currentPage: 3,
+          totalPages: 3,
+          navigateToPage: (_) {},
+        ),
+      ),
+    );
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Previous'),
+          )
+          .onPressed,
+      isNotNull,
+    );
+    expect(
+      tester
+          .widget<ElevatedButton>(
+            find.widgetWithText(ElevatedButton, 'Next'),
+          )
+          .onPressed,
+      isNull,
+    );
   });
 
   testWidgets('home pagination follows the 600 px responsive cutoff',
