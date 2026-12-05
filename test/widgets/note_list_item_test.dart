@@ -318,6 +318,7 @@ void main() {
       testWidgets('routes tag taps and hides the footer over restore action',
           (tester) async {
         var tagTaps = 0;
+        var noteTaps = 0;
         var restores = 0;
         testNote = Note(
           id: testNote.id,
@@ -335,7 +336,9 @@ void main() {
             home: Scaffold(
               body: NoteListItem(
                 note: testNote,
-                callbacks: const ListItemCallbacks<Note>(),
+                callbacks: ListItemCallbacks<Note>(
+                  onTap: (_) => noteTaps++,
+                ),
                 config: const ListItemConfig(),
                 onTagTap: (_, tag) {
                   if (tag == 'flutter') tagTaps++;
@@ -345,8 +348,11 @@ void main() {
           ),
         );
         expect(find.byType(TagWidget), findsOneWidget);
+        await tester.tap(find.text('View more'));
+        expect(noteTaps, 1);
         await tester.tap(find.text('flutter'));
         expect(tagTaps, 1);
+        expect(noteTaps, 1);
 
         await tester.pumpWidget(
           MaterialApp(

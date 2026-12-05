@@ -186,12 +186,16 @@ class NoteListItem extends StatelessWidget {
         else
           const SizedBox.shrink(),
         if (note.isLong)
-          Text(
-            context.l10n.viewMore,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: happyColors(context).accent),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => callbacks.onTap?.call(note),
+            child: Text(
+              context.l10n.viewMore,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: happyColors(context).accent),
+            ),
           ),
       ],
     );
