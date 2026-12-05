@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.18.3 (2026-12-06)
+
+### Fixes
+- fix: preserve markdown text styles (#173)
+
 ## v2.18.2 … v2.11.0 (2026-12-05)
 
 ### Features
