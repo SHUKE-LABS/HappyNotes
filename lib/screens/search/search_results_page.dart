@@ -18,7 +18,7 @@ import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/l10n/localizations.dart';
-import 'package:happy_notes/theme/happy_colors.dart';
+import 'package:happy_notes/widgets/state_message.dart';
 
 class SearchResultsPage extends StatefulWidget {
   final String query;
@@ -114,22 +114,14 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
     }
 
     if (searchProvider.error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Text(
-            l10n.errorPrefix(searchProvider.error!),
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: happyColors(context).danger),
-          ),
-        ),
+      return StateMessage(
+        variant: StateMessageVariant.error,
+        title: l10n.errorPrefix(searchProvider.error!),
       );
     }
 
     if (searchProvider.searchResults.isEmpty) {
-      return Center(child: Text(l10n.noNotesFound));
+      return StateMessage(title: l10n.noNotesFound);
     }
 
     return Column(

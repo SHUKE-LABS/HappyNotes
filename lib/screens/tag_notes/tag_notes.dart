@@ -18,6 +18,7 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/widgets/state_message.dart';
 
 class TagNotes extends StatefulWidget {
   final String tag;
@@ -152,22 +153,16 @@ class TagNotesState extends State<TagNotes> {
         }
 
         if (tagProvider.error != null) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(l10n.errorPrefix(tagProvider.error!)),
-                ElevatedButton(
-                  onPressed: () => navigateToPage(currentPageNumber),
-                  child: Text(l10n.retry),
-                ),
-              ],
-            ),
+          return StateMessage(
+            variant: StateMessageVariant.error,
+            title: l10n.errorPrefix(tagProvider.error!),
+            actionLabel: l10n.retry,
+            onAction: () => navigateToPage(currentPageNumber),
           );
         }
 
         if (tagProvider.notes.isEmpty) {
-          return Center(child: Text(l10n.noNotesAvailable));
+          return StateMessage(title: l10n.noNotesAvailable);
         }
 
         return Column(
@@ -203,8 +198,7 @@ class TagNotesState extends State<TagNotes> {
                       final result = await tagProvider.deleteNote(note.id);
                       if (result.isError && mounted) {
                         messenger.showSnackBar(
-                          SnackBar(content: Text(l10n.deleteFailedWithError(result.errorMessage!))),
-                        );
+                            SnackBar(content: Text(l10n.deleteFailedWithError(result.errorMessage!))));
                       }
                       await navigateToPage(currentPageNumber);
                     },
@@ -213,8 +207,7 @@ class TagNotesState extends State<TagNotes> {
                       final result = await tagProvider.setNotePrivacy(note.id, !note.isPrivate);
                       if (result.isError && mounted) {
                         messenger.showSnackBar(
-                          SnackBar(content: Text(l10n.togglePrivacyFailedWithError(result.errorMessage!))),
-                        );
+                            SnackBar(content: Text(l10n.togglePrivacyFailedWithError(result.errorMessage!))));
                       }
                     },
                   ),

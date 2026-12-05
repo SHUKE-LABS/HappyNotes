@@ -16,6 +16,7 @@ import '../../services/note_update_coordinator.dart';
 import '../../dependency_injection.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../widgets/state_message.dart';
 
 class NoteDetail extends StatefulWidget {
   final Note? note;
@@ -362,7 +363,9 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                       child: Consumer<NoteModel>(
                         builder: (context, noteModel, child) {
                           if (note == null) {
-                            return Text(context.l10n.noteDoesNotExist);
+                            return StateMessage(
+                              title: context.l10n.noteDoesNotExist,
+                            );
                           }
                           return Column(
                             children: [

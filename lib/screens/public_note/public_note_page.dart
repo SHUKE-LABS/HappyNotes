@@ -9,6 +9,7 @@ import '../../services/notes_services.dart';
 import '../../services/seq_logger.dart';
 import '../components/markdown_body_here.dart';
 import '../../l10n/localizations.dart';
+import '../../widgets/state_message.dart';
 
 enum _PublicNoteLoadState { loading, loaded, notFound, error }
 
@@ -83,22 +84,15 @@ class _PublicNotePageState extends State<PublicNotePage> {
         return _buildLoadedPage(_note!);
       case _PublicNoteLoadState.notFound:
         return _buildScaffold(
-          body: Center(child: Text(context.l10n.noteNotFound)),
+          body: StateMessage(title: context.l10n.noteNotFound),
         );
       case _PublicNoteLoadState.error:
         return _buildScaffold(
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(context.l10n.unableToLoadPublicNote),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () => unawaited(_loadNote()),
-                  child: Text(context.l10n.retry),
-                ),
-              ],
-            ),
+          body: StateMessage(
+            variant: StateMessageVariant.error,
+            title: context.l10n.unableToLoadPublicNote,
+            actionLabel: context.l10n.retry,
+            onAction: () => unawaited(_loadNote()),
           ),
         );
     }

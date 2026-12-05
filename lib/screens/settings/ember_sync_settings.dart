@@ -9,6 +9,7 @@ import 'ember_sync_settings_controller.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
+import '../../widgets/state_message.dart';
 
 class EmberSyncSettings extends StatefulWidget {
   const EmberSyncSettings({super.key});
@@ -211,22 +212,9 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.sync_disabled,
-              size: 64, color: happyColors(context).muted),
-          SizedBox(height: 16),
-          Text(
-            context.l10n.noEmberAccounts,
-            style:
-                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18),
-          ),
-          SizedBox(height: 8),
-          Text(context.l10n.tapAddToConfigure),
-        ],
-      ),
+    return StateMessage(
+      title: context.l10n.noEmberAccounts,
+      subtitle: context.l10n.tapAddToConfigure,
     );
   }
 

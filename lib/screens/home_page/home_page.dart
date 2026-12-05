@@ -22,6 +22,7 @@ import 'package:happy_notes/screens/components/create_note_fab.dart';
 import '../components/tappable_app_bar_title.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../widgets/state_message.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -190,7 +191,6 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildBody(NotesProvider notesProvider) {
     final l10n = context.l10n;
-    final colors = happyColors(context);
     if (notesProvider.isLoadingList) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -202,43 +202,13 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             const SizedBox(height: 200),
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.cloud_off,
-                    size: 48,
-                    color: colors.muted,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.unableToLoadNotes,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontSize: 18),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Text(
-                      notesProvider.listError!,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(color: colors.muted),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: refreshPage,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(l10n.retry),
-                  ),
-                ],
-              ),
+            StateMessage(
+              variant: StateMessageVariant.error,
+              title: l10n.unableToLoadNotes,
+              subtitle: notesProvider.listError!,
+              actionLabel: l10n.retry,
+              actionIcon: Icons.refresh,
+              onAction: refreshPage,
             ),
           ],
         ),
@@ -256,25 +226,9 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   const SizedBox(height: 200),
-                  Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          l10n.noNotesAvailable,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          l10n.pullDownToRefresh,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(color: colors.muted),
-                        ),
-                      ],
-                    ),
+                  StateMessage(
+                    title: l10n.noNotesAvailable,
+                    subtitle: l10n.pullDownToRefresh,
                   ),
                 ],
               ),
