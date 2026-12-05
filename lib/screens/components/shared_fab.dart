@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/happy_colors.dart';
 
 /// Reusable Shared FAB component.
 ///
@@ -27,11 +28,12 @@ class SharedFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = happyColors(context);
     const fabSize = 56.0;
     const badgeSize = 16.0;
     final actualFabSize = mini ? 40.0 : fabSize;
 
-    final privacyBorderColor = isPrivate ? Colors.grey.shade700 : theme.colorScheme.primary;
+    final privacyBorderColor = isPrivate ? colors.privateAccent : colors.accent;
 
     return SizedBox(
       width: actualFabSize,
@@ -68,7 +70,7 @@ class SharedFab extends StatelessWidget {
                 width: badgeSize,
                 height: badgeSize,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
+                  color: colors.surface,
                   shape: BoxShape.circle,
                   border: Border.all(color: privacyBorderColor, width: 1.0),
                 ),

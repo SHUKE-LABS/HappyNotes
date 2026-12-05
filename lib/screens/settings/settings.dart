@@ -17,6 +17,8 @@ import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/providers/locale_provider.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
 
 import '../../app_config.dart';
 import '../../app_constants.dart';
@@ -106,6 +108,7 @@ class SettingsState extends State<Settings> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     final localeProvider = context.watch<LocaleProvider?>();
     return Scaffold(
       appBar: AppBar(
@@ -121,23 +124,25 @@ class SettingsState extends State<Settings> {
                   ),
                 )
               : IconButton(
-                  icon: (_currentUser?.gravatar != null && _currentUser!.gravatar.isNotEmpty)
+                  icon: (_currentUser?.gravatar != null &&
+                          _currentUser!.gravatar.isNotEmpty)
                       ? CircleAvatar(
                           radius: 18,
                           backgroundImage: NetworkImage(_currentUser!.gravatar),
                           onBackgroundImageError: (_, __) {},
-                          backgroundColor: Colors.grey[300],
+                          backgroundColor: colors.line,
                         )
                       : CircleAvatar(
                           radius: 18,
-                          backgroundColor: Colors.grey[300],
+                          backgroundColor: colors.line,
                           child: const Icon(Icons.person, size: 18),
                         ),
                   tooltip: l10n.profile,
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const ProfilePage()),
+                      MaterialPageRoute(
+                          builder: (context) => const ProfilePage()),
                     );
                   },
                 ),
@@ -154,7 +159,8 @@ class SettingsState extends State<Settings> {
                 value: AppConfig.pageSize,
                 onChanged: (int? newValue) async {
                   if (newValue == null) return;
-                  final result = await _settingsController.save(context, AppConstants.pageSize, newValue.toString());
+                  final result = await _settingsController.save(
+                      context, AppConstants.pageSize, newValue.toString());
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -215,7 +221,8 @@ class SettingsState extends State<Settings> {
                   value: AppConfig.timezone,
                   onChanged: (String? newValue) async {
                     if (newValue != null) {
-                      final result = await _settingsController.save(context, AppConstants.timezone, newValue);
+                      final result = await _settingsController.save(
+                          context, AppConstants.timezone, newValue);
                       if (result && mounted) {
                         setState(() {});
                       }
@@ -230,8 +237,8 @@ class SettingsState extends State<Settings> {
               trailing: Switch(
                 value: AppConfig.markdownIsEnabled,
                 onChanged: (bool newValue) async {
-                  final result =
-                      await _settingsController.save(context, AppConstants.markdownIsEnabled, newValue ? "1" : "0");
+                  final result = await _settingsController.save(context,
+                      AppConstants.markdownIsEnabled, newValue ? "1" : "0");
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -245,7 +252,9 @@ class SettingsState extends State<Settings> {
                 value: AppConfig.privateNoteOnlyIsEnabled,
                 onChanged: (bool newValue) async {
                   final result = await _settingsController.save(
-                      context, AppConstants.privateNoteOnlyIsEnabled, newValue ? "1" : "0");
+                      context,
+                      AppConstants.privateNoteOnlyIsEnabled,
+                      newValue ? "1" : "0");
                   if (result && mounted) {
                     setState(() {});
                   }
@@ -258,7 +267,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const TelegramSyncSettings()),
+                  MaterialPageRoute(
+                      builder: (context) => const TelegramSyncSettings()),
                 );
               },
             ),
@@ -268,7 +278,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const MastodonSyncSettings()),
+                  MaterialPageRoute(
+                      builder: (context) => const MastodonSyncSettings()),
                 );
               },
             ),
@@ -278,7 +289,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const FanfouSyncSettings()),
+                  MaterialPageRoute(
+                      builder: (context) => const FanfouSyncSettings()),
                 );
               },
             ),
@@ -311,7 +323,8 @@ class SettingsState extends State<Settings> {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const SubscriptionPaywall()),
+                      MaterialPageRoute(
+                          builder: (_) => const SubscriptionPaywall()),
                     );
                   },
                 );
@@ -337,7 +350,8 @@ class SettingsState extends State<Settings> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const DeleteAccountPage()),
+                  MaterialPageRoute(
+                      builder: (context) => const DeleteAccountPage()),
                 );
               },
             ),
@@ -356,7 +370,10 @@ class SettingsState extends State<Settings> {
                     : l10n.version(
                         '${_packageInfo!.version} (${_packageInfo!.buildNumber}) · ${AppConfig.version}',
                       ),
-                style: const TextStyle(fontSize: 16, color: Colors.grey),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontSize: 16, color: colors.muted),
               ),
             ),
             const SizedBox(height: 32),
@@ -378,11 +395,10 @@ class SettingsState extends State<Settings> {
   }
 
   void _showContactDialog(BuildContext context) {
+    final colors = happyColors(context);
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: HappyTheme.sheetRadius),
       builder: (context) => Container(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -392,8 +408,8 @@ class SettingsState extends State<Settings> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
+                color: colors.line,
+                borderRadius: HappyTheme.compactRadius,
               ),
             ),
             const SizedBox(height: 20),
@@ -436,7 +452,9 @@ class SettingsState extends State<Settings> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.errorLaunchingService('GitHub', e.toString()))),
+          SnackBar(
+              content: Text(
+                  context.l10n.errorLaunchingService('GitHub', e.toString()))),
         );
       }
     }
@@ -450,7 +468,9 @@ class SettingsState extends State<Settings> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.errorLaunchingService('Telegram', e.toString()))),
+          SnackBar(
+              content: Text(context.l10n
+                  .errorLaunchingService('Telegram', e.toString()))),
         );
       }
     }
@@ -464,7 +484,9 @@ class SettingsState extends State<Settings> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.errorLaunchingService('email client', e.toString()))),
+          SnackBar(
+              content: Text(context.l10n
+                  .errorLaunchingService('email client', e.toString()))),
         );
       }
     }

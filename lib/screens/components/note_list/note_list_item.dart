@@ -9,6 +9,8 @@ import '../../../utils/timezone_helper.dart';
 import '../markdown_body_here.dart';
 import 'note_list.dart';
 import '../../../l10n/localizations.dart';
+import '../../../theme/happy_colors.dart';
+import '../../../theme/happy_theme.dart';
 
 class NoteListItem extends StatelessWidget {
   final Note note;
@@ -30,6 +32,7 @@ class NoteListItem extends StatelessWidget {
       animation: TimezoneHelper.readiness,
       builder: (context, _) {
         Widget child = _buildContent(context);
+        final colors = happyColors(context);
 
         if (config.enableDismiss && callbacks.onDelete != null) {
           return Slidable(
@@ -40,15 +43,18 @@ class NoteListItem extends StatelessWidget {
               children: [
                 SlidableAction(
                   onPressed: (_) => callbacks.onTogglePrivacy?.call(note),
-                  backgroundColor: note.isPrivate ? Colors.green : Colors.blueGrey,
-                  foregroundColor: Colors.white,
+                  backgroundColor:
+                      note.isPrivate ? colors.accent : colors.privateAccent,
+                  foregroundColor: colors.surface,
                   icon: note.isPrivate ? Icons.lock_open : Icons.lock,
-                  label: note.isPrivate ? context.l10n.public : context.l10n.private,
+                  label: note.isPrivate
+                      ? context.l10n.public
+                      : context.l10n.private,
                 ),
                 SlidableAction(
                   onPressed: (_) => callbacks.onDelete!(note),
-                  backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.danger,
+                  foregroundColor: colors.surface,
                   icon: Icons.delete,
                   label: context.l10n.delete,
                 ),
@@ -72,13 +78,16 @@ class NoteListItem extends StatelessWidget {
           onDoubleTap: () => callbacks.onDoubleTap?.call(note),
           child: Container(
             color: config.backgroundColor,
-            padding: config.padding ?? const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            padding: config.padding ??
+                const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildMetadata(context),
-                SelectionArea(child: _buildNoteContent()),
-                if ((note.tags?.isNotEmpty == true || note.isLong) && !config.showRestoreButton) _buildFooter(context),
+                SelectionArea(child: _buildNoteContent(context)),
+                if ((note.tags?.isNotEmpty == true || note.isLong) &&
+                    !config.showRestoreButton)
+                  _buildFooter(context),
               ],
             ),
           ),
@@ -90,17 +99,17 @@ class NoteListItem extends StatelessWidget {
               child: Center(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.blue,
-                    borderRadius: BorderRadius.circular(4),
+                    color: happyColors(context).accent,
+                    borderRadius: HappyTheme.compactRadius,
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
                   child: Text(
                     context.l10n.restore,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: happyColors(context).surface,
+                          fontWeight: FontWeight.w500,
+                        ),
                     overflow: TextOverflow.visible,
                   ),
                 ),
@@ -115,7 +124,9 @@ class NoteListItem extends StatelessWidget {
     final showDate = config.showDate;
     final showAuthor = config.showAuthor;
     final author =
-        (note.user == null || !showAuthor || note.userId == UserSession().id) ? '' : '${note.user!.username} ';
+        (note.user == null || !showAuthor || note.userId == UserSession().id)
+            ? ''
+            : '${note.user!.username} ';
     final date = showDate ? '${note.createdDate} ' : '';
 
     return Semantics(
@@ -130,28 +141,30 @@ class NoteListItem extends StatelessWidget {
             children: [
               Text(
                 '- $date${note.createdTime} $author - ',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w300,
-                  color: Colors.blue,
-                  fontSize: 13,
-                ),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: happyColors(context).muted,
+                    ),
               ),
               if (note.isPrivate) ...[
-                Icon(Icons.lock, color: Colors.grey.shade300, size: 14),
+                Icon(Icons.lock,
+                    color: happyColors(context).privateAccent, size: 14),
                 const SizedBox(width: 4),
               ],
               Expanded(
-                child: Divider(color: Colors.grey.shade300, thickness: 1),
+                child: Divider(color: happyColors(context).line, thickness: 1),
               ),
               Text(
                 ' ${note.id} ',
-                style: TextStyle(
-                  fontWeight: FontWeight.w100,
-                  color: Colors.blue.shade300,
-                  fontSize: 13,
-                ),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: happyColors(context).privateAccent,
+                    ),
               ),
-              const Icon(Icons.open_in_new, color: Colors.blue, size: 14),
+              Icon(Icons.open_in_new,
+                  color: happyColors(context).accent, size: 14),
             ],
           ),
         ),
@@ -159,7 +172,7 @@ class NoteListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildNoteContent() {
+  Widget _buildNoteContent(BuildContext context) {
     final content = note.content + (note.isLong ? '...' : '');
 
     return Padding(
@@ -168,11 +181,12 @@ class NoteListItem extends StatelessWidget {
           ? MarkdownBodyHere(data: content, isPrivate: note.isPrivate)
           : Text(
               content,
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.6,
-                color: note.isPrivate ? Colors.black54 : Colors.black87,
-              ),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    height: 1.6,
+                    color: note.isPrivate
+                        ? happyColors(context).muted
+                        : happyColors(context).ink,
+                  ),
             ),
     );
   }
@@ -187,13 +201,21 @@ class NoteListItem extends StatelessWidget {
             children: note.tags!
                 .map((tag) => TagWidget(
                       tag: tag,
-                      onTap: onTagTap != null ? () => onTagTap!(note, tag) : null,
+                      onTap:
+                          onTagTap != null ? () => onTagTap!(note, tag) : null,
                     ))
                 .toList(),
           )
         else
           const Text(' '), // Keep the footer aligned when there are no tags.
-        if (note.isLong) Text(context.l10n.viewMore, style: const TextStyle(color: Colors.blue)),
+        if (note.isLong)
+          Text(
+            context.l10n.viewMore,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: happyColors(context).accent),
+          ),
       ],
     );
   }

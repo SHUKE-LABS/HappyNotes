@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class HourPickerDialog extends StatelessWidget {
   final DateTime date;
@@ -12,6 +13,7 @@ class HourPickerDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentHour = DateTime.now().hour;
+    final colors = happyColors(context);
 
     return AlertDialog(
       title: Text(context.l10n.chooseHourPrompt(_formatDateOnly())),
@@ -38,9 +40,12 @@ class HourPickerDialog extends StatelessWidget {
                   height: 40,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isCurrentHour ? Colors.blue.shade200 : null,
+                      backgroundColor: isCurrentHour ? colors.accentSoft : null,
                       padding: EdgeInsets.zero,
-                      textStyle: const TextStyle(fontSize: 12),
+                      textStyle: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(fontSize: 12),
                     ),
                     onPressed: () => Navigator.pop(context, hour),
                     child: Text(hour.toString().padLeft(2, '0')),

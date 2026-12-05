@@ -31,7 +31,9 @@ class _PublicNotePageState extends State<PublicNotePage> {
   void initState() {
     super.initState();
     _notesService = widget.notesService ?? locator<NotesService>();
-    _loadState = widget.noteId == null ? _PublicNoteLoadState.notFound : _PublicNoteLoadState.loading;
+    _loadState = widget.noteId == null
+        ? _PublicNoteLoadState.notFound
+        : _PublicNoteLoadState.loading;
 
     if (widget.noteId != null) {
       unawaited(_loadNote());
@@ -112,7 +114,7 @@ class _PublicNotePageState extends State<PublicNotePage> {
   Widget _buildLoadedPage(PublicNote note) {
     final content = note.isMarkdown
         ? MarkdownBodyHere(data: note.content)
-        : Text(note.content, style: const TextStyle(fontSize: 16.0));
+        : Text(note.content, style: Theme.of(context).textTheme.bodyLarge);
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.publicNoteNumber(note.id))),

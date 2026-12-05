@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/note_model.dart';
 import 'shared_fab.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 /// Privacy toggle + Save FAB combination widget
 class PrivacySaveFab extends StatelessWidget {
@@ -23,6 +24,7 @@ class PrivacySaveFab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<NoteModel>(
       builder: (context, noteModel, child) {
+        final colors = happyColors(context);
         return Material(
           color: Colors.transparent,
           child: Row(
@@ -35,14 +37,18 @@ class PrivacySaveFab extends StatelessWidget {
                 child: IconButton(
                   icon: Icon(
                     noteModel.isPrivate ? Icons.lock : Icons.lock_open,
-                    color: noteModel.isPrivate ? Colors.blue : Colors.grey,
+                    color: noteModel.isPrivate
+                        ? colors.privateAccent
+                        : colors.muted,
                   ),
                   onPressed: isSaving
                       ? null
                       : () {
                           noteModel.togglePrivate();
                         },
-                  tooltip: noteModel.isPrivate ? context.l10n.private : context.l10n.public,
+                  tooltip: noteModel.isPrivate
+                      ? context.l10n.private
+                      : context.l10n.public,
                 ),
               ),
               SharedFab(

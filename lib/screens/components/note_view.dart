@@ -7,6 +7,7 @@ import 'package:happy_notes/screens/components/shared_fab.dart';
 import '../new_note/new_note.dart';
 import 'linked_notes.dart';
 import 'markdown_body_here.dart';
+import '../../theme/happy_colors.dart';
 
 class NoteView extends StatefulWidget {
   final Note note;
@@ -36,13 +37,19 @@ class NoteViewState extends State<NoteView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         widget.note.isMarkdown
-                            ? MarkdownBodyHere(data: widget.note.content, isPrivate: widget.note.isPrivate)
+                            ? MarkdownBodyHere(
+                                data: widget.note.content,
+                                isPrivate: widget.note.isPrivate)
                             : Text(
                                 widget.note.formattedContent,
-                                style: TextStyle(
-                                  fontSize: 16.0,
-                                  color: widget.note.isPrivate ? Colors.grey : Colors.black,
-                                ),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.copyWith(
+                                      color: widget.note.isPrivate
+                                          ? happyColors(context).muted
+                                          : happyColors(context).ink,
+                                    ),
                               ),
                       ],
                     ),
@@ -56,7 +63,6 @@ class NoteViewState extends State<NoteView> {
                 ),
               ],
             ),
-
             Positioned(
               right: 16,
               bottom: 16,
@@ -69,7 +75,8 @@ class NoteViewState extends State<NoteView> {
                   mini: false,
                   onPressed: () async {
                     final navigator = Navigator.of(context);
-                    final linkedNotesProvider = context.read<LinkedNotesProvider>();
+                    final linkedNotesProvider =
+                        context.read<LinkedNotesProvider>();
                     final newNote = await navigator.push(
                       MaterialPageRoute(
                         builder: (context) => NewNote(
@@ -79,7 +86,8 @@ class NoteViewState extends State<NoteView> {
                       ),
                     );
                     if (newNote != null && mounted) {
-                      linkedNotesProvider.addLinkedNote(widget.note.id, newNote);
+                      linkedNotesProvider.addLinkedNote(
+                          widget.note.id, newNote);
                     }
                   },
                 ),

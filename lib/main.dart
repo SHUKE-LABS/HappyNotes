@@ -34,6 +34,7 @@ import 'utils/client_platform.dart';
 import 'utils/public_note_route.dart';
 import 'utils/timezone_helper.dart';
 import 'l10n/localizations.dart';
+import 'theme/happy_theme.dart';
 
 void main() async {
   // Ensure Flutter binding is initialized
@@ -184,11 +185,13 @@ class HappyNotesState extends State<HappyNotesApp> {
     if (!mounted || !_isMobileClient) return;
 
     final configuredService = widget.clientVersionUpdateService;
-    if (configuredService == null && !di.locator.isRegistered<ClientVersionUpdateService>()) {
+    if (configuredService == null &&
+        !di.locator.isRegistered<ClientVersionUpdateService>()) {
       return;
     }
 
-    final service = configuredService ?? di.locator<ClientVersionUpdateService>();
+    final service =
+        configuredService ?? di.locator<ClientVersionUpdateService>();
     final prompt = await service.checkForUpdate();
     if (!mounted || prompt == null) return;
 
@@ -216,7 +219,8 @@ class HappyNotesState extends State<HappyNotesApp> {
     if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
 
     quickActions = const QuickActions();
-    final localizations = localizationsOf(navigatorKey.currentContext ?? context);
+    final localizations =
+        localizationsOf(navigatorKey.currentContext ?? context);
     quickActions!.setShortcutItems([
       ShortcutItem(
         type: 'takeNote',
@@ -232,7 +236,8 @@ class HappyNotesState extends State<HappyNotesApp> {
           mainMenuKey.currentState?.switchToPage(indexNotes);
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (context) => NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+              builder: (context) =>
+                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
             ),
           );
         } else {
@@ -247,7 +252,8 @@ class HappyNotesState extends State<HappyNotesApp> {
           );
           navigatorKey.currentState?.push(
             MaterialPageRoute(
-              builder: (context) => NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+              builder: (context) =>
+                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
             ),
           );
         }
@@ -270,19 +276,7 @@ class HappyNotesState extends State<HappyNotesApp> {
       ],
       supportedLocales: LocaleProvider.supportedLocales,
       onGenerateTitle: (context) => context.l10n.appTitle,
-      theme: ThemeData(
-        fontFamily: AppConfig.fontFamily,
-        textTheme: Theme.of(context).textTheme.apply(fontFamily: AppConfig.fontFamily).copyWith(
-              titleLarge: const TextStyle(fontSize: 19.0),
-              titleMedium: const TextStyle(fontSize: 17.0),
-              titleSmall: const TextStyle(fontSize: 15.0),
-              bodyLarge: const TextStyle(fontSize: 16.0),
-              bodyMedium: const TextStyle(fontSize: 14.0),
-              bodySmall: const TextStyle(fontSize: 12.0),
-            ),
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: HappyTheme.light(bodyFontFamily: AppConfig.fontFamily),
       // Show main menu if already logged in, otherwise show login page
       home: widget.home ?? const InitialPage(),
       onGenerateRoute: generatePublicNoteRoute,

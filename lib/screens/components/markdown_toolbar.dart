@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../utils/util.dart';
 import 'controllers/markdown_format_service.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 /// A unified toolbar for the note editor.
 /// In non-markdown mode: shows only M↓ toggle and # tag button.
@@ -40,6 +42,7 @@ class MarkdownToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     final iconSize = isSmallScreen ? 18.0 : 20.0;
     final padding = isSmallScreen ? 6.0 : 8.0;
 
@@ -54,7 +57,7 @@ class MarkdownToolbar extends StatelessWidget {
     return Container(
       height: isSmallScreen ? 36.0 : 40.0,
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: Colors.grey.shade300, width: 0.5)),
+        border: Border(bottom: BorderSide(color: colors.line, width: 0.5)),
       ),
       child: ListView(
         scrollDirection: Axis.horizontal,
@@ -64,11 +67,12 @@ class MarkdownToolbar extends StatelessWidget {
             tooltip: l10n.markdownToolbar,
             child: Text(
               'M↓',
-              style: TextStyle(
-                fontSize: isSmallScreen ? 14.0 : 16.0,
-                color: isMarkdown ? Colors.blue : Colors.grey,
-                fontWeight: isMarkdown ? FontWeight.bold : FontWeight.normal,
-              ),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontSize: isSmallScreen ? 14.0 : 16.0,
+                    color: isMarkdown ? colors.accent : colors.muted,
+                    fontWeight:
+                        isMarkdown ? FontWeight.bold : FontWeight.normal,
+                  ),
             ),
             onTap: onToggleMarkdown,
             padding: padding,
@@ -79,7 +83,7 @@ class MarkdownToolbar extends StatelessWidget {
               tooltip: l10n.tag,
               icon: Icons.tag,
               iconSize: iconSize,
-              iconColor: Colors.grey,
+              iconColor: colors.muted,
               onTap: onTagPressed,
               padding: padding,
             ),
@@ -118,7 +122,8 @@ class MarkdownToolbar extends StatelessWidget {
                 isLoading: isPasting,
               ),
             // Image upload
-            if (onImageUpload != null && (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS))
+            if (onImageUpload != null &&
+                (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS))
               _buildButton(
                 tooltip: l10n.addImage,
                 icon: Icons.add_photo_alternate,
@@ -190,10 +195,11 @@ class MarkdownToolbar extends StatelessWidget {
               tooltip: l10n.horizontalRule,
               icon: Icons.horizontal_rule,
               iconSize: iconSize,
-              onTap: withRefocus(() => MarkdownFormatService.insertHorizontalRule(
-                    textController,
-                    onChanged: onChanged,
-                  )),
+              onTap:
+                  withRefocus(() => MarkdownFormatService.insertHorizontalRule(
+                        textController,
+                        onChanged: onChanged,
+                      )),
               padding: padding,
             ),
             // Italic (before Strikethrough)
@@ -257,7 +263,7 @@ class MarkdownToolbar extends StatelessWidget {
                       tooltip: l10n.undo,
                       icon: Icons.undo,
                       iconSize: iconSize,
-                      iconColor: value.canUndo ? Colors.black87 : Colors.grey.shade400,
+                      iconColor: value.canUndo ? colors.ink : colors.disabled,
                       onTap: () {
                         if (value.canUndo) {
                           undoController.undo();
@@ -270,7 +276,7 @@ class MarkdownToolbar extends StatelessWidget {
                       tooltip: l10n.redo,
                       icon: Icons.redo,
                       iconSize: iconSize,
-                      iconColor: value.canRedo ? Colors.black87 : Colors.grey.shade400,
+                      iconColor: value.canRedo ? colors.ink : colors.disabled,
                       onTap: () {
                         if (value.canRedo) {
                           undoController.redo();
@@ -316,7 +322,7 @@ class MarkdownToolbar extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: isLoading ? null : onTap,
-        borderRadius: BorderRadius.circular(4.0),
+        borderRadius: HappyTheme.compactRadius,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: padding),
           child: SizedBox(
@@ -328,7 +334,10 @@ class MarkdownToolbar extends StatelessWidget {
                       height: contentSize,
                       child: const CircularProgressIndicator(strokeWidth: 2.0),
                     )
-                  : child ?? Icon(icon, size: contentSize, color: iconColor ?? Colors.black87),
+                  : child ??
+                      Icon(icon,
+                          size: contentSize,
+                          color: iconColor ?? HappyTheme.ink),
             ),
           ),
         ),
@@ -339,7 +348,7 @@ class MarkdownToolbar extends StatelessWidget {
   Widget _verticalDivider() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: VerticalDivider(width: 1, thickness: 1, color: Colors.grey.shade300),
+      child: VerticalDivider(width: 1, thickness: 1, color: HappyTheme.line),
     );
   }
 }

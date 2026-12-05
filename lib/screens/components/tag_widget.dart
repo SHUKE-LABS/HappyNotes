@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/happy_colors.dart';
 
 class TagWidget extends StatelessWidget {
   final String tag;
@@ -18,10 +19,10 @@ class TagWidget extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: Text(
           tag,
-          style: const TextStyle(
-            color: Colors.blue,
-            decoration: TextDecoration.underline,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: happyColors(context).accent,
+                decoration: TextDecoration.underline,
+              ),
         ),
       ),
     );

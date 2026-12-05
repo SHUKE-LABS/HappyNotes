@@ -6,6 +6,7 @@ import '../../services/dialog_services.dart';
 import '../../utils/util.dart';
 import 'add_fanfou_user_account.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class FanfouSyncSettings extends StatefulWidget {
   const FanfouSyncSettings({super.key});
@@ -15,7 +16,8 @@ class FanfouSyncSettings extends StatefulWidget {
 }
 
 class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
-  final FanfouSyncSettingsController _settingsController = locator<FanfouSyncSettingsController>();
+  final FanfouSyncSettingsController _settingsController =
+      locator<FanfouSyncSettingsController>();
 
   @override
   void didChangeDependencies() {
@@ -56,6 +58,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
         itemCount: _settingsController.fanfouSettings.length,
         itemBuilder: (context, index) {
           final setting = _settingsController.fanfouSettings[index];
+          final colors = happyColors(context);
           return Column(
             children: [
               Card(
@@ -67,13 +70,26 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                         TextSpan(
                           style: DefaultTextStyle.of(context).style,
                           children: [
-                            TextSpan(text: '${l10n.syncType}: ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                            TextSpan(
+                              text: '${l10n.syncType}: ',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
                             TextSpan(
                               text: _syncTypeText(setting.syncType, l10n),
-                              style: const TextStyle(color: Colors.blue, fontSize: 16),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: colors.accent,
+                                    fontSize: 16,
+                                  ),
                               recognizer: TapGestureRecognizer()
                                 ..onTap = () async {
-                                  await _settingsController.nextSyncType(context);
+                                  await _settingsController
+                                      .nextSyncType(context);
                                   _loadSyncSettings();
                                 },
                             ),
@@ -84,7 +100,13 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                         TextSpan(
                           style: DefaultTextStyle.of(context).style,
                           children: [
-                            TextSpan(text: '${l10n.account}: ', style: const TextStyle(fontWeight: FontWeight.bold)),
+                            TextSpan(
+                              text: '${l10n.account}: ',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
                             TextSpan(text: setting.fanfouUserId ?? ''),
                           ],
                         ),
@@ -93,15 +115,16 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Text(
                           _statusText(setting.statusText, l10n),
-                          style: TextStyle(
-                            fontSize: 16.0,
-                            fontWeight: FontWeight.bold,
-                            color: setting.isActive
-                                ? Colors.green
-                                : setting.isDisabled
-                                    ? Colors.orange
-                                    : Colors.red,
-                          ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontSize: 16.0,
+                                    fontWeight: FontWeight.bold,
+                                    color: setting.isActive
+                                        ? colors.ink
+                                        : setting.isDisabled
+                                            ? colors.warn
+                                            : colors.danger,
+                                  ),
                         ),
                       ),
                     ],
@@ -112,13 +135,16 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                       if (setting.isActive || setting.isDisabled)
                         TextButton.icon(
                           onPressed: () async {
-                            final scaffoldMessenger = ScaffoldMessenger.of(context);
+                            final scaffoldMessenger =
+                                ScaffoldMessenger.of(context);
                             try {
                               if (setting.isDisabled) {
-                                await _settingsController.activateFanfouSetting();
+                                await _settingsController
+                                    .activateFanfouSetting();
                               }
                               if (setting.isActive) {
-                                await _settingsController.disableFanfouSetting();
+                                await _settingsController
+                                    .disableFanfouSetting();
                               }
                             } catch (e) {
                               if (!mounted) return;
@@ -128,14 +154,18 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                           },
                           icon: Icon(
                             setting.isActive ? Icons.pause : Icons.play_arrow,
-                            color: setting.isActive ? Colors.orange : Colors.green,
+                            color:
+                                setting.isActive ? colors.warn : colors.accent,
                           ),
-                          label: Text(setting.isActive ? l10n.disable : l10n.activate),
+                          label: Text(
+                              setting.isActive ? l10n.disable : l10n.activate),
                         ),
                       TextButton.icon(
                         onPressed: () async {
-                          final scaffoldMessenger = ScaffoldMessenger.of(context);
-                          if (true == await DialogService.showConfirmDialog(context)) {
+                          final scaffoldMessenger =
+                              ScaffoldMessenger.of(context);
+                          if (true ==
+                              await DialogService.showConfirmDialog(context)) {
                             try {
                               await _settingsController.deleteFanfouSetting();
                             } catch (e) {
@@ -145,7 +175,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
                             _loadSyncSettings();
                           }
                         },
-                        icon: const Icon(Icons.delete, color: Colors.red),
+                        icon: Icon(Icons.delete, color: colors.danger),
                         label: Text(l10n.delete),
                       ),
                     ],

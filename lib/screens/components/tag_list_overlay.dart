@@ -6,6 +6,8 @@ import '../../models/note_model.dart';
 import '../../utils/util.dart';
 import './tag_cloud.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class TagListOverlay extends StatefulWidget {
   final NoteModel noteModel;
@@ -52,8 +54,9 @@ class TagListOverlayState extends State<TagListOverlay> {
   void _fetchTags() async {
     try {
       final tagCloud = await noteTagService.getMyTagCloud();
-      final tags =
-          Map<String, int>.fromEntries(tagCloud.take(_maxTagsToShow).map((item) => MapEntry(item.tag, item.count)));
+      final tags = Map<String, int>.fromEntries(tagCloud
+          .take(_maxTagsToShow)
+          .map((item) => MapEntry(item.tag, item.count)));
       setState(() {
         tagsToShow = tags;
       });
@@ -62,7 +65,8 @@ class TagListOverlayState extends State<TagListOverlay> {
       }
     } catch (e) {
       if (mounted) {
-        Util.showError(ScaffoldMessenger.of(context), context.l10n.failedToLoadTagSuggestions);
+        Util.showError(ScaffoldMessenger.of(context),
+            context.l10n.failedToLoadTagSuggestions);
       }
     }
   }
@@ -86,8 +90,8 @@ class TagListOverlayState extends State<TagListOverlay> {
           width: overlayWidth,
           child: Material(
             elevation: _overlayElevation,
-            borderRadius: BorderRadius.circular(4.0),
-            color: Colors.grey[200],
+            borderRadius: HappyTheme.compactRadius,
+            color: happyColors(context).tagBackground,
             child: Container(
               padding: const EdgeInsets.all(8.0),
               height: _calculateOverlayHeight(tagsToShow.length),

@@ -65,7 +65,9 @@ class LinkedNotesState extends State<LinkedNotes> {
               padding: const EdgeInsets.all(16.0),
               child: Text(
                 context.l10n.errorLoadingLinkedNotes(error),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
               ),
             ),
           );
@@ -102,14 +104,18 @@ class LinkedNotesState extends State<LinkedNotes> {
                           MaterialPageRoute(
                             builder: (context) => NoteDetail(
                               note: note,
-                              enterEditing: widget.parentNote.userId == UserSession().id,
-                              onNoteSaved: onNoteSaved, // Pass the optimized callback
-                              fromDetailPage: false, // Not coming from detail page
+                              enterEditing:
+                                  widget.parentNote.userId == UserSession().id,
+                              onNoteSaved:
+                                  onNoteSaved, // Pass the optimized callback
+                              fromDetailPage:
+                                  false, // Not coming from detail page
                             ),
                           ),
                         ),
                       ),
-                      onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
+                      onTagTap: (note, tag) =>
+                          NavigationHelper.onTagTap(context, note, tag),
                       config: const ListItemConfig(
                         showDate: true,
                         showAuthor: true, // Show author for linked notes

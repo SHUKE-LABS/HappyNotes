@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'login_controller.dart';
 import 'package:happy_notes/screens/account/registration.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class Login extends StatefulWidget {
   const Login({Key? key, required this.title}) : super(key: key);
@@ -39,6 +40,7 @@ class _LoginState extends State<Login> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final colors = happyColors(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
@@ -75,7 +77,9 @@ class _LoginState extends State<Login> {
                   border: const OutlineInputBorder(),
                   labelText: l10n.password,
                   suffixIcon: IconButton(
-                    icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off),
+                    icon: Icon(_isPasswordVisible
+                        ? Icons.visibility
+                        : Icons.visibility_off),
                     onPressed: () {
                       setState(() {
                         _isPasswordVisible = !_isPasswordVisible;
@@ -89,8 +93,11 @@ class _LoginState extends State<Login> {
               const SizedBox(height: 16),
               ElevatedButton(
                 key: const ValueKey<String>('e2e-login-submit'),
-                onPressed: _isSubmitting ? null : () => _formModel.submitForm(context),
-                child: _isSubmitting ? const CircularProgressIndicator(color: Colors.white) : Text(l10n.submit),
+                onPressed:
+                    _isSubmitting ? null : () => _formModel.submitForm(context),
+                child: _isSubmitting
+                    ? CircularProgressIndicator(color: colors.surface)
+                    : Text(l10n.submit),
               ),
               if (_formModel.googleSignInAvailable) ...[
                 const SizedBox(height: 16),
@@ -98,11 +105,14 @@ class _LoginState extends State<Login> {
                 const SizedBox(height: 8),
                 if (kIsWeb)
                   _formModel.googleAuthService.buildWebSignInButton(
-                    onIdToken: (idToken) => _formModel.handleGoogleIdToken(context, idToken),
+                    onIdToken: (idToken) =>
+                        _formModel.handleGoogleIdToken(context, idToken),
                   )
                 else
                   ElevatedButton(
-                    onPressed: _isSubmitting ? null : () => _formModel.submitGoogleSignIn(context),
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => _formModel.submitGoogleSignIn(context),
                     child: Text(l10n.signInWithGoogle),
                   ),
               ],
@@ -111,7 +121,8 @@ class _LoginState extends State<Login> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => Registration(title: l10n.registration),
+                      builder: (context) =>
+                          Registration(title: l10n.registration),
                     ),
                   );
                 },

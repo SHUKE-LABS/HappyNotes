@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/happy_colors.dart';
 
 class TappableAppBarTitle extends StatelessWidget {
   final String title;
@@ -22,7 +23,7 @@ class TappableAppBarTitle extends StatelessWidget {
         children: [
           Text(title),
           const SizedBox(width: 8), // Add some spacing
-          const Icon(Icons.touch_app, size: 18, color: Colors.blue), // Use blue color
+          Icon(Icons.touch_app, size: 18, color: happyColors(context).accent),
         ],
       ),
     );

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   final ProfileController controller;
 
-  const ChangePasswordPage({super.key, required this.controller}); // Update constructor
+  const ChangePasswordPage(
+      {super.key, required this.controller}); // Update constructor
 
   @override
   State<ChangePasswordPage> createState() => _ChangePasswordPageState();
@@ -118,10 +120,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               ElevatedButton(
                 onPressed: _isChangingPassword ? null : _submitChangePassword,
                 child: _isChangingPassword
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: happyColors(context).surface,
+                        ),
                       )
                     : Text(l10n.updatePassword),
               ),

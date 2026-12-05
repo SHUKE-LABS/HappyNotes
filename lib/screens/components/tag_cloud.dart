@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
+import '../../theme/happy_colors.dart';
 
 class TagCloud extends StatelessWidget {
   final Map<String, int> tagData;
@@ -11,6 +12,7 @@ class TagCloud extends StatelessWidget {
   Widget build(BuildContext context) {
     int minCount = tagData.values.reduce(min);
     int maxCount = tagData.values.reduce(max);
+    final colors = happyColors(context);
 
     return Wrap(
       spacing: 8.0,
@@ -20,8 +22,6 @@ class TagCloud extends StatelessWidget {
         final int count = entry.value;
 
         double fontSize = _calculateFontSize(count, minCount, maxCount);
-        Color color = _generateRandomColor();
-
         return GestureDetector(
           onTap: () {
             if (onTagTap != null) {
@@ -30,10 +30,10 @@ class TagCloud extends StatelessWidget {
           },
           child: Text(
             tag,
-            style: TextStyle(
-              fontSize: fontSize,
-              color: color,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontSize: fontSize,
+                  color: colors.accent,
+                ),
           ),
         );
       }).toList(),
@@ -48,19 +48,8 @@ class TagCloud extends StatelessWidget {
       // If all counts are the same, return the middle font size
       return (minFontSize + maxFontSize) / 2;
     }
-    return minFontSize + ((count - minCount) / (maxCount - minCount)) * (maxFontSize - minFontSize);
-  }
-
-  Color _generateRandomColor() {
-    Random random = Random();
-    int r, g, b;
-    double brightness;
-    do {
-      r = random.nextInt(181); // Limit to 0-180 to bias towards darker colors
-      g = random.nextInt(181);
-      b = random.nextInt(181);
-      brightness = 0.299 * r + 0.587 * g + 0.114 * b;
-    } while (brightness > 128); // Ensure brightness is low for contrast with white background
-    return Color.fromARGB(255, r, g, b);
+    return minFontSize +
+        ((count - minCount) / (maxCount - minCount)) *
+            (maxFontSize - minFontSize);
   }
 }

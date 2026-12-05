@@ -30,7 +30,10 @@ class SubscriptionPaywall extends StatelessWidget {
                   },
           ),
           const SizedBox(height: 16),
-          if (kIsWeb) Text(l10n.subscriptionsPurchasedInApp) else _MobilePurchaseContent(provider: provider),
+          if (kIsWeb)
+            Text(l10n.subscriptionsPurchasedInApp)
+          else
+            _MobilePurchaseContent(provider: provider),
         ],
       ),
     );
@@ -84,7 +87,9 @@ class _MobilePurchaseContent extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
           ),
         ],
         const SizedBox(height: 12),

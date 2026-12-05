@@ -18,6 +18,8 @@ import '../components/tappable_app_bar_title.dart';
 import '../components/note_list/note_list.dart';
 import '../components/note_list/note_list_callbacks.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class MemoriesOnDay extends StatefulWidget {
   final DateTime date;
@@ -99,6 +101,7 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
     final l10n = context.l10n;
+    final colors = happyColors(context);
     return Scaffold(
       appBar: AppBar(
         title: TappableAppBarTitle(
@@ -144,7 +147,8 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
           children: [
             // Fixed date header with Add Memory button
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), // Reduced vertical padding
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 16, vertical: 8), // Reduced vertical padding
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.surface,
                 // Removed bottom border to avoid visual duplication with meta line dividers
@@ -154,9 +158,10 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                   Expanded(
                     child: Text(
                       DateFormat('EEEE', locale).format(widget.date),
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                     ),
                   ),
                   ElevatedButton.icon(
@@ -164,7 +169,8 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                       final newNote = await Navigator.push<Note>(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => NewNote(isPrivate: true, date: widget.date),
+                          builder: (context) =>
+                              NewNote(isPrivate: true, date: widget.date),
                         ),
                       );
                       if (newNote != null) {
@@ -174,12 +180,13 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                     icon: const Icon(Icons.schedule, size: 18),
                     label: Text(l10n.addMemory),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo[100],
-                      foregroundColor: Colors.indigo[800],
+                      backgroundColor: colors.accentSoft,
+                      foregroundColor: colors.ink,
                       elevation: 2,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: HappyTheme.smallRadius,
                       ),
                     ),
                   ),
@@ -237,20 +244,20 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             Icon(
               Icons.event_note_outlined,
               size: 64,
-              color: Colors.grey[400],
+              color: happyColors(context).muted,
             ),
             const SizedBox(height: 16),
             Text(
               context.l10n.noMemoriesOnDay,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.grey[600],
+                    color: happyColors(context).muted,
                   ),
             ),
             const SizedBox(height: 8),
             Text(
               context.l10n.tapAddMemory,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[500],
+                    color: happyColors(context).muted,
                   ),
               textAlign: TextAlign.center,
             ),
@@ -274,7 +281,8 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
       value: memoriesProvider,
       child: NoteList(
         groupedNotes: groupedNotes,
-        showDateHeader: false, // Remove duplicate date header since we have fixed header above
+        showDateHeader:
+            false, // Remove duplicate date header since we have fixed header above
         callbacks: ListItemCallbacks<Note>(
           onTap: (note) async {
             await Navigator.push<bool>(
@@ -302,19 +310,23 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             final provider = context.read<MemoriesProvider>();
             final result = await provider.deleteNote(note.id);
             if (!result.isSuccess && mounted) {
-              Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+              Util.showError(
+                  ScaffoldMessenger.of(context), result.errorMessage!);
             }
           },
           onTogglePrivacy: (note) async {
             final provider = context.read<MemoriesProvider>();
-            final result = await provider.setNotePrivacy(note.id, !note.isPrivate);
+            final result =
+                await provider.setNotePrivacy(note.id, !note.isPrivate);
             if (!result.isSuccess && mounted) {
-              Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
+              Util.showError(
+                  ScaffoldMessenger.of(context), result.errorMessage!);
             }
           },
         ),
         noteCallbacks: NoteListCallbacks(
-          onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
+          onTagTap: (note, tag) =>
+              NavigationHelper.onTagTap(context, note, tag),
           onRefresh: () async {
             final provider = context.read<MemoriesProvider>();
             final dateString = DateFormat('yyyyMMdd').format(widget.date);

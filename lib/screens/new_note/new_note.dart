@@ -13,6 +13,7 @@ import '../../utils/util.dart';
 import '../components/note_edit.dart';
 import '../components/hour_picker_dialog.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_colors.dart';
 
 class NewNote extends StatefulWidget {
   final bool isPrivate;
@@ -47,7 +48,9 @@ class NewNoteState extends State<NewNote> {
     noteModel.isPrivate = widget.isPrivate;
     noteModel.isMarkdown = AppConfig.markdownIsEnabled;
     noteModel.content = '';
-    noteModel.publishDateTime = widget.date != null ? DateFormat('yyyy-MM-dd').format(widget.date!) : '';
+    noteModel.publishDateTime = widget.date != null
+        ? DateFormat('yyyy-MM-dd').format(widget.date!)
+        : '';
     if (widget.initialTag != null) {
       noteModel.initialContent = widget.initialTag!;
     }
@@ -99,7 +102,8 @@ class NewNoteState extends State<NewNote> {
         if (mounted) {
           Util.showInfo(
             ScaffoldMessenger.of(context),
-            context.l10n.draftRestoredFrom(_formatRelativeTime(context, draft.savedAt)),
+            context.l10n
+                .draftRestoredFrom(_formatRelativeTime(context, draft.savedAt)),
           );
         }
       });
@@ -148,7 +152,9 @@ class NewNoteState extends State<NewNote> {
       case SaveNoteServiceError serviceError:
         Util.showError(
           scaffoldMessenger,
-          serviceError.message.startsWith('Failed to save note') ? context.l10n.failedToSaveNote : serviceError.message,
+          serviceError.message.startsWith('Failed to save note')
+              ? context.l10n.failedToSaveNote
+              : serviceError.message,
         );
         break;
     }
@@ -167,7 +173,8 @@ class NewNoteState extends State<NewNote> {
         Navigator.of(context).pop();
         break;
       case PopHandlerShowDialog():
-        final shouldPop = await DialogService.showUnsavedChangesDialog(context) ?? false;
+        final shouldPop =
+            await DialogService.showUnsavedChangesDialog(context) ?? false;
         if (shouldPop && context.mounted) {
           _draftService.clearDraft();
           noteModel.initialContent = '';
@@ -197,7 +204,8 @@ class NewNoteState extends State<NewNote> {
               final navigator = Navigator.of(context);
 
               if (widget.date != null) {
-                final selectedHour = await HourPickerDialog.show(context, widget.date!);
+                final selectedHour =
+                    await HourPickerDialog.show(context, widget.date!);
                 if (selectedHour == null) {
                   // User cancelled, stop saving
                   isSaving = false;
@@ -215,7 +223,8 @@ class NewNoteState extends State<NewNote> {
                   now.minute,
                   now.second,
                 );
-                noteModel.publishDateTime = DateFormat('yyyy-MM-dd HH:mm:ss').format(selectedDateTime);
+                noteModel.publishDateTime =
+                    DateFormat('yyyy-MM-dd HH:mm:ss').format(selectedDateTime);
               }
               final result = await _newNoteController.saveNoteAsync(
                 noteModel,
@@ -242,18 +251,22 @@ class NewNoteState extends State<NewNote> {
             canPop: false,
             onPopInvokedWithResult: (didPop, result) async {
               final noteModel = providerContext.read<NoteModel>();
-              final popResult = _newNoteController.handlePopAsync(noteModel, didPop);
+              final popResult =
+                  _newNoteController.handlePopAsync(noteModel, didPop);
               await _handlePopResult(context, popResult, noteModel);
             },
             child: Scaffold(
               appBar: AppBar(
                 title: Consumer<NoteModel>(
                   builder: (context, noteModel, child) {
+                    final colors = happyColors(context);
                     return Text(
                       _getNoteTitle(context, noteModel),
-                      style: TextStyle(
-                        color: noteModel.isPrivate ? Colors.blue.shade700 : Colors.orange.shade700,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: noteModel.isPrivate
+                                ? colors.privateAccent
+                                : colors.accent,
+                          ),
                     );
                   },
                 ),
