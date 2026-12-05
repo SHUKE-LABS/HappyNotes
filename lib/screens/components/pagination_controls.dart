@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:happy_notes/utils/util.dart'; // Import Util
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
 
 class PaginationControls extends StatefulWidget {
   final int currentPage;
@@ -54,19 +55,76 @@ class PaginationControlsState extends State<PaginationControls> {
   }
 
   void _hidePageSelector() {
+    if (!showPageSelector) return;
     setState(() {
       showPageSelector = false;
     });
   }
 
   Widget _buildButton(String text, VoidCallback? onPressed) {
-    return GestureDetector(
-      onLongPress: _showPageSelector,
-      child: SizedBox(
-        width: 120,
-        child: ElevatedButton(
-          onPressed: onPressed,
-          child: Text(text),
+    final colors = happyColors(context);
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: text,
+      child: GestureDetector(
+        onLongPress: _showPageSelector,
+        child: SizedBox(
+          width: 120,
+          height: 42,
+          child: ElevatedButton(
+            onPressed: onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors.surface,
+              foregroundColor: colors.accent,
+              disabledBackgroundColor: colors.disabledBackground,
+              disabledForegroundColor: colors.disabled,
+              elevation: 1,
+              shadowColor: colors.ink.withValues(alpha: 0.1),
+              side: BorderSide(color: colors.accent),
+              shape: const RoundedRectangleBorder(
+                borderRadius: HappyTheme.pillRadius,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            child: Text(text),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPageIndicator(BuildContext context) {
+    final colors = happyColors(context);
+    final label = context.l10n.pageOf(
+      widget.currentPage,
+      widget.totalPages,
+    );
+
+    return Semantics(
+      label: label,
+      child: GestureDetector(
+        onLongPress: _showPageSelector,
+        child: Material(
+          color: colors.accent,
+          elevation: 1,
+          shadowColor: colors.ink.withValues(alpha: 0.1),
+          shape: const RoundedRectangleBorder(
+            borderRadius: HappyTheme.pillRadius,
+          ),
+          child: InkWell(
+            onTap: null,
+            borderRadius: HappyTheme.pillRadius,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: colors.surface,
+                    ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -101,16 +159,7 @@ class PaginationControlsState extends State<PaginationControls> {
                       : null),
               const SizedBox(width: 20),
               if (!showPageSelector)
-                GestureDetector(
-                  onLongPress: _showPageSelector,
-                  child: Text(
-                    context.l10n.pageOf(widget.currentPage, widget.totalPages),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          decoration: TextDecoration.underline,
-                          color: colors.accent,
-                        ),
-                  ),
-                )
+                _buildPageIndicator(context)
               else
                 GestureDetector(
                   onTap: () {
@@ -120,20 +169,47 @@ class PaginationControlsState extends State<PaginationControls> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SizedBox(
-                        width: 50,
+                        width: 64,
                         child: TextField(
                           controller: _pageController,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            border: const OutlineInputBorder(
+                              borderRadius: HappyTheme.inputRadius,
+                              borderSide: BorderSide(),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: HappyTheme.inputRadius,
+                              borderSide: BorderSide(color: colors.line),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: HappyTheme.inputRadius,
+                              borderSide: BorderSide(
+                                color: colors.accent,
+                                width: 2,
+                              ),
+                            ),
                           ),
                           onSubmitted: (_) => _handlePageChange(),
                         ),
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 8),
                       ElevatedButton(
                         onPressed: _handlePageChange,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: colors.accent,
+                          foregroundColor: colors.surface,
+                          elevation: 1,
+                          shadowColor: colors.ink.withValues(alpha: 0.1),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: HappyTheme.pillRadius,
+                          ),
+                        ),
                         child: Text(context.l10n.go),
                       ),
                     ],

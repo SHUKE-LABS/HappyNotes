@@ -16,17 +16,17 @@ class DateHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = happyColors(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: InkWell(
         onTap: onTap,
         child: Center(
           child: Text(
             _formatDate(context, date),
             style: style ??
-                Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w300,
-                      color: happyColors(context).accent,
+                Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: colors.ink,
                     ),
           ),
         ),

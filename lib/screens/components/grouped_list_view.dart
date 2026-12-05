@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/happy_colors.dart';
-import 'package:flutter/foundation.dart';
+import '../../theme/happy_theme.dart';
 import '../../l10n/localizations.dart';
 
 class GroupedListView<T> extends StatefulWidget {
@@ -70,7 +70,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
         onNotification: _handleScrollNotification,
         child: ListView.builder(
           controller: widget.scrollController,
-          physics: kIsWeb
+          physics: (widget.pullUpToLoadEnabled || widget.pullDownToLoadEnabled)
               ? const BouncingScrollPhysics(
                   parent: AlwaysScrollableScrollPhysics())
               : null,
@@ -266,18 +266,26 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
     final l10n = context.l10n;
     final colors = happyColors(context);
     if (widget.isAutoLoading) {
-      return Container(
-        padding: const EdgeInsets.all(16.0),
+      return _buildPullIndicator(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                color: colors.accent,
+                strokeWidth: 2,
+              ),
             ),
-            SizedBox(width: 8),
-            Text(l10n.loadingNextPage),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                l10n.loadingNextPage,
+                textAlign: TextAlign.center,
+                style: _pullIndicatorText(colors.ink),
+              ),
+            ),
           ],
         ),
       );
@@ -286,8 +294,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
     final progress = (_pullUpDistance / _pullUpThreshold).clamp(0.0, 1.0);
     final shouldTrigger = progress >= 1.0;
 
-    return Container(
-      padding: const EdgeInsets.all(16.0),
+    return _buildPullIndicator(
       child: Column(
         children: [
           Row(
@@ -301,20 +308,25 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                shouldTrigger
-                    ? l10n.releaseToLoadNextPage
-                    : l10n.pullUpToLoadNextPage,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: shouldTrigger ? colors.accent : colors.muted,
-                    ),
+              Flexible(
+                child: Text(
+                  shouldTrigger
+                      ? l10n.releaseToLoadNextPage
+                      : l10n.pullUpToLoadNextPage,
+                  textAlign: TextAlign.center,
+                  style: _pullIndicatorText(
+                    shouldTrigger ? colors.accent : colors.muted,
+                  ),
+                ),
               ),
             ],
           ),
           if (_isPullingUp) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             LinearProgressIndicator(
               value: progress,
+              minHeight: 4,
+              borderRadius: HappyTheme.pillRadius,
               backgroundColor: colors.line,
               valueColor: AlwaysStoppedAnimation<Color>(
                 shouldTrigger ? colors.accent : colors.muted,
@@ -330,20 +342,28 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
     final l10n = context.l10n;
     final colors = happyColors(context);
     if (widget.isAutoLoading) {
-      return Container(
-        padding: const EdgeInsets.all(16.0),
+      return _buildPullIndicator(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const SizedBox(
+            SizedBox(
               width: 16,
               height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                color: colors.accent,
+                strokeWidth: 2,
+              ),
             ),
             const SizedBox(width: 8),
-            Text(widget.currentPage == 1
-                ? l10n.refreshing
-                : l10n.loadingPreviousPage),
+            Flexible(
+              child: Text(
+                widget.currentPage == 1
+                    ? l10n.refreshing
+                    : l10n.loadingPreviousPage,
+                textAlign: TextAlign.center,
+                style: _pullIndicatorText(colors.ink),
+              ),
+            ),
           ],
         ),
       );
@@ -360,8 +380,7 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
         ? l10n.releaseToRefresh
         : l10n.releaseToLoadPreviousPage;
 
-    return Container(
-      padding: const EdgeInsets.all(16.0),
+    return _buildPullIndicator(
       child: Column(
         children: [
           Row(
@@ -375,18 +394,23 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                shouldTrigger ? releaseMessage : pullMessage,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: shouldTrigger ? colors.accent : colors.muted,
-                    ),
+              Flexible(
+                child: Text(
+                  shouldTrigger ? releaseMessage : pullMessage,
+                  textAlign: TextAlign.center,
+                  style: _pullIndicatorText(
+                    shouldTrigger ? colors.accent : colors.muted,
+                  ),
+                ),
               ),
             ],
           ),
           if (_isPullingDown) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             LinearProgressIndicator(
               value: progress,
+              minHeight: 4,
+              borderRadius: HappyTheme.pillRadius,
               backgroundColor: colors.line,
               valueColor: AlwaysStoppedAnimation<Color>(
                 shouldTrigger ? colors.accent : colors.muted,
@@ -396,5 +420,33 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
         ],
       ),
     );
+  }
+
+  Widget _buildPullIndicator({required Widget child}) {
+    final colors = happyColors(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: HappyTheme.pillRadius,
+        border: Border.all(color: colors.line),
+        boxShadow: [
+          BoxShadow(
+            color: colors.ink.withValues(alpha: 0.05),
+            offset: const Offset(0, 2),
+            blurRadius: 8,
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  TextStyle? _pullIndicatorText(Color color) {
+    return Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+        );
   }
 }
