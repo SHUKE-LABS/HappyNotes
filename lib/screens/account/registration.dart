@@ -5,6 +5,8 @@ import '../../utils/util.dart';
 import '../main_menu.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
+import '../../widgets/sparrow.dart';
 
 class Registration extends StatefulWidget {
   const Registration({Key? key, required this.title}) : super(key: key);
@@ -20,6 +22,7 @@ class _RegistrationState extends State<Registration> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -38,7 +41,7 @@ class _RegistrationState extends State<Registration> {
 
   String? _validateEmail(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
-      return l10n.pleaseEnterEmailOrUsername;
+      return l10n.pleaseEnterValidEmail;
     }
     if (!value.contains('@')) {
       return l10n.pleaseEnterValidEmail;
@@ -58,28 +61,41 @@ class _RegistrationState extends State<Registration> {
 
   Future<void> _registerUser(
       BuildContext context, AuthProvider authProvider) async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || authProvider.isLoading) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _isSubmitting = true;
+    });
 
     final username = _usernameController.text;
     final email = _emailController.text;
     final password = _passwordController.text;
+    final l10n = context.l10n;
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
-    final success = await authProvider.register(username, email, password);
+    try {
+      final success = await authProvider.register(username, email, password);
 
-    if (success && mounted) {
-      Util.showInfo(scaffoldMessenger, context.l10n.registrationSuccessful);
-      navigator.pushAndRemoveUntil(
-        MaterialPageRoute(builder: (context) => const MainMenu()),
-        (route) => false,
-      );
-    } else if (mounted) {
-      // Error is stored in authProvider.error
-      final errorMessage =
-          authProvider.error ?? context.l10n.registrationFailed;
-      Util.showError(scaffoldMessenger, errorMessage);
+      if (success && mounted) {
+        Util.showInfo(scaffoldMessenger, l10n.registrationSuccessful);
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const MainMenu()),
+          (route) => false,
+        );
+      } else if (mounted) {
+        // Error is stored in authProvider.error.
+        final errorMessage = authProvider.error ?? l10n.registrationFailed;
+        Util.showError(scaffoldMessenger, errorMessage);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -90,82 +106,84 @@ class _RegistrationState extends State<Registration> {
       appBar: AppBar(
         title: Text(widget.title),
       ),
-      body: Form(
-        key: _formKey,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Image.asset(
-                'assets/icon/app_icon.png',
-                width: 120,
-                height: 120,
-              ),
-              const SizedBox(height: 32),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                child: TextFormField(
-                  controller: _usernameController,
-                  decoration: InputDecoration(
-                    border: const OutlineInputBorder(),
-                    labelText: l10n.username,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Center(child: Sparrow(size: 112)),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    controller: _usernameController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(
+                        borderRadius: HappyTheme.inputRadius,
+                      ),
+                      labelText: l10n.username,
+                    ),
+                    validator: (value) => _validateUsername(value, l10n),
                   ),
-                  validator: (value) => _validateUsername(value, l10n),
-                ),
-              ),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                child: TextFormField(
-                  controller: _emailController,
-                  decoration: InputDecoration(
-                    border: const OutlineInputBorder(),
-                    labelText: l10n.email,
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(
+                        borderRadius: HappyTheme.inputRadius,
+                      ),
+                      labelText: l10n.email,
+                    ),
+                    validator: (value) => _validateEmail(value, l10n),
                   ),
-                  validator: (value) => _validateEmail(value, l10n),
-                ),
-              ),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                child: Consumer<AuthProvider>(
-                  builder: (context, authProvider, child) {
-                    return TextFormField(
+                  const SizedBox(height: 16),
+                  Consumer<AuthProvider>(
+                    builder: (context, authProvider, child) => TextFormField(
                       controller: _passwordController,
                       obscureText: true,
+                      textInputAction: TextInputAction.done,
                       decoration: InputDecoration(
-                        border: const OutlineInputBorder(),
+                        border: const OutlineInputBorder(
+                          borderRadius: HappyTheme.inputRadius,
+                        ),
                         labelText: l10n.password,
                       ),
                       validator: (value) => _validatePassword(value, l10n),
                       onFieldSubmitted: (_) =>
                           _registerUser(context, authProvider),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 16.0),
-                child: Consumer<AuthProvider>(
-                  builder: (context, authProvider, child) {
-                    return Center(
-                      child: ElevatedButton(
-                        onPressed: authProvider.isLoading
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Consumer<AuthProvider>(
+                    builder: (context, authProvider, child) {
+                      final isSubmitting =
+                          _isSubmitting || authProvider.isLoading;
+                      return ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: HappyTheme.pillRadius,
+                          ),
+                        ),
+                        onPressed: isSubmitting
                             ? null
                             : () => _registerUser(context, authProvider),
-                        child: authProvider.isLoading
+                        child: isSubmitting
                             ? CircularProgressIndicator(
                                 color: happyColors(context).surface)
                             : Text(l10n.register),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

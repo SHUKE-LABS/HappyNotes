@@ -16,6 +16,7 @@ const _appBoundaryKey = ValueKey<String>('e2e-app-boundary');
 const _loginUsernameKey = ValueKey<String>('e2e-login-username');
 const _loginPasswordKey = ValueKey<String>('e2e-login-password');
 const _loginSubmitKey = ValueKey<String>('e2e-login-submit');
+const _searchNavigationKey = ValueKey<String>('e2e-nav-search');
 const _newNoteEntryKey = ValueKey<String>('e2e-new-note-entry');
 const _noteEditorKey = ValueKey<String>('e2e-note-editor');
 const _noteSaveKey = ValueKey<String>('e2e-note-save');
@@ -111,7 +112,7 @@ String _requiredEnvironment(String key) {
 }
 
 Future<void> _openSearchTab(WidgetTester tester) async {
-  final searchNavigation = find.byIcon(Icons.search);
+  final searchNavigation = find.byKey(_searchNavigationKey);
   await _pumpUntilFound(tester, searchNavigation);
   expect(searchNavigation, findsOneWidget);
   await tester.tap(searchNavigation);

@@ -42,6 +42,7 @@ class LoginController {
       onSubmittingStateChanged?.call(true);
       final username = emailController.text;
       final password = passwordController.text;
+      final l10n = context.l10n;
 
       // capture the context before entering await
       final scaffoldContext = ScaffoldMessenger.of(context);
@@ -55,11 +56,15 @@ class LoginController {
           // No manual navigation needed, InitialPage will respond to state change
         } else {
           // Show error message if login fails
-          final errorMessage = authProvider.error ?? context.l10n.loginFailed;
-          Util.showError(scaffoldContext, errorMessage);
+          if (context.mounted) {
+            final errorMessage = authProvider.error ?? l10n.loginFailed;
+            Util.showError(scaffoldContext, errorMessage);
+          }
         }
       } catch (e) {
-        Util.showError(scaffoldContext, context.l10n.unexpectedError(e.toString()));
+        if (context.mounted) {
+          Util.showError(scaffoldContext, l10n.unexpectedError(e.toString()));
+        }
       } finally {
         _isSubmitting = false;
         onSubmittingStateChanged?.call(false);
@@ -79,7 +84,10 @@ class LoginController {
       await _completeGoogleSignIn(context, idToken);
     } catch (e) {
       if (context.mounted) {
-        Util.showError(ScaffoldMessenger.of(context), context.l10n.unexpectedError(e.toString()));
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          context.l10n.googleSignInFailed,
+        );
       }
     } finally {
       _isSubmitting = false;
@@ -101,12 +109,15 @@ class LoginController {
     }
   }
 
-  Future<void> _completeGoogleSignIn(BuildContext context, String idToken) async {
+  Future<void> _completeGoogleSignIn(
+      BuildContext context, String idToken) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.signInWithGoogle(idToken);
-    if (!success) {
-      Util.showError(scaffoldContext, authProvider.error ?? context.l10n.googleSignInFailed);
+    if (!success && context.mounted) {
+      Util.showError(
+          scaffoldContext, authProvider.error ?? l10n.googleSignInFailed);
     }
   }
 
