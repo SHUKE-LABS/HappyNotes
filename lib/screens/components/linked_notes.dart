@@ -104,8 +104,7 @@ class LinkedNotesState extends State<LinkedNotes> {
                           MaterialPageRoute(
                             builder: (context) => NoteDetail(
                               note: note,
-                              enterEditing:
-                                  widget.parentNote.userId == UserSession().id,
+                              enterEditing: note.userId == UserSession().id,
                               onNoteSaved:
                                   onNoteSaved, // Pass the optimized callback
                               fromDetailPage:

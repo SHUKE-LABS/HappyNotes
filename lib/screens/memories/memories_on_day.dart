@@ -14,20 +14,21 @@ import '../account/user_session.dart';
 import '../../entities/note.dart';
 import '../new_note/new_note.dart';
 import '../note_detail/note_detail.dart';
-import '../components/tappable_app_bar_title.dart';
 import '../components/note_list/note_list.dart';
 import '../components/note_list/note_list_callbacks.dart';
+import '../components/shared_fab.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
-import '../../theme/happy_theme.dart';
 import '../../widgets/state_message.dart';
 
 class MemoriesOnDay extends StatefulWidget {
   final DateTime date;
+  final DateTime Function()? now;
 
   const MemoriesOnDay({
     Key? key,
     required this.date,
+    this.now,
   }) : super(key: key);
 
   @override
@@ -71,7 +72,7 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => MemoriesOnDay(date: date),
+        builder: (context) => MemoriesOnDay(date: date, now: widget.now),
       ),
     );
   }
@@ -98,42 +99,157 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
     provider.updateMemoryForDate(dateString, updatedNote);
   }
 
+  DateTime _currentDate() => widget.now?.call() ?? DateTime.now();
+
+  bool _isToday() {
+    final now = _currentDate();
+    return widget.date.year == now.year &&
+        widget.date.month == now.month &&
+        widget.date.day == now.day;
+  }
+
+  Future<void> _openAddMemory() async {
+    final newNote = await Navigator.push<Note>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NewNote(isPrivate: true, date: widget.date),
+      ),
+    );
+    if (newNote != null && mounted) {
+      _onNoteSaved(newNote);
+    }
+  }
+
+  Future<void> _showTagCloud() async {
+    final navigator = Navigator.of(context);
+    final tagCloudController = TagCloudController();
+    final tagData = await tagCloudController.loadTagCloud(context);
+    if (!mounted) return;
+    NavigationHelper.showTagDiagram(navigator.context, tagData);
+  }
+
+  void _searchDate() {
+    final dateString = DateFormat('yyyy-MM-dd').format(widget.date);
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SearchResultsPage(query: dateString),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
     final l10n = context.l10n;
-    final colors = happyColors(context);
     return Scaffold(
       appBar: AppBar(
-        title: TappableAppBarTitle(
-          title: DateFormat('yyyy-MM-dd', locale).format(widget.date),
-          onTap: () => NavigationHelper.showTagInputDialog(context),
-          onLongPress: () async {
-            final navigator = Navigator.of(context);
-            final tagCloudController = TagCloudController();
-            final tagData = await tagCloudController.loadTagCloud(context);
-            if (!mounted) return;
-            NavigationHelper.showTagDiagram(navigator.context, tagData);
-          },
-        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.search),
             tooltip: l10n.searchDate,
-            onPressed: () {
-              final dateString = DateFormat('yyyy-MM-dd').format(widget.date);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => SearchResultsPage(query: dateString),
-                ),
-              );
-            },
+            onPressed: _searchDate,
           ),
+        ],
+      ),
+      body: AnimatedBuilder(
+        animation: TimezoneHelper.readiness,
+        builder: (context, _) => Consumer<MemoriesProvider>(
+          builder: (context, provider, child) {
+            final dateString = DateFormat('yyyyMMdd').format(widget.date);
+            final isLoading = provider.isLoadingForDate(dateString);
+            final notes = provider.memoriesOnDate(dateString);
+            final error = provider.getErrorForDate(dateString);
+
+            return Column(
+              children: [
+                _buildDateHeader(context, locale, notes.length),
+                Expanded(child: _buildBody(isLoading, notes, error)),
+              ],
+            );
+          },
+        ),
+      ),
+      floatingActionButton: SharedFab(
+        icon: Icons.add,
+        isPrivate: true,
+        busy: false,
+        label: l10n.addMemory,
+        heroTag: 'fab_memories_on_day',
+        onPressed: _openAddMemory,
+      ),
+    );
+  }
+
+  Widget _buildDateHeader(
+    BuildContext context,
+    String locale,
+    int noteCount,
+  ) {
+    final l10n = context.l10n;
+    final dateStyle = Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontSize: 18,
+          color: happyColors(context).ink,
+        );
+    final chipStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: happyColors(context).ink,
+        );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+      child: Row(
+        children: [
           IconButton(
             icon: const Icon(Icons.chevron_left),
             onPressed: _goToPreviousDay,
             tooltip: l10n.previousDay,
+          ),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: DateFormat('yyyy-MM-dd', locale).format(widget.date),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => NavigationHelper.showTagInputDialog(context),
+                onLongPress: _showTagCloud,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          DateFormat('EEE, d MMM', locale).format(widget.date),
+                          style: dateStyle,
+                        ),
+                        if (_isToday()) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: happyColors(context).tagBackground,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(l10n.today, style: chipStyle),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.dayNoteCount(noteCount),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: happyColors(context).muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
@@ -141,74 +257,6 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             tooltip: l10n.nextDay,
           ),
         ],
-      ),
-      body: AnimatedBuilder(
-        animation: TimezoneHelper.readiness,
-        builder: (context, _) => Column(
-          children: [
-            // Fixed date header with Add Memory button
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 8), // Reduced vertical padding
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                // Removed bottom border to avoid visual duplication with meta line dividers
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      DateFormat('EEEE', locale).format(widget.date),
-                      style:
-                          Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () async {
-                      final newNote = await Navigator.push<Note>(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              NewNote(isPrivate: true, date: widget.date),
-                        ),
-                      );
-                      if (newNote != null) {
-                        _onNoteSaved(newNote);
-                      }
-                    },
-                    icon: const Icon(Icons.schedule, size: 18),
-                    label: Text(l10n.addMemory),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colors.accentSoft,
-                      foregroundColor: colors.ink,
-                      elevation: 2,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: HappyTheme.smallRadius,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Scrollable content area
-            Expanded(
-              child: Consumer<MemoriesProvider>(
-                builder: (context, provider, child) {
-                  final dateString = DateFormat('yyyyMMdd').format(widget.date);
-                  final isLoading = provider.isLoadingForDate(dateString);
-                  final notes = provider.memoriesOnDate(dateString);
-                  final error = provider.getErrorForDate(dateString);
-
-                  return _buildBody(isLoading, notes, error);
-                },
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

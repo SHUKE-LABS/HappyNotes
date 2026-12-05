@@ -1,16 +1,29 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:happy_notes/app_constants.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
+import 'package:happy_notes/providers/trash_provider.dart';
+import 'package:happy_notes/screens/components/note_edit.dart';
+import 'package:happy_notes/screens/components/note_number_pill.dart';
+import 'package:happy_notes/screens/components/note_view.dart';
+import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/note_detail/note_detail.dart';
+import 'package:happy_notes/screens/trash_bin/trash_bin_page.dart';
 import 'package:happy_notes/services/note_update_coordinator.dart';
 import 'package:happy_notes/services/notes_services.dart';
+import 'package:happy_notes/entities/user_settings.dart';
+import 'package:happy_notes/utils/operation_result.dart';
+import 'package:happy_notes/utils/timezone_helper.dart';
 import 'package:provider/provider.dart';
 
 import '../test_helpers/fake_notes_dio.dart';
@@ -25,14 +38,78 @@ class _NoopNoteUpdateCoordinator implements NoteUpdateCoordinator {
   }
 }
 
-Note _testNote({String content = 'original content'}) => Note(
+class _MissingNoteProvider extends NotesProvider {
+  _MissingNoteProvider() : super(NotesService());
+
+  @override
+  Future<Note?> getNote(int noteId) async => null;
+}
+
+class _NoopLinkedNotesProvider extends LinkedNotesProvider {
+  _NoopLinkedNotesProvider() : super(NotesService());
+
+  @override
+  Future<void> loadLinkedNotes(int parentNoteId) async {}
+}
+
+class _NoopTrashProvider extends TrashProvider {
+  _NoopTrashProvider() : super(NotesService());
+
+  @override
+  Future<void> navigateToPage(int pageNumber) async {}
+}
+
+class _BehaviorNotesProvider extends NotesProvider {
+  _BehaviorNotesProvider(
+    this.loadedNote, {
+    OperationResult<void>? deleteResult,
+  })  : deleteResult = deleteResult ?? OperationResult.success(null),
+        super(NotesService());
+
+  final Note loadedNote;
+  final OperationResult<void> deleteResult;
+  int deleteCalls = 0;
+  int undeleteCalls = 0;
+
+  @override
+  Future<Note?> getNote(int noteId) async => loadedNote;
+
+  @override
+  Future<OperationResult<void>> deleteNote(int noteId) async {
+    deleteCalls++;
+    return deleteResult;
+  }
+
+  @override
+  Future<bool> undeleteNote(int noteId) async {
+    undeleteCalls++;
+    return true;
+  }
+}
+
+class _DeferredAssetBundle extends CachingAssetBundle {
+  _DeferredAssetBundle(this._data);
+
+  final Future<ByteData> _data;
+
+  @override
+  Future<ByteData> load(String key) => _data;
+}
+
+Note _testNote({
+  String content = 'original content',
+  int? deletedAt,
+  int userId = 7,
+}) =>
+    Note(
       id: 42,
-      userId: 7,
+      userId: userId,
       content: content,
       isPrivate: false,
       isLong: false,
       isMarkdown: false,
       createdAt: 1700000000,
+      deletedAt: deletedAt,
     );
 
 Map<String, dynamic> _noteJson(Note note) => {
@@ -43,7 +120,7 @@ Map<String, dynamic> _noteJson(Note note) => {
       'isLong': note.isLong,
       'isMarkdown': note.isMarkdown,
       'createdAt': note.createdAt,
-      'deletedAt': null,
+      'deletedAt': note.deletedAt,
     };
 
 void main() {
@@ -83,14 +160,49 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          home: NoteDetail(note: note, enterEditing: true, fromDetailPage: true),
+          home:
+              NoteDetail(note: note, enterEditing: true, fromDetailPage: true),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('save flow shows success and notifies the coordinator when update returns a note',
+  Future<void> pumpBehaviorNoteDetail(
+    WidgetTester tester,
+    _BehaviorNotesProvider provider,
+    Note note, {
+    bool enterEditing = false,
+    bool fromDetailPage = false,
+    TrashProvider? trashProvider,
+  }) async {
+    final linkedProvider = _NoopLinkedNotesProvider();
+    addTearDown(linkedProvider.dispose);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NotesProvider>.value(value: provider),
+          ChangeNotifierProvider<LinkedNotesProvider>.value(
+            value: linkedProvider,
+          ),
+          if (trashProvider != null)
+            ChangeNotifierProvider<TrashProvider>.value(value: trashProvider),
+        ],
+        child: MaterialApp(
+          home: NoteDetail(
+            key: UniqueKey(),
+            note: note,
+            enterEditing: enterEditing,
+            fromDetailPage: fromDetailPage,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+      'save flow shows success and notifies the coordinator when update returns a note',
       (tester) async {
     final note = _testNote();
     final updated = _testNote(content: 'updated content');
@@ -104,10 +216,14 @@ void main() {
     expect(coordinator.notifyCalls, 1);
   });
 
-  testWidgets('save flow shows success without notifying the coordinator on a quiet duplicate',
+  testWidgets(
+      'save flow shows success without notifying the coordinator on a quiet duplicate',
       (tester) async {
     final note = _testNote();
-    fakeDio.putResponse = {'successful': false, 'errorCode': AppConfig.quietErrorCode};
+    fakeDio.putResponse = {
+      'successful': false,
+      'errorCode': AppConfig.quietErrorCode
+    };
 
     await pumpNoteDetail(tester, note);
     await tester.tap(find.byKey(const ValueKey<String>('e2e-note-save')));
@@ -115,5 +231,230 @@ void main() {
 
     expect(find.text('Note successfully updated.'), findsOneWidget);
     expect(coordinator.notifyCalls, 0);
+  });
+
+  testWidgets('enterEditing opens the editor and shows the large note pill',
+      (tester) async {
+    final note = _testNote();
+    await pumpNoteDetail(tester, note);
+
+    expect(find.byType(NoteEdit), findsOneWidget);
+    final pill = tester.widget<NoteNumberPill>(find.byType(NoteNumberPill));
+    expect(pill.size, NoteNumberPillSize.large);
+  });
+
+  testWidgets('initial load shows a spinner and reports a missing note',
+      (tester) async {
+    final provider = _MissingNoteProvider();
+    final linkedProvider = LinkedNotesProvider(NotesService());
+    addTearDown(provider.dispose);
+    addTearDown(linkedProvider.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NotesProvider>.value(value: provider),
+          ChangeNotifierProvider<LinkedNotesProvider>.value(
+            value: linkedProvider,
+          ),
+        ],
+        child: const MaterialApp(home: NoteDetail(noteId: 42)),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Failed to load note'), findsOneWidget);
+  });
+
+  testWidgets('deleted notes show the deleted notice', (tester) async {
+    final note = _testNote(deletedAt: 1700000100);
+    final provider = _BehaviorNotesProvider(note);
+    addTearDown(provider.dispose);
+
+    await pumpBehaviorNoteDetail(tester, provider, note);
+    expect(find.text('You are viewing a deleted note'), findsOneWidget);
+  });
+
+  testWidgets('owner edit controls and double-tap editing are owner-only',
+      (tester) async {
+    final ownerNote = _testNote();
+    final ownerProvider = _BehaviorNotesProvider(ownerNote);
+    UserSession().id = ownerNote.userId;
+    addTearDown(() => UserSession().id = null);
+    addTearDown(ownerProvider.dispose);
+
+    await pumpBehaviorNoteDetail(tester, ownerProvider, ownerNote);
+    expect(find.byIcon(Icons.edit), findsOneWidget);
+    await tester.tap(find.text(ownerNote.content));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text(ownerNote.content));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteEdit), findsOneWidget);
+
+    final visitorNote = _testNote(userId: 8);
+    final visitorProvider = _BehaviorNotesProvider(visitorNote);
+    addTearDown(visitorProvider.dispose);
+    await pumpBehaviorNoteDetail(tester, visitorProvider, visitorNote);
+    expect(find.byIcon(Icons.edit), findsNothing);
+    await tester.tap(find.text(visitorNote.content));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text(visitorNote.content));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteEdit), findsNothing);
+    expect(find.byType(NoteView), findsOneWidget);
+  });
+
+  testWidgets('owner delete popup confirms and delegates to the provider',
+      (tester) async {
+    final note = _testNote();
+    final provider = _BehaviorNotesProvider(note);
+    UserSession().id = note.userId;
+    addTearDown(() => UserSession().id = null);
+    addTearDown(provider.dispose);
+
+    await pumpBehaviorNoteDetail(tester, provider, note);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete note'), findsOneWidget);
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(provider.deleteCalls, 1);
+  });
+
+  testWidgets('owner undelete popup confirms and delegates to the provider',
+      (tester) async {
+    final note = _testNote(deletedAt: 1700000100);
+    final provider = _BehaviorNotesProvider(note);
+    UserSession().id = note.userId;
+    addTearDown(() => UserSession().id = null);
+    addTearDown(provider.dispose);
+
+    await pumpBehaviorNoteDetail(tester, provider, note);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undelete note'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undelete note'), findsOneWidget);
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(provider.undeleteCalls, 1);
+  });
+
+  testWidgets('owner popup opens the trash bin', (tester) async {
+    final note = _testNote();
+    final provider = _BehaviorNotesProvider(note);
+    final trashProvider = _NoopTrashProvider();
+    UserSession().id = note.userId;
+    addTearDown(() => UserSession().id = null);
+    addTearDown(provider.dispose);
+    addTearDown(trashProvider.dispose);
+
+    await pumpBehaviorNoteDetail(
+      tester,
+      provider,
+      note,
+      trashProvider: trashProvider,
+    );
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Trash Bin'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TrashBinPage), findsOneWidget);
+  });
+
+  testWidgets('back guard only asks when editing content changed',
+      (tester) async {
+    final note = _testNote();
+    final provider = _BehaviorNotesProvider(note);
+    final linkedProvider = _NoopLinkedNotesProvider();
+    addTearDown(provider.dispose);
+    addTearDown(linkedProvider.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NotesProvider>.value(value: provider),
+          ChangeNotifierProvider<LinkedNotesProvider>.value(
+            value: linkedProvider,
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: SizedBox()),
+        ),
+      ),
+    );
+    final host = tester.element(find.byType(Scaffold));
+    unawaited(Navigator.of(host).push(
+      MaterialPageRoute(
+        builder: (_) => NoteDetail(
+          note: note,
+          enterEditing: true,
+          fromDetailPage: true,
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('e2e-note-editor')),
+      'changed before leaving',
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Unsaved changes'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(NoteEdit), findsOneWidget);
+  });
+
+  testWidgets('published time re-renders when timezone data becomes ready',
+      (tester) async {
+    TimezoneHelper.resetForTesting();
+    UserSession().userSettings = [
+      UserSettings(
+        id: 1,
+        userId: 1,
+        settingName: AppConstants.timezone,
+        settingValue: 'Pacific/Kiritimati',
+      ),
+    ];
+    addTearDown(() {
+      UserSession().userSettings = null;
+      TimezoneHelper.resetForTesting();
+    });
+
+    final deferredData = Completer<ByteData>();
+    final initialization = TimezoneHelper.initialize(
+      assetBundle: _DeferredAssetBundle(deferredData.future),
+    );
+    final note = Note(
+      id: 42,
+      userId: 7,
+      content: 'timezone detail',
+      isPrivate: false,
+      isLong: false,
+      isMarkdown: false,
+      createdAt: DateTime.utc(1999, 11, 28, 18).millisecondsSinceEpoch ~/ 1000,
+    );
+    final provider = _BehaviorNotesProvider(note);
+    addTearDown(provider.dispose);
+
+    await pumpBehaviorNoteDetail(tester, provider, note);
+    final fallback = TimezoneHelper.formatDateTime(
+      DateTime.fromMillisecondsSinceEpoch(note.createdAt * 1000),
+      'Pacific/Kiritimati',
+      'yyyy-MM-dd HH:mm',
+    );
+    expect(find.textContaining(fallback.substring(0, 10)), findsOneWidget);
+    expect(find.textContaining(fallback.substring(11)), findsOneWidget);
+
+    deferredData.complete(await rootBundle.load(TimezoneHelper.assetPath));
+    await initialization;
+    await tester.pump();
+    expect(find.textContaining('1999-11-29'), findsOneWidget);
+    expect(find.textContaining('08:00'), findsOneWidget);
   });
 }

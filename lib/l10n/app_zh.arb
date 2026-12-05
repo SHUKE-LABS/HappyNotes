@@ -110,6 +110,14 @@
   "previousDay": "前一天",
   "nextDay": "后一天",
   "addMemory": "添加回忆",
+  "dayNoteCount": "{count, plural, other {{count} 条笔记}}",
+  "@dayNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "home": "首页",
   "myNotes": "我的笔记",
   "newContentTapRefresh": "有新内容——点击刷新",
@@ -300,7 +308,7 @@
   ,"searchYourNotes": "按关键词或日期搜索笔记"
   ,"dateFormats": "日期格式：2024-01-15、2024-Jan-15"
   ,"noMemoriesOnDay": "这一天没有回忆"
-  ,"tapAddMemory": "点击上方“添加回忆”来创建第一条回忆"
+  ,"tapAddMemory": "点击“添加回忆”来创建第一条回忆"
   ,"addTagsToNotes": "在笔记中添加 #标签 来整理内容"
   ,"passwordChangedSuccessfully": "密码修改成功！"
   ,"somethingWentWrong": "出错了。"

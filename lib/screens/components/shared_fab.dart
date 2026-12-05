@@ -43,78 +43,98 @@ class SharedFab extends StatelessWidget {
       smallSizeConstraints: sizeConstraints,
     );
 
-    return SizedBox(
-      width: actualFabSize,
-      height: actualFabSize,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: colors.accent.withValues(alpha: 0.45),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Theme(
-              data: theme.copyWith(
-                floatingActionButtonTheme: fabTheme,
+    final button = label == null
+        ? FloatingActionButton(
+            heroTag: heroTag,
+            onPressed: busy ? null : onPressed,
+            backgroundColor: colors.accent,
+            foregroundColor: colors.surface,
+            elevation: 0,
+            disabledElevation: 0,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: _buttonChild(colors),
+          )
+        : FloatingActionButton.extended(
+            heroTag: heroTag,
+            onPressed: busy ? null : onPressed,
+            backgroundColor: colors.accent,
+            foregroundColor: colors.surface,
+            elevation: 0,
+            disabledElevation: 0,
+            icon: _buttonChild(colors),
+            label: Text(label!),
+          );
+
+    final themedButton = Theme(
+      data: label == null
+          ? theme.copyWith(floatingActionButtonTheme: fabTheme)
+          : theme,
+      child: button,
+    );
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: SizedBox(
+        width: label == null ? actualFabSize : null,
+        height: actualFabSize,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.accent.withValues(alpha: 0.45),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-              child: FloatingActionButton(
-                heroTag: heroTag,
-                onPressed: busy ? null : onPressed,
-                backgroundColor: colors.accent,
-                foregroundColor: colors.surface,
-                elevation: 0,
-                disabledElevation: 0,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: busy
-                    ? SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: colors.surface,
-                          strokeWidth: 2.0,
-                        ),
-                      )
-                    : Icon(
-                        icon,
-                        size: 24,
-                        color: colors.surface,
-                      ),
-              ),
+              child: themedButton,
             ),
-          ),
-          Positioned(
-            right: 6,
-            bottom: 6,
-            child: IgnorePointer(
-              ignoring: true, // let taps pass through to the FAB underneath
-              child: Container(
-                width: badgeSize,
-                height: badgeSize,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: privacyBorderColor, width: 1.0),
-                ),
-                child: Center(
-                  child: Icon(
-                    isPrivate ? Icons.lock : Icons.public,
-                    size: 10,
-                    color: privacyBorderColor,
+            Positioned(
+              right: 6,
+              bottom: 6,
+              child: IgnorePointer(
+                ignoring: true, // let taps pass through to the FAB underneath
+                child: Container(
+                  width: badgeSize,
+                  height: badgeSize,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: privacyBorderColor, width: 1.0),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      isPrivate ? Icons.lock : Icons.public,
+                      size: 10,
+                      color: privacyBorderColor,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _buttonChild(HappyColors colors) {
+    if (busy) {
+      return SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(
+          color: colors.surface,
+          strokeWidth: 2.0,
+        ),
+      );
+    }
+    return Icon(icon, size: 24, color: colors.surface);
   }
 }

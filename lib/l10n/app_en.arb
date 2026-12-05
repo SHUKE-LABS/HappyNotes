@@ -122,6 +122,14 @@
   "previousDay": "Previous Day",
   "nextDay": "Next Day",
   "addMemory": "Add Memory",
+  "dayNoteCount": "{count, plural, =0 {No notes} =1 {1 note} other {{count} notes}}",
+  "@dayNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "home": "Home",
   "myNotes": "My Notes",
   "newContentTapRefresh": "New content — tap to refresh",
@@ -350,7 +358,7 @@
   ,"searchYourNotes": "Search your notes by keyword or date"
   ,"dateFormats": "Date formats: 2024-01-15, 2024-Jan-15"
   ,"noMemoriesOnDay": "No memories on this day"
-  ,"tapAddMemory": "Tap \"Add Memory\" above to create your first memory"
+  ,"tapAddMemory": "Tap \"Add Memory\" to create your first memory"
   ,"addTagsToNotes": "Add #tags to your notes to organize them"
   ,"passwordChangedSuccessfully": "Password changed successfully!"
   ,"somethingWentWrong": "Something went wrong."
