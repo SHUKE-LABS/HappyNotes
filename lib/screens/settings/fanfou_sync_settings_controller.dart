@@ -27,10 +27,12 @@ class FanfouSyncSettingsController {
 
   Future<void> nextSyncType(BuildContext context) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     try {
       await _fanfouSettingService.nextSyncType();
     } catch (error) {
-      Util.showError(scaffoldContext, context.l10n.testFailed(error.toString()));
+      if (!context.mounted) return;
+      Util.showError(scaffoldContext, l10n.testFailed(error.toString()));
     }
   }
 

@@ -78,8 +78,7 @@ class SearchTabState extends State<SearchTab> {
       return '$year-$month-$day';
     }
 
-    final numericPattern =
-        RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
+    final numericPattern = RegExp(r'^(\d{4})-(0?[1-9]|1[0-2])-(0?[1-9]|[12]\d|3[01])$');
     final numericMatch = numericPattern.firstMatch(input);
     if (numericMatch != null) {
       final year = numericMatch.group(1);
@@ -113,7 +112,7 @@ class SearchTabState extends State<SearchTab> {
                   icon: const Icon(Icons.clear),
                   onPressed: () => _controller.clear(),
                 ),
-                border: OutlineInputBorder(
+                border: const OutlineInputBorder(
                   borderRadius: HappyTheme.inputRadius,
                 ),
               ),

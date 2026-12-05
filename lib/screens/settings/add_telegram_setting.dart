@@ -7,6 +7,8 @@ import '../../utils/util.dart'; // Import Util
 import '../../services/entitlement_gate.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
+import '../../widgets/sync_setting_card.dart';
 
 class AddTelegramSetting extends StatefulWidget {
   final TelegramSettings? setting;
@@ -25,15 +27,14 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
   final _formKey = GlobalKey<FormState>();
   int _syncType = 3;
   bool _isLoading = false;
-  final TelegramSyncSettingsController _settingsController =
-      locator<TelegramSyncSettingsController>();
+  final TelegramSyncSettingsController _settingsController = locator<TelegramSyncSettingsController>();
 
   @override
   void initState() {
     super.initState();
     if (widget.setting != null) {
       _tokenController.text = 'the same token as the last setting';
-      _remarkController.text = widget.setting!.tokenRemark!;
+      _remarkController.text = widget.setting!.tokenRemark ?? '';
     }
   }
 
@@ -66,15 +67,14 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
-          border: const OutlineInputBorder(),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          border: const OutlineInputBorder(borderRadius: HappyTheme.inputRadius),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           errorMaxLines: 2,
         ),
         validator: validator ??
             (value) {
               if (value == null || value.trim().isEmpty) {
-                return this.context.l10n.requiredField(label);
+                return context.l10n.requiredField(label);
               }
               return null;
             },
@@ -87,6 +87,7 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
 
     setState(() => _isLoading = true);
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
 
     try {
       final setting = TelegramSettings(
@@ -103,15 +104,15 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
         // to test it, without blocking — either choice keeps the setting saved.
         final testNow = await DialogService.showConfirmDialog(
           context,
-          title: context.l10n.testSettingQuestion,
-          text: context.l10n.testSettingDescription,
-          noText: context.l10n.later,
-          yesText: context.l10n.testNow,
+          title: l10n.testSettingQuestion,
+          text: l10n.testSettingDescription,
+          noText: l10n.later,
+          yesText: l10n.testNow,
         );
         if (testNow == true && mounted) {
           final messenger = ScaffoldMessenger.of(context);
           if (await _settingsController.testTelegramSetting(context, setting)) {
-            Util.showInfo(messenger, context.l10n.testMessageSentSuccessfully);
+            Util.showInfo(messenger, l10n.testMessageSentSuccessfully);
           }
         }
       }
@@ -120,10 +121,8 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
       }
     } catch (e) {
       if (mounted) {
-        if (!context.mounted) return;
         if (!await EntitlementGate.present(context, e)) {
-          Util.showError(
-              messenger, context.l10n.failedToSaveSettings(e.toString()));
+          Util.showError(messenger, l10n.failedToSaveSettings(e.toString()));
         }
       }
     } finally {
@@ -144,7 +143,7 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
           if (_isLoading)
             Center(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16.0),
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: SizedBox(
                   width: 20,
                   height: 20,
@@ -164,95 +163,91 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.syncSettings,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontSize: 18),
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<int>(
-                        decoration: InputDecoration(
-                          labelText: l10n.sourceNote,
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
+              SyncSettingCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.syncSettings,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18),
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<int>(
+                      decoration: InputDecoration(
+                        labelText: l10n.sourceNote,
+                        border: const OutlineInputBorder(
+                          borderRadius: HappyTheme.inputRadius,
                         ),
-                        initialValue: _syncType,
-                        items: [
-                          DropdownMenuItem<int>(
-                            value: 1,
-                            child: Text(l10n.publicNotes),
-                          ),
-                          DropdownMenuItem<int>(
-                            value: 2,
-                            child: Text(l10n.privateNotes),
-                          ),
-                          DropdownMenuItem<int>(
-                            value: 3,
-                            child: Text(l10n.allNotes),
-                          ),
-                          DropdownMenuItem<int>(
-                            value: 4,
-                            child: Text(l10n.notesWithSpecificTag),
-                          ),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _syncType = value!),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                      ),
+                      initialValue: _syncType,
+                      items: [
+                        DropdownMenuItem<int>(
+                          value: 1,
+                          child: Text(l10n.publicNotes),
+                        ),
+                        DropdownMenuItem<int>(
+                          value: 2,
+                          child: Text(l10n.privateNotes),
+                        ),
+                        DropdownMenuItem<int>(
+                          value: 3,
+                          child: Text(l10n.allNotes),
+                        ),
+                        DropdownMenuItem<int>(
+                          value: 4,
+                          child: Text(l10n.notesWithSpecificTag),
+                        ),
+                      ],
+                      onChanged: (value) => setState(() => _syncType = value!),
+                      validator: (value) {
+                        if (value == null) {
+                          return l10n.selectSourceNoteType;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    if (_syncType == 4)
+                      _buildInputField(
+                        controller: _tagController,
+                        label: l10n.tag,
+                        hint: l10n.tagHint,
                         validator: (value) {
-                          if (value == null) {
-                            return l10n.selectSourceNoteType;
+                          if (_syncType == 4 && (value == null || value.trim().isEmpty)) {
+                            return l10n.tagRequiredForSync;
                           }
                           return null;
                         },
                       ),
-                      const SizedBox(height: 16),
-                      if (_syncType == 4)
-                        _buildInputField(
-                          controller: _tagController,
-                          label: l10n.tag,
-                          hint: l10n.tagHint,
-                          validator: (value) {
-                            if (_syncType == 4 &&
-                                (value == null || value.trim().isEmpty)) {
-                              return l10n.tagRequiredForSync;
-                            }
-                            return null;
-                          },
-                        ),
-                      _buildInputField(
-                        controller: _channelIdController,
-                        label: l10n.channelId,
-                        hint: l10n.telegramChannelIdHint,
-                        keyboardType: TextInputType.text,
-                      ),
-                      _buildInputField(
-                        controller: _channelNameController,
-                        label: l10n.channelName,
-                        hint: l10n.channelNameHint,
-                        keyboardType: TextInputType.text,
-                      ),
-                      _buildInputField(
-                        controller: _tokenController,
-                        label: l10n.botToken,
-                        hint: l10n.botTokenHint,
-                        obscureText: false,
-                      ),
-                      _buildInputField(
-                        controller: _remarkController,
-                        label: l10n.tokenRemark,
-                        hint: l10n.tokenRemarkHint,
-                        maxLines: 2,
-                      ),
-                    ],
-                  ),
+                    _buildInputField(
+                      controller: _channelIdController,
+                      label: l10n.channelId,
+                      hint: l10n.telegramChannelIdHint,
+                      keyboardType: TextInputType.text,
+                    ),
+                    _buildInputField(
+                      controller: _channelNameController,
+                      label: l10n.channelName,
+                      hint: l10n.channelNameHint,
+                      keyboardType: TextInputType.text,
+                    ),
+                    _buildInputField(
+                      controller: _tokenController,
+                      label: l10n.botToken,
+                      hint: l10n.botTokenHint,
+                      obscureText: false,
+                    ),
+                    _buildInputField(
+                      controller: _remarkController,
+                      label: l10n.tokenRemark,
+                      hint: l10n.tokenRemarkHint,
+                      maxLines: 2,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -263,6 +258,9 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     backgroundColor: colors.accent,
                     foregroundColor: colors.surface,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: HappyTheme.pillRadius,
+                    ),
                   ),
                   onPressed: _isLoading ? null : _saveSetting,
                   child: _isLoading
@@ -271,16 +269,12 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(colors.surface),
+                            valueColor: AlwaysStoppedAnimation<Color>(colors.surface),
                           ),
                         )
                       : Text(
                           l10n.saveSettings,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
-                              ?.copyWith(fontSize: 16),
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16),
                         ),
                 ),
               ),

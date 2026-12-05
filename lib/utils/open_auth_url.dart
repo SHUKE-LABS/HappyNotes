@@ -1,7 +1,9 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../l10n/localizations.dart';
+
+typedef AuthUrlLauncher = Future<bool> Function(Uri url);
 
 /// Opens an OAuth authorize page for the user.
 ///
@@ -11,9 +13,15 @@ import '../l10n/localizations.dart';
 /// On web this asks for one more tap and opens the page from its handler.
 ///
 /// Throws if the page cannot be opened or the user cancels.
-Future<void> openAuthUrl(BuildContext context, Uri url) async {
-  if (!kIsWeb) {
-    if (!await launchUrl(url)) {
+Future<void> openAuthUrl(
+  BuildContext context,
+  Uri url, {
+  @visibleForTesting bool? isWeb,
+  @visibleForTesting AuthUrlLauncher? launcher,
+}) async {
+  final launch = launcher ?? launchUrl;
+  if (!(isWeb ?? kIsWeb)) {
+    if (!await launch(url)) {
       throw Exception('Could not launch $url');
     }
     return;
@@ -34,8 +42,8 @@ Future<void> openAuthUrl(BuildContext context, Uri url) async {
         ),
         TextButton(
           onPressed: () {
-            // launchUrl must start inside this tap: no await before it.
-            launchUrl(url);
+            // The launcher must start inside this tap: no await before it.
+            launch(url);
             Navigator.of(dialogContext).pop(true);
           },
           child: Text(context.l10n.open),
