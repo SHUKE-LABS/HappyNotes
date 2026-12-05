@@ -14,6 +14,7 @@ import 'package:happy_notes/screens/search/search_results_page.dart';
 import 'package:happy_notes/screens/tag_notes/tag_notes.dart';
 import 'package:happy_notes/services/note_tag_service.dart';
 import 'package:happy_notes/utils/navigation_helper.dart';
+import 'package:happy_notes/widgets/happy_dialog.dart';
 
 import '../test_helpers/widget_test_harness.dart';
 
@@ -290,6 +291,80 @@ void main() {
     navigatorKey.currentState!.pop();
     await navigation;
     expect(observer.pushCount, greaterThanOrEqualTo(3));
+  });
+
+  testWidgets('Tag Cloud bounds long content and keeps short dialogs compact',
+      (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 760);
+
+    final observer = _RecordingObserver();
+    final navigatorKey = GlobalKey<NavigatorState>();
+    final scaffoldKey = GlobalKey<ScaffoldState>();
+    final context = await _pumpNavigationHost(
+      tester,
+      observer: observer,
+      navigatorKey: navigatorKey,
+      scaffoldKey: scaffoldKey,
+    );
+
+    final shortDialog = showDialog<void>(
+      context: context,
+      builder: (dialogContext) => HappyDialog(
+        title: 'Short',
+        content: const Text('Short content'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final shortSurfaceFinder = find.ancestor(
+      of: find.text('Short content'),
+      matching: find.byType(Material),
+    );
+    expect(tester.getSize(shortSurfaceFinder).height, lessThan(400));
+    await tester.tap(find.text('Close'));
+    await shortDialog;
+    await tester.pumpAndSettle();
+
+    final tags = <String, int>{
+      for (var index = 0; index < 300; index++) 'tag-$index': index + 1,
+    };
+    NavigationHelper.showTagDiagram(context, tags);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final closeRect = tester.getRect(find.text('Close'));
+    expect(closeRect.top, greaterThanOrEqualTo(0));
+    expect(closeRect.bottom, lessThanOrEqualTo(760));
+
+    final scrollableFinder = find.descendant(
+      of: find.byType(HappyDialog),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('tag-299'),
+      200,
+      scrollable: scrollableFinder,
+    );
+    expect(
+      tester.state<ScrollableState>(scrollableFinder).position.pixels,
+      greaterThan(0),
+    );
+    final scrollRect = tester.getRect(find.byType(SingleChildScrollView));
+    final lastTagRect = tester.getRect(find.text('tag-299'));
+    expect(lastTagRect.top, greaterThanOrEqualTo(scrollRect.top));
+    expect(lastTagRect.bottom, lessThanOrEqualTo(scrollRect.bottom));
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tag Cloud'), findsNothing);
   });
 
   Future<void> expectAppBarActions(
