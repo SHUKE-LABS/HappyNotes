@@ -9,7 +9,11 @@ on:
 
 jobs:
   test:
-    name: Run Flutter Tests
+    name: Run Flutter Tests (${{ matrix.flutter_version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter_version: ['3.38.x', '3.50.x']
     runs-on: ubuntu-latest
     
     steps:
@@ -32,8 +36,11 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.38.x'
+          flutter-version: ${{ matrix.flutter_version }}
           cache: true
+
+      - name: Verify Flutter version
+        run: flutter --version
 
       - name: Cache Flutter dependencies
         uses: actions/cache@v4
@@ -41,9 +48,9 @@ jobs:
           path: |
             ~/.pub-cache
             ${{ runner.workspace }}/.pub-cache
-          key: flutter-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          key: flutter-${{ runner.os }}-${{ matrix.flutter_version }}-${{ hashFiles('**/pubspec.lock') }}
           restore-keys: |
-            flutter-${{ runner.os }}-
+            flutter-${{ runner.os }}-${{ matrix.flutter_version }}-
 
       - name: Create environment file
         run: |
@@ -86,6 +93,12 @@ jobs:
 
       - name: Run tests with coverage
         run: flutter test --coverage --reporter expanded
+
+      - name: Build web on Flutter 3.50.x
+        if: matrix.flutter_version == '3.50.x'
+        run: |
+          flutter config --enable-web
+          flutter build web --release --base-href "/" --no-web-resources-cdn
 
       - name: Check code formatting (non-blocking)
         id: format-check
@@ -138,14 +151,14 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.flutter_version }}
           path: test/
           retention-days: 30
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v4
         with:
-          name: coverage-report
+          name: coverage-report-${{ matrix.flutter_version }}
           path: coverage/
           retention-days: 30
 
