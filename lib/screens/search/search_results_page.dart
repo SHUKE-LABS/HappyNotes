@@ -49,6 +49,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final isDesktop = MediaQuery.sizeOf(context).width >= 600;
     return Scaffold(
       key: const ValueKey<String>('e2e-search-results-page'),
       appBar: AppBar(
@@ -84,8 +85,8 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
         builder: (context, searchProvider, child) {
           return Stack(
             children: [
-              _buildBody(searchProvider),
-              if (searchProvider.totalPages > 1 && !UserSession().isDesktop)
+              _buildBody(searchProvider, isDesktop),
+              if (searchProvider.totalPages > 1 && !isDesktop)
                 FloatingPagination(
                   currentPage: searchProvider.currentPage,
                   totalPages: searchProvider.totalPages,
@@ -102,7 +103,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
     );
   }
 
-  Widget _buildBody(SearchProvider searchProvider) {
+  Widget _buildBody(SearchProvider searchProvider, bool isDesktop) {
     final l10n = context.l10n;
     if (searchProvider.isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -184,7 +185,7 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
             ),
           ),
         ),
-        if (searchProvider.totalPages > 1 && UserSession().isDesktop)
+        if (searchProvider.totalPages > 1 && isDesktop)
           PaginationControls(
               currentPage: searchProvider.currentPage,
               totalPages: searchProvider.totalPages,
