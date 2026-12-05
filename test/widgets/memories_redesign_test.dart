@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/app_constants.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
+import 'package:happy_notes/providers/locale_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/providers/search_provider.dart';
@@ -220,8 +223,16 @@ class _NoopTagNotesProvider extends TagNotesProvider {
   Future<void> loadTagNotes(String tag, int pageNumber) async {}
 }
 
-Widget _app(Widget child) {
+Widget _app(Widget child, {Locale locale = const Locale('en')}) {
   return MaterialApp(
+    locale: locale,
+    supportedLocales: LocaleProvider.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
     theme: HappyTheme.light(),
     home: child,
   );
@@ -258,8 +269,8 @@ void main() {
     expect(find.byType(Sparrow), findsNWidgets(2));
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('1 year ago'), findsOneWidget);
-    expect(find.text('5 Dec 2026'), findsOneWidget);
-    expect(find.text('5 Dec 2025'), findsOneWidget);
+    expect(find.text('Dec 5, 2026'), findsOneWidget);
+    expect(find.text('Dec 5, 2025'), findsOneWidget);
     expect(find.byType(NoteNumberPill), findsNWidgets(2));
 
     final memoryText = tester.widget<Text>(find.textContaining(
@@ -267,6 +278,26 @@ void main() {
     ));
     expect(memoryText.maxLines, 1);
     expect(memoryText.overflow, TextOverflow.ellipsis);
+  });
+
+  testWidgets('Memories postcard dates use natural Chinese formatting',
+      (tester) async {
+    final date = DateTime(2019, 12, 5);
+
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: MemoryList(
+            notes: [_noteAt(date)],
+            now: () => DateTime(2020, 12, 5),
+          ),
+        ),
+        locale: LocaleProvider.supportedLocales[1],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2019年12月5日'), findsOneWidget);
   });
 
   testWidgets('Memories relative labels cover days, weeks, and months',
@@ -323,14 +354,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Sat, 5 Dec'), findsOneWidget);
+    expect(find.text('Sat, Dec 5, 2026'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('1 note'), findsOneWidget);
     expect(find.byTooltip('Previous Day'), findsOneWidget);
     expect(find.byTooltip('Next Day'), findsOneWidget);
     expect(find.byTooltip('Search Date'), findsOneWidget);
 
-    final dateText = find.text('Sat, 5 Dec');
+    final dateText = find.text('Sat, Dec 5, 2026');
     final dateGesture = tester.widget<GestureDetector>(
       find
           .ancestor(
@@ -356,13 +387,41 @@ void main() {
 
     await tester.tap(find.byTooltip('Previous Day'));
     await tester.pumpAndSettle();
-    expect(find.text('Fri, 4 Dec'), findsOneWidget);
+    expect(find.text('Fri, Dec 4, 2026'), findsOneWidget);
     expect(find.text('Today'), findsNothing);
 
     await tester.tap(find.byTooltip('Next Day'));
     await tester.pumpAndSettle();
-    expect(find.text('Sat, 5 Dec'), findsOneWidget);
+    expect(find.text('Sat, Dec 5, 2026'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
+  });
+
+  testWidgets('MemoriesOnDay date header uses natural Chinese formatting',
+      (tester) async {
+    await GetIt.instance.reset();
+    di.init();
+    GetIt.instance.unregister<NoteTagService>();
+    GetIt.instance.registerSingleton<NoteTagService>(_FakeTagService());
+    addTearDown(() => GetIt.instance.reset());
+
+    final date = DateTime(2019, 12, 5);
+    final provider = _FakeMemoriesProvider({
+      '20191205': [_noteAt(date)],
+    });
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<MemoriesProvider>.value(
+        value: provider,
+        child: _app(
+          MemoriesOnDay(date: date),
+          locale: LocaleProvider.supportedLocales[1],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('2019年12月5日周四'), findsOneWidget);
   });
 
   testWidgets('MemoriesOnDay search action opens date search results',
@@ -552,7 +611,7 @@ void main() {
     }
 
     await pumpList();
-    await tester.tap(find.text('5 Dec 2026'));
+    await tester.tap(find.text('Dec 5, 2026'));
     await tester.pumpAndSettle();
     expect(find.byType(MemoriesOnDay), findsOneWidget);
 

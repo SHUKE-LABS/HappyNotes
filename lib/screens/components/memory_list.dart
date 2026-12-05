@@ -196,7 +196,7 @@ class _PostcardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = happyColors(context);
-    final dateText = DateFormat('d MMM yyyy', locale).format(date);
+    final dateText = DateFormat.yMMMd(locale).format(date);
     final postmarkDate =
         '${DateFormat('dd.MM', locale).format(date)}\n${date.year}';
 
