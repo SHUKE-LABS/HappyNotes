@@ -20,6 +20,7 @@ import '../components/note_list/note_list_callbacks.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
+import '../../widgets/state_message.dart';
 
 class MemoriesOnDay extends StatefulWidget {
   final DateTime date;
@@ -218,51 +219,22 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
     }
 
     if (error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(context.l10n.errorPrefix(error)),
-            ElevatedButton(
-              onPressed: () {
-                final provider = context.read<MemoriesProvider>();
-                final dateString = DateFormat('yyyyMMdd').format(widget.date);
-                provider.loadMemoriesForDate(dateString, forceRefresh: true);
-              },
-              child: Text(context.l10n.retry),
-            ),
-          ],
-        ),
+      return StateMessage(
+        variant: StateMessageVariant.error,
+        title: context.l10n.errorPrefix(error),
+        actionLabel: context.l10n.retry,
+        onAction: () {
+          final provider = context.read<MemoriesProvider>();
+          final dateString = DateFormat('yyyyMMdd').format(widget.date);
+          provider.loadMemoriesForDate(dateString, forceRefresh: true);
+        },
       );
     }
 
     if (notes.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.event_note_outlined,
-              size: 64,
-              color: happyColors(context).muted,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              context.l10n.noMemoriesOnDay,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: happyColors(context).muted,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.tapAddMemory,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: happyColors(context).muted,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+      return StateMessage(
+        title: context.l10n.noMemoriesOnDay,
+        subtitle: context.l10n.tapAddMemory,
       );
     }
 

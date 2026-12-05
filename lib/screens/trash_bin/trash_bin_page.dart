@@ -10,6 +10,7 @@ import '../components/floating_pagination.dart';
 import '../../providers/trash_provider.dart';
 import '../../providers/note_list_provider.dart';
 import '../../l10n/localizations.dart';
+import '../../widgets/state_message.dart';
 
 class TrashBinPage extends StatefulWidget {
   const TrashBinPage({super.key});
@@ -152,22 +153,16 @@ class TrashBinPageState extends State<TrashBinPage> {
         }
 
         if (trashProvider.error != null) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(l10n.errorPrefix(trashProvider.error!)),
-                ElevatedButton(
-                  onPressed: () => navigateToPage(currentPageNumber),
-                  child: Text(l10n.retry),
-                ),
-              ],
-            ),
+          return StateMessage(
+            variant: StateMessageVariant.error,
+            title: l10n.errorPrefix(trashProvider.error!),
+            actionLabel: l10n.retry,
+            onAction: () => navigateToPage(currentPageNumber),
           );
         }
 
         if (trashProvider.notes.isEmpty) {
-          return Center(child: Text(l10n.trashEmpty));
+          return StateMessage(title: l10n.trashEmpty);
         }
 
         return ChangeNotifierProvider<NoteListProvider>.value(

@@ -9,6 +9,7 @@ import 'add_telegram_setting.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
+import '../../widgets/state_message.dart';
 
 class TelegramSyncSettings extends StatefulWidget {
   const TelegramSyncSettings({super.key});
@@ -227,28 +228,9 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.sync_disabled,
-            size: 64,
-            color: happyColors(context).muted,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.noTelegramSyncSettings,
-            style:
-                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.l10n.addSyncSettingPrompt,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
-      ),
+    return StateMessage(
+      title: context.l10n.noTelegramSyncSettings,
+      subtitle: context.l10n.addSyncSettingPrompt,
     );
   }
 

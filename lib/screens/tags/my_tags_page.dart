@@ -6,7 +6,7 @@ import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/screens/tag_notes/tag_notes.dart';
 import 'package:happy_notes/dependency_injection.dart';
 import 'package:happy_notes/l10n/localizations.dart';
-import 'package:happy_notes/theme/happy_colors.dart';
+import 'package:happy_notes/widgets/state_message.dart';
 
 class MyTagsPage extends StatefulWidget {
   const MyTagsPage({super.key});
@@ -88,71 +88,28 @@ class MyTagsPageState extends State<MyTagsPage> {
 
   Widget _buildBody() {
     final l10n = context.l10n;
-    final colors = happyColors(context);
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
     if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.cloud_off, size: 48, color: colors.muted),
-            const SizedBox(height: 16),
-            Text(
-              l10n.unableToLoadTags,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontSize: 18),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: colors.muted),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: _loadTags,
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n.retry),
-            ),
-          ],
+      return _buildRefreshableState(
+        StateMessage(
+          variant: StateMessageVariant.error,
+          title: l10n.unableToLoadTags,
+          subtitle: _error!,
+          actionLabel: l10n.retry,
+          actionIcon: Icons.refresh,
+          onAction: _loadTags,
         ),
       );
     }
 
     if (_tagData == null || _tagData!.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.tag, size: 64, color: colors.muted),
-            SizedBox(height: 12),
-            Text(
-              l10n.noTagsYet,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontSize: 18, color: colors.muted),
-            ),
-            SizedBox(height: 8),
-            Text(
-              l10n.addTagsToNotes,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: colors.muted),
-            ),
-          ],
+      return _buildRefreshableState(
+        StateMessage(
+          title: l10n.noTagsYet,
+          subtitle: l10n.addTagsToNotes,
         ),
       );
     }
@@ -167,6 +124,23 @@ class MyTagsPageState extends State<MyTagsPage> {
           onTagTap: _onTagTap,
         ),
       ),
+    );
+  }
+
+  Widget _buildRefreshableState(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return RefreshIndicator(
+          onRefresh: _loadTags,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

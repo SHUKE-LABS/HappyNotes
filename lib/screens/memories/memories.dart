@@ -9,6 +9,7 @@ import '../../providers/memories_provider.dart';
 import '../components/controllers/tag_cloud_controller.dart';
 import '../components/tappable_app_bar_title.dart';
 import '../../l10n/localizations.dart';
+import '../../widgets/state_message.dart';
 
 class Memories extends StatefulWidget {
   const Memories({super.key});
@@ -84,24 +85,16 @@ class MemoriesState extends State<Memories> with RouteAware {
         }
 
         if (memoriesProvider.error != null) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(l10n.errorPrefix(memoriesProvider.error!)),
-                ElevatedButton(
-                  onPressed: () => memoriesProvider.refreshMemories(),
-                  child: Text(l10n.retry),
-                ),
-              ],
-            ),
+          return StateMessage(
+            variant: StateMessageVariant.error,
+            title: l10n.errorPrefix(memoriesProvider.error!),
+            actionLabel: l10n.retry,
+            onAction: () => memoriesProvider.refreshMemories(),
           );
         }
 
         if (memoriesProvider.memories.isEmpty) {
-          return Center(
-            child: Text(l10n.noMemoriesAvailable),
-          );
+          return StateMessage(title: l10n.noMemoriesAvailable);
         }
 
         return Column(

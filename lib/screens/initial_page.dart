@@ -4,7 +4,7 @@ import 'package:happy_notes/screens/main_menu.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'account/login.dart';
 import '../l10n/localizations.dart';
-import '../theme/happy_colors.dart';
+import '../widgets/state_message.dart';
 
 class InitialPage extends StatefulWidget {
   const InitialPage({super.key});
@@ -35,30 +35,12 @@ class InitialPageState extends State<InitialPage> {
 
           // Show error if there's an authentication error
           if (authProvider.error != null) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline,
-                      size: 48, color: happyColors(context).danger),
-                  const SizedBox(height: 16),
-                  Text(context.l10n.authenticationError),
-                  const SizedBox(height: 8),
-                  Text(
-                    authProvider.error!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      // Retry authentication
-                      authProvider.retryAuth();
-                    },
-                    child: Text(context.l10n.retry),
-                  ),
-                ],
-              ),
+            return StateMessage(
+              variant: StateMessageVariant.error,
+              title: context.l10n.authenticationError,
+              subtitle: authProvider.error!,
+              actionLabel: context.l10n.retry,
+              onAction: authProvider.retryAuth,
             );
           }
 

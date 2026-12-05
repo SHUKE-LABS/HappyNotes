@@ -4,8 +4,8 @@ import 'package:happy_notes/screens/search/search_results_page.dart';
 import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import '../../l10n/localizations.dart';
-import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
+import '../../widgets/state_message.dart';
 
 class SearchTab extends StatefulWidget {
   const SearchTab({super.key});
@@ -94,7 +94,6 @@ class SearchTabState extends State<SearchTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = happyColors(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.search),
@@ -124,26 +123,9 @@ class SearchTabState extends State<SearchTab> {
             const SizedBox(height: 24),
             Opacity(
               opacity: 0.6,
-              child: Column(
-                children: [
-                  Icon(Icons.search, size: 64, color: colors.muted),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.searchYourNotes,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyLarge
-                        ?.copyWith(color: colors.muted),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.dateFormats,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: colors.muted),
-                  ),
-                ],
+              child: StateMessage(
+                title: l10n.searchYourNotes,
+                subtitle: l10n.dateFormats,
               ),
             ),
           ],
