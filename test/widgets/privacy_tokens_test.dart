@@ -352,12 +352,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final privateTitle = tester
-        .widgetList<Text>(find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byType(Text),
-        ))
-        .single;
+    final privateTitle = tester.widget<Text>(find.text('1 - Private'));
     expect(privateTitle.style?.color, colors.privateAccent);
   });
 
@@ -383,12 +378,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final publicTitle = tester
-        .widgetList<Text>(find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byType(Text),
-        ))
-        .single;
+    final publicTitle = tester.widget<Text>(find.text('2 - Public'));
     expect(publicTitle.style?.color, colors.accent);
   });
 }

@@ -602,7 +602,7 @@ void main() {
 
       expect(find.text('No memories on this day'), findsOneWidget);
       expect(
-        find.text('Tap "Add Memory" above to create your first memory'),
+        find.text('Tap "Add Memory" to create your first memory'),
         findsOneWidget,
       );
       expect(find.text('Add Memory'), findsOneWidget);

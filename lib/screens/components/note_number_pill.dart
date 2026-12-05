@@ -49,14 +49,7 @@ class NoteNumberPill extends StatelessWidget {
               ]
             : null,
       ),
-      child: size == NoteNumberPillSize.large
-          ? RichText(
-              text: TextSpan(
-                text: '#$noteId',
-                style: textStyle,
-              ),
-            )
-          : Text('#$noteId', style: textStyle),
+      child: Text('#$noteId', style: textStyle),
     );
   }
 }
