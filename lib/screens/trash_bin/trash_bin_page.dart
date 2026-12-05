@@ -6,7 +6,6 @@ import 'package:happy_notes/services/dialog_services.dart';
 import '../components/pagination_controls.dart';
 import '../components/note_list/note_list.dart';
 import '../components/note_list/note_list_callbacks.dart';
-import '../account/user_session.dart';
 import '../components/floating_pagination.dart';
 import '../../providers/trash_provider.dart';
 import '../../providers/note_list_provider.dart';
@@ -59,6 +58,8 @@ class TrashBinPageState extends State<TrashBinPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = MediaQuery.sizeOf(context).width >= 600;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.trashBin),
@@ -66,7 +67,7 @@ class TrashBinPageState extends State<TrashBinPage> {
           _buildPurgeDeletedButton(),
         ],
       ),
-      body: UserSession().isDesktop
+      body: isDesktop
           ? Column(
               children: [
                 Expanded(
