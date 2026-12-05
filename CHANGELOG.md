@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.18.6 … v2.18.3 (2026-12-06)
+## v2.18.7 … v2.18.3 (2026-12-06)
 
 ### Fixes
 - fix: preserve markdown text styles (#173)
@@ -11,6 +11,9 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Refactors
 - refactor: remove obsolete public latest notes API (#176)
+
+### Other Changes
+- ci: test web with Flutter 3.50 (#179)
 
 ## v2.18.2 … v2.11.0 (2026-12-05)
 
