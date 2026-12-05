@@ -121,11 +121,15 @@ class SearchTabState extends State<SearchTab> {
               onSubmitted: (_) => _performSearch(),
             ),
             const SizedBox(height: 24),
-            Opacity(
-              opacity: 0.6,
-              child: StateMessage(
-                title: l10n.searchYourNotes,
-                subtitle: l10n.dateFormats,
+            Expanded(
+              child: SingleChildScrollView(
+                child: Opacity(
+                  opacity: 0.6,
+                  child: StateMessage(
+                    title: l10n.searchYourNotes,
+                    subtitle: l10n.dateFormats,
+                  ),
+                ),
               ),
             ),
           ],

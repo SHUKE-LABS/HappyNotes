@@ -111,6 +111,7 @@ class _FakeMemoriesProvider extends MemoriesProvider {
   final String? dateError;
   int refreshCalls = 0;
   int dateReloadCalls = 0;
+  final List<bool> dateForceRefreshes = [];
 
   @override
   List<Note> get memories => const [];
@@ -144,6 +145,7 @@ class _FakeMemoriesProvider extends MemoriesProvider {
     bool forceRefresh = false,
   }) async {
     dateReloadCalls++;
+    dateForceRefreshes.add(forceRefresh);
   }
 }
 
@@ -295,6 +297,16 @@ void main() {
           findsOneWidget);
       expect(find.text('Pull down to refresh'), findsOneWidget);
       expect(find.byType(RefreshIndicator), findsOneWidget);
+
+      final beforeRefresh = provider.refreshCalls;
+      await tester.fling(
+        find.byType(StateMessage),
+        const Offset(0, 300),
+        1000,
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(provider.refreshCalls, beforeRefresh + 1);
     });
 
     testWidgets('keeps the home retry callback in the error state',
@@ -317,6 +329,16 @@ void main() {
       expect(find.text('network down'), findsOneWidget);
       await tester.tap(find.text('Retry'));
       expect(provider.refreshCalls, 1);
+
+      final beforeRefresh = provider.refreshCalls;
+      await tester.fling(
+        find.byType(StateMessage),
+        const Offset(0, 300),
+        1000,
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(provider.refreshCalls, beforeRefresh + 1);
     });
   });
 
@@ -334,8 +356,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Error: tag request failed'), findsOneWidget);
+      final beforeRetry = provider.loadCalls;
       await tester.tap(find.text('Retry'));
-      expect(provider.loadCalls, greaterThanOrEqualTo(1));
+      await tester.pumpAndSettle();
+      expect(provider.loadCalls, beforeRetry + 1);
     });
 
     testWidgets('uses the shared empty state', (tester) async {
@@ -399,6 +423,19 @@ void main() {
       expect(find.textContaining('Date formats:'), findsOneWidget);
       expect(find.byType(StateMessage), findsOneWidget);
     });
+
+    testWidgets('keeps the placeholder scrollable with the keyboard open',
+        (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_app(const SearchTab()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('TrashBinPage', () {
@@ -415,8 +452,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Error: trash failed'), findsOneWidget);
+      final beforeRetry = provider.loadCalls;
       await tester.tap(find.text('Retry'));
-      expect(provider.loadCalls, greaterThanOrEqualTo(1));
+      await tester.pumpAndSettle();
+      expect(provider.loadCalls, beforeRetry + 1);
     });
 
     testWidgets('uses the trash empty state', (tester) async {
@@ -438,9 +477,8 @@ void main() {
   group('MyTagsPage', () {
     testWidgets('uses the empty copy and keeps the refresh control',
         (tester) async {
-      GetIt.instance.registerSingleton<TagCloudController>(
-        _FakeTagCloudController(),
-      );
+      final controller = _FakeTagCloudController();
+      GetIt.instance.registerSingleton<TagCloudController>(controller);
 
       await tester.pumpWidget(_app(const MyTagsPage()));
       await tester.pumpAndSettle();
@@ -452,25 +490,42 @@ void main() {
       );
       expect(find.byType(RefreshIndicator), findsOneWidget);
       expect(find.byTooltip('Refresh'), findsOneWidget);
+
+      final beforeRefresh = controller.loadCalls;
+      await tester.fling(
+        find.byType(StateMessage),
+        const Offset(0, 300),
+        1000,
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(controller.loadCalls, beforeRefresh + 1);
     });
 
     testWidgets('keeps the tag error retry action', (tester) async {
-      GetIt.instance.registerSingleton<TagCloudController>(
-        _FakeTagCloudController(failure: Exception('tag service failed')),
-      );
+      final controller =
+          _FakeTagCloudController(failure: Exception('tag service failed'));
+      GetIt.instance.registerSingleton<TagCloudController>(controller);
 
       await tester.pumpWidget(_app(const MyTagsPage()));
       await tester.pumpAndSettle();
 
       expect(find.text('Unable to load tags'), findsOneWidget);
       expect(find.textContaining('tag service failed'), findsOneWidget);
+      final beforeRetry = controller.loadCalls;
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
-      expect(
-        (GetIt.instance<TagCloudController>() as _FakeTagCloudController)
-            .loadCalls,
-        greaterThanOrEqualTo(2),
+      expect(controller.loadCalls, beforeRetry + 1);
+
+      final beforeRefresh = controller.loadCalls;
+      await tester.fling(
+        find.byType(StateMessage),
+        const Offset(0, 300),
+        1000,
+        warnIfMissed: false,
       );
+      await tester.pumpAndSettle();
+      expect(controller.loadCalls, beforeRefresh + 1);
     });
   });
 
@@ -525,8 +580,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Error: date load failed'), findsOneWidget);
+      final beforeRetry = provider.dateReloadCalls;
       await tester.tap(find.text('Retry'));
-      expect(provider.dateReloadCalls, greaterThanOrEqualTo(1));
+      await tester.pumpAndSettle();
+      expect(provider.dateReloadCalls, beforeRetry + 1);
+      expect(provider.dateForceRefreshes.last, isTrue);
     });
 
     testWidgets('keeps the no-memory copy and add-memory prompt',
