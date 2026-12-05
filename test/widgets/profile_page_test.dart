@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/entities/user.dart';
+import 'package:happy_notes/screens/settings/change_password_page.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 
@@ -8,11 +9,17 @@ class _FakeProfileController extends ProfileController {
   User? user;
   bool loading = false;
   String? message;
+  bool changePasswordSucceeds = true;
 
   _FakeProfileController() : super();
 
   @override
   Future<void> fetchUserInfo() async {}
+
+  @override
+  Future<bool> changePassword(String current, String next) async {
+    return changePasswordSucceeds;
+  }
 
   @override
   User? get currentUser => user;
@@ -82,5 +89,26 @@ void main() {
     await tester.pump();
 
     expect(find.textContaining('Could not launch Gravatar'), findsOneWidget);
+  });
+
+  testWidgets('shows success feedback after changing the password',
+      (tester) async {
+    final controller = _FakeProfileController()..user = _user();
+    await tester.pumpWidget(
+      MaterialApp(home: ProfilePage(controller: controller)),
+    );
+
+    await tester.tap(find.text('Change Password'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChangePasswordPage), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'current-password');
+    await tester.enterText(fields.at(1), 'new-password');
+    await tester.enterText(fields.at(2), 'new-password');
+    await tester.tap(find.text('Update Password'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Password changed successfully!'), findsOneWidget);
   });
 }

@@ -9,6 +9,7 @@ import 'package:happy_notes/screens/settings/mastodon_sync_settings.dart';
 import 'package:happy_notes/screens/settings/fanfou_sync_settings.dart';
 import 'package:happy_notes/screens/settings/settings_controller.dart';
 import 'package:happy_notes/screens/settings/telegram_sync_settings.dart';
+import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 import 'package:happy_notes/screens/settings/delete_account_page.dart';
 import 'package:happy_notes/entities/user.dart';
@@ -35,8 +36,14 @@ typedef SettingsUrlLauncher = Future<bool> Function(
 class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
   final SettingsUrlLauncher? urlLauncher;
+  final ProfileController? profileController;
 
-  const Settings({super.key, this.onLogout, this.urlLauncher});
+  const Settings({
+    super.key,
+    this.onLogout,
+    this.urlLauncher,
+    this.profileController,
+  });
 
   @override
   SettingsState createState() => SettingsState();
@@ -146,7 +153,8 @@ class SettingsState extends State<Settings> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const ProfilePage()),
+                          builder: (context) => ProfilePage(
+                              controller: widget.profileController)),
                     );
                   },
                 ),
