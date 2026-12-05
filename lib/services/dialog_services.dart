@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/localizations.dart';
+import '../widgets/happy_dialog.dart';
 
 class DialogService {
   static Future<bool?> showUnsavedChangesDialog(BuildContext context) {
@@ -23,16 +24,16 @@ class DialogService {
     final l10n = context.l10n;
     var result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title ?? l10n.yesToConfirm),
+      builder: (dialogContext) => HappyDialog(
+        title: title ?? l10n.yesToConfirm,
         content: Text(text ?? l10n.areYouSure),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(noText ?? l10n.cancel),
           ),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(yesText ?? l10n.yes),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
@@ -7,6 +8,8 @@ import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/entities/entitlement_status.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/main_menu.dart';
+import 'package:happy_notes/screens/navigation/bottom_navigation.dart';
+import 'package:happy_notes/screens/navigation/rail_navigation.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/subscription_service.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -120,5 +123,122 @@ void main() {
 
     firstProvider.dispose();
     secondProvider.dispose();
+  });
+
+  testWidgets('uses bottom navigation below the breakpoint and rail at 600',
+      (tester) async {
+    var width = 390.0;
+    void Function(double)? setWidth;
+    await tester.pumpWidget(
+      buildWidgetTestHarness(
+        StatefulBuilder(
+          builder: (context, setState) {
+            setWidth = (nextWidth) => setState(() => width = nextWidth);
+            return MediaQuery(
+              data: MediaQueryData(size: Size(width, 800)),
+              child: const MainMenu(),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomNavigation), findsOneWidget);
+    expect(find.byType(RailNavigation), findsNothing);
+    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('Memories'), findsOneWidget);
+    expect(find.text('Search'), findsOneWidget);
+    expect(find.text('Tags'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byKey(const ValueKey('e2e-nav-search')), findsOneWidget);
+
+    setWidth!(800);
+    await tester.pumpAndSettle();
+    expect(find.byType(RailNavigation), findsOneWidget);
+    expect(find.byType(BottomNavigation), findsNothing);
+    expect(
+      tester.widget<NavigationRail>(find.byType(NavigationRail)).labelType,
+      NavigationRailLabelType.all,
+    );
+    expect(find.text('Notes'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.byKey(const ValueKey('e2e-nav-search')), findsOneWidget);
+  });
+
+  testWidgets('navigation destinations report their stable indices',
+      (tester) async {
+    final bottomIndices = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BottomNavigation(
+          currentIndex: indexNotes,
+          onTap: bottomIndices.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(bottomIndices, [indexSearch, indexSettings]);
+
+    final railIndices = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RailNavigation(
+          selectedIndex: indexNotes,
+          onDestinationSelected: railIndices.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Tags'));
+    await tester.pump();
+    expect(railIndices, [indexTags]);
+  });
+
+  testWidgets('system back opens the quit confirmation', (tester) async {
+    final platformCalls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        platformCalls.add(call);
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    await tester.pumpWidget(
+      buildWidgetTestHarness(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(390, 800)),
+          child: MainMenu(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Yes to quit Happy Notes'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes to quit Happy Notes'), findsNothing);
+    expect(
+      platformCalls.where((call) => call.method == 'SystemNavigator.pop'),
+      isEmpty,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(
+      platformCalls.where((call) => call.method == 'SystemNavigator.pop'),
+      hasLength(1),
+    );
   });
 }

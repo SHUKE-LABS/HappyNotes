@@ -12,6 +12,7 @@ import 'memories/memories.dart';
 import 'navigation/bottom_navigation.dart';
 import 'search/search_tab.dart';
 import '../l10n/localizations.dart';
+import '../widgets/happy_dialog.dart';
 
 // Constants
 const kAppBarTitle = 'Happy Notes';
@@ -67,11 +68,9 @@ class MainMenuState extends State<MainMenu> {
       if (status == null) return;
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(context.l10n.trialNearlyOver),
-          content: Text(
-            context.l10n.trialDaysLeft(status.daysLeft),
-          ),
+        builder: (dialogContext) => HappyDialog(
+          title: context.l10n.trialNearlyOver,
+          content: Text(context.l10n.trialDaysLeft(status.daysLeft)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -130,7 +129,9 @@ class MainMenuState extends State<MainMenu> {
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
         if (!didPop) {
-          if (true == await DialogService.showConfirmDialog(context, title: context.l10n.yesToQuit)) {
+          if (true ==
+              await DialogService.showConfirmDialog(context,
+                  title: context.l10n.yesToQuit)) {
             SystemNavigator.pop();
           }
         }
@@ -138,7 +139,10 @@ class MainMenuState extends State<MainMenu> {
       child: Scaffold(
         body: Row(
           children: [
-            if (isDesktop) RailNavigation(selectedIndex: _selectedIndex, onDestinationSelected: switchToPage),
+            if (isDesktop)
+              RailNavigation(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: switchToPage),
             Expanded(
               child: _getPage(_selectedIndex),
             ),
@@ -146,12 +150,9 @@ class MainMenuState extends State<MainMenu> {
         ),
         bottomNavigationBar: isDesktop
             ? null
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
-                child: BottomNavigation(
-                  currentIndex: _selectedIndex,
-                  onTap: switchToPage,
-                ),
+            : BottomNavigation(
+                currentIndex: _selectedIndex,
+                onTap: switchToPage,
               ),
       ),
     );

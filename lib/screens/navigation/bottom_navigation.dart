@@ -24,34 +24,60 @@ class BottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = happyColors(context);
-    return BottomNavigationBar(
-      currentIndex: currentIndex,
-      selectedItemColor: colors.accent,
-      unselectedItemColor: colors.muted,
-      type: BottomNavigationBarType.fixed,
-      onTap: onTap,
-      items: [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.collections_outlined),
-          label: context.l10n.notes,
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.calendar_today),
-          label: context.l10n.memories,
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.search),
-          label: context.l10n.search,
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.tag),
-          label: context.l10n.tags,
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.settings),
-          label: context.l10n.settings,
-        ),
-      ],
+    final labelStyle = (Theme.of(context).textTheme.labelSmall ??
+            const TextStyle(fontFamily: 'Nunito'))
+        .copyWith(
+      fontFamily: 'Nunito',
+      fontSize: 10,
+      height: 1,
+      fontWeight: FontWeight.w700,
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.line)),
+      ),
+      child: BottomNavigationBar(
+        currentIndex: currentIndex,
+        backgroundColor: colors.surface,
+        elevation: 0,
+        selectedItemColor: colors.accent,
+        unselectedItemColor: colors.muted,
+        selectedLabelStyle: labelStyle.copyWith(color: colors.accent),
+        unselectedLabelStyle: labelStyle.copyWith(color: colors.muted),
+        selectedIconTheme: IconThemeData(color: colors.accent, size: 21),
+        unselectedIconTheme: IconThemeData(color: colors.muted, size: 21),
+        type: BottomNavigationBarType.fixed,
+        showSelectedLabels: true,
+        showUnselectedLabels: true,
+        onTap: onTap,
+        items: [
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.description_outlined),
+            label: context.l10n.notes,
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: context.l10n.memories,
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(
+              Icons.search,
+              key: ValueKey<String>('e2e-nav-search'),
+            ),
+            label: context.l10n.search,
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.sell_outlined),
+            label: context.l10n.tags,
+          ),
+          BottomNavigationBarItem(
+            icon: const Icon(Icons.settings_outlined),
+            label: context.l10n.settings,
+          ),
+        ],
+      ),
     );
   }
 }
