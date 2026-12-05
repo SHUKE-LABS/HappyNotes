@@ -219,7 +219,7 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          DateFormat('EEE, d MMM', locale).format(widget.date),
+                          DateFormat.yMMMEd(locale).format(widget.date),
                           style: dateStyle,
                         ),
                         if (_isToday()) ...[
