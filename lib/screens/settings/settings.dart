@@ -9,6 +9,7 @@ import 'package:happy_notes/screens/settings/mastodon_sync_settings.dart';
 import 'package:happy_notes/screens/settings/fanfou_sync_settings.dart';
 import 'package:happy_notes/screens/settings/settings_controller.dart';
 import 'package:happy_notes/screens/settings/telegram_sync_settings.dart';
+import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 import 'package:happy_notes/screens/settings/delete_account_page.dart';
 import 'package:happy_notes/entities/user.dart';
@@ -29,10 +30,20 @@ import '../trash_bin/trash_bin_page.dart';
 import '../../screens/subscription/subscription_paywall.dart';
 import '../../widgets/entitlement_status_card.dart';
 
+typedef SettingsUrlLauncher = Future<bool> Function(
+    String url, LaunchMode mode);
+
 class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
+  final SettingsUrlLauncher? urlLauncher;
+  final ProfileController? profileController;
 
-  const Settings({super.key, this.onLogout});
+  const Settings({
+    super.key,
+    this.onLogout,
+    this.urlLauncher,
+    this.profileController,
+  });
 
   @override
   SettingsState createState() => SettingsState();
@@ -142,172 +153,147 @@ class SettingsState extends State<Settings> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => const ProfilePage()),
+                          builder: (context) => ProfilePage(
+                              controller: widget.profileController)),
                     );
                   },
                 ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 12, 4, 12),
-        child: ListView(
-          children: [
-            ListTile(
-              title: Text(l10n.pageSize),
-              subtitle: Text(l10n.notesPerPage),
-              trailing: DropdownButton<int>(
-                value: AppConfig.pageSize,
-                onChanged: (int? newValue) async {
-                  if (newValue == null) return;
-                  final result = await _settingsController.save(
-                      context, AppConstants.pageSize, newValue.toString());
-                  if (result && mounted) {
-                    setState(() {});
-                  }
-                },
-                items: <int>[10, 20, 30, 40, 50, 60].map<DropdownMenuItem<int>>(
-                  (int value) {
-                    return DropdownMenuItem<int>(
-                      value: value,
-                      child: Text(value.toString()),
-                    );
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 24),
+        children: [
+          _settingsCard(
+            children: [
+              ListTile(
+                leading: Icon(Icons.view_list_outlined, color: colors.accent),
+                title: Text(l10n.pageSize),
+                subtitle: Text(l10n.notesPerPage),
+                trailing: DropdownButton<int>(
+                  value: AppConfig.pageSize,
+                  underline: const SizedBox.shrink(),
+                  iconEnabledColor: colors.accent,
+                  onChanged: (int? newValue) async {
+                    if (newValue == null) return;
+                    final result = await _settingsController.save(
+                        context, AppConstants.pageSize, newValue.toString());
+                    if (result && mounted) {
+                      setState(() {});
+                    }
                   },
-                ).toList(),
+                  items:
+                      <int>[10, 20, 30, 40, 50, 60].map<DropdownMenuItem<int>>(
+                    (int value) {
+                      return DropdownMenuItem<int>(
+                        value: value,
+                        child: Text(value.toString()),
+                      );
+                    },
+                  ).toList(),
+                ),
               ),
-            ),
-            ListTile(
-              title: Text(l10n.appLanguage),
-              subtitle: Text(
-                localeProvider?.isAutoDetectMode ?? true
-                    ? l10n.systemLanguage
-                    : localeProvider?.locale.languageCode == 'zh'
-                        ? l10n.simplifiedChinese
-                        : l10n.english,
+              _languageSetting(
+                l10n: l10n,
+                colors: colors,
+                localeProvider: localeProvider,
               ),
-              trailing: DropdownButton<Locale>(
-                value: localeProvider?.isAutoDetectMode ?? true
-                    ? const Locale('system')
-                    : localeProvider?.locale ?? const Locale('en'),
-                items: [
-                  DropdownMenuItem(
-                    value: const Locale('system'),
-                    child: Text(l10n.systemLanguage),
-                  ),
-                  DropdownMenuItem(
-                    value: const Locale('en'),
-                    child: Text(l10n.english),
-                  ),
-                  DropdownMenuItem(
-                    value: const Locale('zh'),
-                    child: Text(l10n.simplifiedChinese),
-                  ),
-                ],
-                onChanged: (locale) async {
-                  if (locale == null) return;
-                  if (locale.languageCode == 'system') {
-                    await localeProvider?.resetToSystemLocale();
-                  } else {
-                    await localeProvider?.changeLocale(locale);
-                  }
-                },
-              ),
-            ),
-            ListTile(
-              title: Text(l10n.timezone),
-              trailing: SizedBox(
-                width: 245,
-                child: TimezoneDropdownItem(
-                  items: TimezoneHelper.timezones,
-                  value: AppConfig.timezone,
-                  onChanged: (String? newValue) async {
-                    if (newValue != null) {
-                      final result = await _settingsController.save(
-                          context, AppConstants.timezone, newValue);
-                      if (result && mounted) {
-                        setState(() {});
-                      }
+              _timezoneSetting(l10n: l10n, colors: colors),
+              ListTile(
+                leading: Icon(Icons.edit_note, color: colors.accent),
+                title: Text(l10n.markdown),
+                subtitle: Text(l10n.formatNotesWithMarkdown),
+                trailing: Switch(
+                  value: AppConfig.markdownIsEnabled,
+                  activeThumbColor: colors.accent,
+                  onChanged: (bool newValue) async {
+                    final result = await _settingsController.save(context,
+                        AppConstants.markdownIsEnabled, newValue ? '1' : '0');
+                    if (result && mounted) {
+                      setState(() {});
                     }
                   },
                 ),
               ),
-            ),
-            ListTile(
-              title: Text(l10n.markdown),
-              subtitle: Text(l10n.formatNotesWithMarkdown),
-              trailing: Switch(
-                value: AppConfig.markdownIsEnabled,
-                onChanged: (bool newValue) async {
-                  final result = await _settingsController.save(context,
-                      AppConstants.markdownIsEnabled, newValue ? "1" : "0");
-                  if (result && mounted) {
-                    setState(() {});
-                  }
+              ListTile(
+                leading: Icon(Icons.lock_outline, color: colors.accent),
+                title: Text(l10n.privateNotesByDefault),
+                subtitle: Text(l10n.newNotesPrivate),
+                trailing: Switch(
+                  value: AppConfig.privateNoteOnlyIsEnabled,
+                  activeThumbColor: colors.accent,
+                  onChanged: (bool newValue) async {
+                    final result = await _settingsController.save(
+                        context,
+                        AppConstants.privateNoteOnlyIsEnabled,
+                        newValue ? '1' : '0');
+                    if (result && mounted) {
+                      setState(() {});
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+          _settingsCard(
+            children: [
+              ListTile(
+                leading: Icon(Icons.telegram, color: colors.accent),
+                title: Text(l10n.telegramSync),
+                subtitle: Text(l10n.syncNotesToTelegram),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const TelegramSyncSettings()),
+                  );
                 },
               ),
-            ),
-            ListTile(
-              title: Text(l10n.privateNotesByDefault),
-              subtitle: Text(l10n.newNotesPrivate),
-              trailing: Switch(
-                value: AppConfig.privateNoteOnlyIsEnabled,
-                onChanged: (bool newValue) async {
-                  final result = await _settingsController.save(
-                      context,
-                      AppConstants.privateNoteOnlyIsEnabled,
-                      newValue ? "1" : "0");
-                  if (result && mounted) {
-                    setState(() {});
-                  }
+              ListTile(
+                leading: Icon(Icons.public, color: colors.accent),
+                title: Text(l10n.mastodonSync),
+                subtitle: Text(l10n.syncNotesToMastodon),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const MastodonSyncSettings()),
+                  );
                 },
               ),
-            ),
-            ListTile(
-              title: Text(l10n.telegramSync),
-              subtitle: Text(l10n.syncNotesToTelegram),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const TelegramSyncSettings()),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(l10n.mastodonSync),
-              subtitle: Text(l10n.syncNotesToMastodon),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const MastodonSyncSettings()),
-                );
-              },
-            ),
-            ListTile(
-              title: Text(l10n.fanfouSync),
-              subtitle: Text(l10n.syncNotesToFanfou),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const FanfouSyncSettings()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.sync),
-              title: Text(l10n.emberSync),
-              subtitle: Text(l10n.syncPublicNotesToEmber),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const EmberSyncSettings(),
-                  ),
-                );
-              },
-            ),
-            Builder(
+              ListTile(
+                leading: Icon(Icons.forum_outlined, color: colors.accent),
+                title: Text(l10n.fanfouSync),
+                subtitle: Text(l10n.syncNotesToFanfou),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const FanfouSyncSettings()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.sync, color: colors.accent),
+                title: Text(l10n.emberSync),
+                subtitle: Text(l10n.syncPublicNotesToEmber),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const EmberSyncSettings(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Builder(
               builder: (context) {
                 final provider = Provider.of<EntitlementProvider?>(context);
                 return EntitlementStatusCard(
@@ -330,67 +316,218 @@ class SettingsState extends State<Settings> {
                 );
               },
             ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: Text(l10n.trashBin),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const TrashBinPage()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.person_remove_outlined),
-              title: Text(l10n.deleteAccount),
-              subtitle: Text(l10n.permanentlyDeleteAccountAndNotes),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const DeleteAccountPage()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.contact_support),
-              title: Text(l10n.contactUs),
-              subtitle: Text(l10n.getHelpAndSupport),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showContactDialog(context),
-            ),
-            const SizedBox(height: 32),
-            Center(
-              child: Text(
-                _packageInfo == null
-                    ? l10n.version(AppConfig.version)
-                    : l10n.version(
-                        '${_packageInfo!.version} (${_packageInfo!.buildNumber}) · ${AppConfig.version}',
-                      ),
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(fontSize: 16, color: colors.muted),
-              ),
-            ),
-            const SizedBox(height: 32),
-            Center(
-              child: ElevatedButton(
-                onPressed: () async {
-                  final authProvider = context.read<AuthProvider>();
-                  await authProvider.logout();
-                  // Navigation will be handled automatically by InitialPage Consumer<AuthProvider>
-                  // No need to call widget.onLogout
+          ),
+          _settingsCard(
+            children: [
+              ListTile(
+                leading: Icon(Icons.delete_outline, color: colors.accent),
+                title: Text(l10n.trashBin),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const TrashBinPage()),
+                  );
                 },
-                child: Text(l10n.logout),
               ),
+              ListTile(
+                leading:
+                    Icon(Icons.person_remove_outlined, color: colors.danger),
+                title: Text(l10n.deleteAccount),
+                subtitle: Text(l10n.permanentlyDeleteAccountAndNotes),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const DeleteAccountPage()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.contact_support, color: colors.accent),
+                title: Text(l10n.contactUs),
+                subtitle: Text(l10n.getHelpAndSupport),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _showContactDialog(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: Text(
+              _packageInfo == null
+                  ? l10n.version(AppConfig.version)
+                  : l10n.version(
+                      '${_packageInfo!.version} (${_packageInfo!.buildNumber}) · ${AppConfig.version}',
+                    ),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(fontSize: 16, color: colors.muted),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: ElevatedButton.icon(
+              icon: const Icon(Icons.logout),
+              onPressed: () async {
+                final authProvider = context.read<AuthProvider>();
+                await authProvider.logout();
+                widget.onLogout?.call();
+              },
+              label: Text(l10n.logout),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _settingsCard({required List<Widget> children}) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          for (var index = 0; index < children.length; index++) ...[
+            if (index > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+            children[index],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _timezoneSetting({
+    required AppLocalizations l10n,
+    required HappyColors colors,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dropdown = TimezoneDropdownItem(
+          items: TimezoneHelper.timezones,
+          value: AppConfig.timezone,
+          onChanged: (String? newValue) async {
+            if (newValue != null) {
+              final result = await _settingsController.save(
+                  context, AppConstants.timezone, newValue);
+              if (result && mounted) {
+                setState(() {});
+              }
+            }
+          },
+        );
+
+        if (constraints.maxWidth < 480) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.schedule, color: colors.accent),
+                    const SizedBox(width: 16),
+                    Text(l10n.timezone),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                dropdown,
+              ],
+            ),
+          );
+        }
+
+        return ListTile(
+          leading: Icon(Icons.schedule, color: colors.accent),
+          title: Text(l10n.timezone),
+          trailing: SizedBox(width: 245, child: dropdown),
+        );
+      },
+    );
+  }
+
+  Widget _languageSetting({
+    required AppLocalizations l10n,
+    required HappyColors colors,
+    required LocaleProvider? localeProvider,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dropdown = DropdownButton<Locale>(
+          value: localeProvider?.isAutoDetectMode ?? true
+              ? const Locale('system')
+              : localeProvider?.locale ?? const Locale('en'),
+          isExpanded: constraints.maxWidth < 480,
+          underline: const SizedBox.shrink(),
+          iconEnabledColor: colors.accent,
+          items: [
+            DropdownMenuItem(
+              value: const Locale('system'),
+              child: Text(l10n.systemLanguage),
+            ),
+            DropdownMenuItem(
+              value: const Locale('en'),
+              child: Text(l10n.english),
+            ),
+            DropdownMenuItem(
+              value: const Locale('zh'),
+              child: Text(l10n.simplifiedChinese),
             ),
           ],
-        ),
-      ),
+          onChanged: (locale) async {
+            if (locale == null) return;
+            if (locale.languageCode == 'system') {
+              await localeProvider?.resetToSystemLocale();
+            } else {
+              await localeProvider?.changeLocale(locale);
+            }
+          },
+        );
+        final subtitle = localeProvider?.isAutoDetectMode ?? true
+            ? l10n.systemLanguage
+            : localeProvider?.locale.languageCode == 'zh'
+                ? l10n.simplifiedChinese
+                : l10n.english;
+
+        if (constraints.maxWidth < 480) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.language, color: colors.accent),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.appLanguage),
+                          Text(subtitle),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                dropdown,
+              ],
+            ),
+          );
+        }
+
+        return ListTile(
+          leading: Icon(Icons.language, color: colors.accent),
+          title: Text(l10n.appLanguage),
+          subtitle: Text(subtitle),
+          trailing: dropdown,
+        );
+      },
     );
   }
 
@@ -401,44 +538,46 @@ class SettingsState extends State<Settings> {
       shape: const RoundedRectangleBorder(borderRadius: HappyTheme.sheetRadius),
       builder: (context) => Container(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: colors.line,
-                borderRadius: HappyTheme.compactRadius,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.line,
+                  borderRadius: HappyTheme.compactRadius,
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              context.l10n.contactUs,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 20),
-            ListTile(
-              leading: const Icon(Icons.code),
-              title: Text(context.l10n.githubRepository),
-              subtitle: Text(context.l10n.sourceCodeAndIssueTracking),
-              onTap: () => _launchGitHub(context),
-            ),
-            ListTile(
-              leading: const Icon(Icons.telegram),
-              title: Text(context.l10n.telegramSupport),
-              subtitle: Text(context.l10n.joinSupportGroup),
-              onTap: () => _launchTelegram(context),
-            ),
-            ListTile(
-              leading: const Icon(Icons.email),
-              title: Text(context.l10n.emailSupport),
-              // The support address is deliberately untranslated.
-              subtitle: const Text('weizhong2004@gmail.com'),
-              onTap: () => _launchEmail(context),
-            ),
-            const SizedBox(height: 20),
-          ],
+              const SizedBox(height: 20),
+              Text(
+                context.l10n.contactUs,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 20),
+              ListTile(
+                leading: const Icon(Icons.code),
+                title: Text(context.l10n.githubRepository),
+                subtitle: Text(context.l10n.sourceCodeAndIssueTracking),
+                onTap: () => _launchGitHub(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.telegram),
+                title: Text(context.l10n.telegramSupport),
+                subtitle: Text(context.l10n.joinSupportGroup),
+                onTap: () => _launchTelegram(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.email),
+                title: Text(context.l10n.emailSupport),
+                // The support address is deliberately untranslated.
+                subtitle: const Text('weizhong2004@gmail.com'),
+                onTap: () => _launchEmail(context),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -446,47 +585,43 @@ class SettingsState extends State<Settings> {
 
   Future<void> _launchGitHub(BuildContext context) async {
     const url = 'https://github.com/shukebeta/HappyNotes';
+    await _launchService(
+        context, 'GitHub', url, LaunchMode.externalApplication);
+  }
+
+  Future<void> _launchTelegram(BuildContext context) async {
+    const url = 'https://t.me/happynotes_support';
+    await _launchService(
+        context, 'Telegram', url, LaunchMode.externalApplication);
+  }
+
+  Future<void> _launchEmail(BuildContext context) async {
+    const url = 'mailto:weizhong2004@gmail.com?subject=Happy%20Notes%20Support';
+    await _launchService(
+        context, 'email client', url, LaunchMode.platformDefault);
+  }
+
+  Future<void> _launchService(
+    BuildContext context,
+    String service,
+    String url,
+    LaunchMode mode,
+  ) async {
     try {
-      await launchUrlString(url, mode: LaunchMode.externalApplication);
+      final launch = widget.urlLauncher ??
+          (String value, LaunchMode launchMode) =>
+              launchUrlString(value, mode: launchMode);
+      final launched = await launch(url, mode);
+      if (!launched) {
+        throw StateError('launchUrlString returned false');
+      }
       if (context.mounted) Navigator.pop(context);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text(
-                  context.l10n.errorLaunchingService('GitHub', e.toString()))),
-        );
-      }
-    }
-  }
-
-  Future<void> _launchTelegram(BuildContext context) async {
-    const url = 'https://t.me/happynotes_support';
-    try {
-      await launchUrlString(url, mode: LaunchMode.externalApplication);
-      if (context.mounted) Navigator.pop(context);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(context.l10n
-                  .errorLaunchingService('Telegram', e.toString()))),
-        );
-      }
-    }
-  }
-
-  Future<void> _launchEmail(BuildContext context) async {
-    const url = 'mailto:weizhong2004@gmail.com?subject=Happy%20Notes%20Support';
-    try {
-      await launchUrlString(url);
-      if (context.mounted) Navigator.pop(context);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(context.l10n
-                  .errorLaunchingService('email client', e.toString()))),
+                  context.l10n.errorLaunchingService(service, e.toString()))),
         );
       }
     }

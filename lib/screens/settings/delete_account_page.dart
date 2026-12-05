@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/google_auth_service.dart';
 import '../../utils/util.dart';
 import '../../l10n/localizations.dart';
+import '../../theme/happy_theme.dart';
 
 enum _ConfirmationMethod { password, google }
 
@@ -61,7 +62,8 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       if (!mounted) return;
 
       if (idToken == null) {
-        Util.showInfo(ScaffoldMessenger.of(context), context.l10n.googleSignInCanceled);
+        Util.showInfo(
+            ScaffoldMessenger.of(context), context.l10n.googleSignInCanceled);
         return;
       }
 
@@ -70,7 +72,8 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       });
     } catch (e) {
       if (mounted) {
-        Util.showError(ScaffoldMessenger.of(context), context.l10n.authorizationFailed(e.toString()));
+        Util.showError(ScaffoldMessenger.of(context),
+            context.l10n.authorizationFailed(e.toString()));
       }
     } finally {
       if (mounted) {
@@ -89,11 +92,13 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   }
 
   Future<void> _requestDeletion() async {
-    if (_confirmationMethod == _ConfirmationMethod.password && !(_formKey.currentState?.validate() ?? false)) {
+    if (_confirmationMethod == _ConfirmationMethod.password &&
+        !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    if (_confirmationMethod == _ConfirmationMethod.google && _googleIdToken == null) {
+    if (_confirmationMethod == _ConfirmationMethod.google &&
+        _googleIdToken == null) {
       Util.showError(
         ScaffoldMessenger.of(context),
         context.l10n.signInAgainBeforeDeleting,
@@ -149,89 +154,136 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
           appBar: AppBar(title: Text(context.l10n.deleteAccount)),
           body: Form(
             key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  context.l10n.deleteAccountPageTitle,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 12),
-                Text(context.l10n.deleteAccountPageDescription),
-                const SizedBox(height: 24),
-                Text(context.l10n.confirmIdentity),
-                RadioGroup<_ConfirmationMethod>(
-                  groupValue: _confirmationMethod,
-                  onChanged: (method) {
-                    if (!isBusy && method != null) {
-                      _selectConfirmationMethod(method);
-                    }
-                  },
-                  child: Column(
-                    children: [
-                      RadioListTile<_ConfirmationMethod>(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.l10n.useAccountPassword),
-                        value: _ConfirmationMethod.password,
-                        enabled: !isBusy,
-                      ),
-                      if (_confirmationMethod == _ConfirmationMethod.password)
-                        TextFormField(
-                          key: const ValueKey<String>('delete-account-password'),
-                          controller: _passwordController,
-                          obscureText: true,
-                          enabled: !isBusy,
-                          decoration: InputDecoration(
-                            border: const OutlineInputBorder(),
-                            labelText: context.l10n.password,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return context.l10n.pleaseEnterPassword;
-                            }
-                            return null;
-                          },
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.deleteAccountPageTitle,
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(context.l10n.deleteAccountPageDescription),
+                          ],
                         ),
-                      RadioListTile<_ConfirmationMethod>(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.l10n.confirmWithGoogle),
-                        value: _ConfirmationMethod.google,
-                        enabled: !isBusy,
                       ),
-                      if (_confirmationMethod == _ConfirmationMethod.google) ...[
-                        Text(context.l10n.signInLinkedGoogleAccount),
-                        const SizedBox(height: 12),
-                        if (kIsWeb)
-                          _googleAuthService.isAvailable
-                              ? _googleAuthService.buildWebSignInButton(
-                                  onIdToken: _handleWebGoogleIdToken,
-                                )
-                              : Text(context.l10n.googleSignInUnavailable)
-                        else
-                          OutlinedButton(
-                            onPressed: isBusy ? null : _signInWithGoogle,
-                            child: _isGoogleSigningIn
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
-                                : Text(context.l10n.signInGoogleAgain),
-                          ),
-                        if (_googleIdToken != null) ...[
-                          const SizedBox(height: 8),
-                          Text(context.l10n.googleSignInComplete),
-                        ],
-                      ],
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(context.l10n.confirmIdentity,
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 8),
+                            RadioGroup<_ConfirmationMethod>(
+                              groupValue: _confirmationMethod,
+                              onChanged: (method) {
+                                if (!isBusy && method != null) {
+                                  _selectConfirmationMethod(method);
+                                }
+                              },
+                              child: Column(
+                                children: [
+                                  RadioListTile<_ConfirmationMethod>(
+                                    contentPadding: EdgeInsets.zero,
+                                    title:
+                                        Text(context.l10n.useAccountPassword),
+                                    value: _ConfirmationMethod.password,
+                                    enabled: !isBusy,
+                                  ),
+                                  if (_confirmationMethod ==
+                                      _ConfirmationMethod.password)
+                                    TextFormField(
+                                      key: const ValueKey<String>(
+                                          'delete-account-password'),
+                                      controller: _passwordController,
+                                      obscureText: true,
+                                      enabled: !isBusy,
+                                      decoration: InputDecoration(
+                                        border: const OutlineInputBorder(
+                                          borderRadius: HappyTheme.inputRadius,
+                                        ),
+                                        labelText: context.l10n.password,
+                                      ),
+                                      validator: (value) {
+                                        if (value == null || value.isEmpty) {
+                                          return context
+                                              .l10n.pleaseEnterPassword;
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  RadioListTile<_ConfirmationMethod>(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(context.l10n.confirmWithGoogle),
+                                    value: _ConfirmationMethod.google,
+                                    enabled: !isBusy,
+                                  ),
+                                  if (_confirmationMethod ==
+                                      _ConfirmationMethod.google) ...[
+                                    Text(
+                                        context.l10n.signInLinkedGoogleAccount),
+                                    const SizedBox(height: 12),
+                                    if (kIsWeb)
+                                      _googleAuthService.isAvailable
+                                          ? _googleAuthService
+                                              .buildWebSignInButton(
+                                              onIdToken:
+                                                  _handleWebGoogleIdToken,
+                                            )
+                                          : Text(context
+                                              .l10n.googleSignInUnavailable)
+                                    else
+                                      OutlinedButton(
+                                        onPressed:
+                                            isBusy ? null : _signInWithGoogle,
+                                        child: _isGoogleSigningIn
+                                            ? const SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                        strokeWidth: 2),
+                                              )
+                                            : Text(
+                                                context.l10n.signInGoogleAgain),
+                                      ),
+                                    if (_googleIdToken != null) ...[
+                                      const SizedBox(height: 8),
+                                      Text(context.l10n.googleSignInComplete),
+                                    ],
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-                const SizedBox(height: 32),
-                FilledButton(
-                  onPressed: isBusy ? null : _requestDeletion,
-                  child: Text(context.l10n.deleteAccountPermanently),
-                ),
-              ],
+              ),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton(
+                onPressed: isBusy ? null : _requestDeletion,
+                child: Text(context.l10n.deleteAccountPermanently),
+              ),
             ),
           ),
         );

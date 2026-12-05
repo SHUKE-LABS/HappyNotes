@@ -7,7 +7,9 @@ import '../../widgets/entitlement_status_card.dart';
 import '../../l10n/localizations.dart';
 
 class SubscriptionPaywall extends StatelessWidget {
-  const SubscriptionPaywall({super.key});
+  final bool isWeb;
+
+  const SubscriptionPaywall({super.key, this.isWeb = kIsWeb});
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class SubscriptionPaywall extends StatelessWidget {
                   },
           ),
           const SizedBox(height: 16),
-          if (kIsWeb)
+          if (isWeb)
             Text(l10n.subscriptionsPurchasedInApp)
           else
             _MobilePurchaseContent(provider: provider),
@@ -67,14 +69,29 @@ class _MobilePurchaseContent extends StatelessWidget {
         if (!hasActivePaidPlan) ...[
           if (product != null)
             Card(
-              child: ListTile(
-                title: Text(product.title),
-                subtitle: Text(product.description),
-                trailing: FilledButton(
-                  onPressed: currentProvider.isPurchasing
-                      ? null
-                      : currentProvider.purchaseSubscription,
-                  child: Text(product.price),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(product.description),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FilledButton(
+                        onPressed: currentProvider.isPurchasing
+                            ? null
+                            : currentProvider.purchaseSubscription,
+                        child: Text(product.price),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             )
@@ -93,7 +110,7 @@ class _MobilePurchaseContent extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        TextButton.icon(
+        OutlinedButton.icon(
           onPressed: currentProvider.isLoading
               ? null
               : currentProvider.restorePurchases,

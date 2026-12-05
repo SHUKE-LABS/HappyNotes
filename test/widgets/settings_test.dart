@@ -4,16 +4,30 @@ import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/app_constants.dart';
+import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/apis/entitlement_api.dart';
+import 'package:happy_notes/apis/user_settings_api.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/entitlement_status.dart';
+import 'package:happy_notes/entities/user.dart';
 import 'package:happy_notes/entities/user_settings.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
+import 'package:happy_notes/providers/locale_provider.dart';
+import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
+import 'package:happy_notes/screens/settings/profile_controller.dart';
+import 'package:happy_notes/screens/settings/profile_page.dart';
+import 'package:happy_notes/screens/settings/settings_controller.dart';
 import 'package:happy_notes/screens/settings/settings.dart';
+import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
+import 'package:happy_notes/screens/trash_bin/trash_bin_page.dart';
+import 'package:happy_notes/services/account_service.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
+import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/services/subscription_service.dart';
+import 'package:happy_notes/services/user_settings_service.dart';
+import 'package:happy_notes/utils/token_utils.dart';
 import 'package:happy_notes/widgets/entitlement_status_card.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -22,6 +36,8 @@ import 'package:provider/provider.dart';
 import '../test_helpers/seq_logger_setup.dart';
 
 class StubAuthProvider extends ChangeNotifier implements AuthProvider {
+  int logoutCalls = 0;
+
   @override
   String? get token => null;
 
@@ -61,10 +77,73 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
       false;
 
   @override
-  Future<void> logout() async {}
+  Future<void> logout() async {
+    logoutCalls++;
+  }
 
   @override
   Future<void> retryAuth() async {}
+}
+
+class _RecordingSettingsController extends SettingsController {
+  _RecordingSettingsController()
+      : super(
+          accountService: AccountService(
+            accountApi: AccountApi(),
+            userSettingsService:
+                UserSettingsService(userSettingsApi: UserSettingsApi()),
+            tokenUtils: TokenUtils(),
+          ),
+          userSettingsService:
+              UserSettingsService(userSettingsApi: UserSettingsApi()),
+        );
+
+  final List<MapEntry<String, String>> saves = [];
+
+  @override
+  Future<bool> save(
+      BuildContext context, String settingName, String settingValue) async {
+    saves.add(MapEntry(settingName, settingValue));
+    return true;
+  }
+}
+
+class _RecordingLocaleProvider extends LocaleProvider {
+  final List<Locale> changedLocales = [];
+  int resetCalls = 0;
+
+  @override
+  Future<void> changeLocale(Locale locale) async {
+    changedLocales.add(locale);
+  }
+
+  @override
+  Future<void> resetToSystemLocale() async {
+    resetCalls++;
+  }
+}
+
+class _FakeTrashProvider extends TrashProvider {
+  _FakeTrashProvider() : super(NotesService());
+
+  @override
+  Future<void> navigateToPage(int pageNumber) async {}
+}
+
+class _FakeProfileController extends ProfileController {
+  _FakeProfileController() : super();
+
+  @override
+  Future<void> fetchUserInfo() async {}
+
+  @override
+  User? get currentUser => null;
+
+  @override
+  bool get isLoading => false;
+
+  @override
+  String? get errorMessage => null;
 }
 
 class _FakeEntitlementService extends EntitlementService {
@@ -131,6 +210,33 @@ Future<void> _pumpSettings(
   await tester.scrollUntilVisible(
     find.byType(EntitlementStatusCard),
     500,
+  );
+}
+
+Widget _settingsHarness({
+  AuthProvider? authProvider,
+  EntitlementProvider? entitlementProvider,
+  LocaleProvider? localeProvider,
+  TrashProvider? trashProvider,
+  ProfileController? profileController,
+}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: authProvider ?? StubAuthProvider(),
+      ),
+      if (entitlementProvider != null)
+        ChangeNotifierProvider<EntitlementProvider>.value(
+          value: entitlementProvider,
+        ),
+      if (localeProvider != null)
+        ChangeNotifierProvider<LocaleProvider>.value(value: localeProvider),
+      if (trashProvider != null)
+        ChangeNotifierProvider<TrashProvider>.value(value: trashProvider),
+    ],
+    child: MaterialApp(
+      home: Settings(profileController: profileController),
+    ),
   );
 }
 
@@ -246,6 +352,119 @@ void main() {
       }
     });
 
+    testWidgets('keeps settings entries in the approved order', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(_settingsHarness());
+      await tester.pumpAndSettle();
+
+      final entries = <Finder>[
+        find.text('Page Size'),
+        find.text('App Language'),
+        find.text('Timezone'),
+        find.text('Markdown'),
+        find.text('Private notes by default'),
+        find.text('Telegram Sync'),
+        find.text('Mastodon Sync'),
+        find.text('Fanfou Sync'),
+        find.text('Ember Sync'),
+        find.byType(EntitlementStatusCard),
+        find.text('Trash Bin'),
+        find.text('Delete account'),
+        find.text('Contact Us'),
+      ];
+      final positions = entries.map((entry) => tester.getTopLeft(entry).dy);
+      expect(
+        positions.toList(),
+        orderedEquals(positions.toList()..sort()),
+      );
+    });
+
+    testWidgets('shows the profile affordance and opens Profile',
+        (tester) async {
+      await tester.pumpWidget(
+        _settingsHarness(profileController: _FakeProfileController()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.person), findsOneWidget);
+      final profileButton = find.byTooltip('Profile');
+      expect(profileButton, findsOneWidget);
+      await tester.tap(profileButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfilePage), findsOneWidget);
+    });
+
+    testWidgets('saves page size and switch changes and selects languages',
+        (tester) async {
+      final settingsController = _RecordingSettingsController();
+      di.locator.unregister<SettingsController>();
+      di.locator.registerSingleton<SettingsController>(settingsController);
+      final localeProvider = _RecordingLocaleProvider();
+      await tester.pumpWidget(
+        _settingsHarness(localeProvider: localeProvider),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('30'));
+      await tester.pumpAndSettle();
+      expect(
+        settingsController.saves.any(
+          (save) => save.key == AppConstants.pageSize && save.value == '30',
+        ),
+        isTrue,
+      );
+
+      await tester.tap(find.byType(Switch).first);
+      await tester.pump();
+      expect(
+        settingsController.saves.any(
+          (save) =>
+              save.key == AppConstants.markdownIsEnabled && save.value == '1',
+        ),
+        isTrue,
+      );
+
+      final languageDropdown = find.byWidgetPredicate(
+        (widget) => widget is DropdownButton<Locale>,
+      );
+      await tester.tap(languageDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+      expect(localeProvider.changedLocales, contains(const Locale('en')));
+
+      await tester.tap(languageDropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('System language').last);
+      await tester.pumpAndSettle();
+      expect(localeProvider.resetCalls, 1);
+    });
+
+    testWidgets('opens the plan card and trash bin pages', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final trashProvider = _FakeTrashProvider();
+      addTearDown(trashProvider.dispose);
+      await tester.pumpWidget(
+        _settingsHarness(trashProvider: trashProvider),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(EntitlementStatusCard));
+      await tester.pumpAndSettle();
+      expect(find.byType(SubscriptionPaywall), findsOneWidget);
+
+      Navigator.of(tester.element(find.byType(SubscriptionPaywall))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trash Bin'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TrashBinPage), findsOneWidget);
+    });
+
     testWidgets('renders every plan and detail on the Settings surface',
         (tester) async {
       final service = _FakeEntitlementService(
@@ -352,6 +571,119 @@ void main() {
 
       expect(find.text('Version: 2.0.0 (101) · ${AppConfig.version}'),
           findsOneWidget);
+    });
+
+    testWidgets('keeps the timezone control usable on narrow screens',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: const MaterialApp(home: Settings()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Timezone'), findsOneWidget);
+      expect(find.byType(DropdownButton<String>), findsOneWidget);
+    });
+
+    testWidgets('launches contact services and closes only after success',
+        (tester) async {
+      final launchedUrls = <String>[];
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(
+              urlLauncher: (url, mode) async {
+                launchedUrls.add(url);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact Us'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GitHub Repository'));
+      await tester.pumpAndSettle();
+
+      expect(launchedUrls, contains('https://github.com/shukebeta/HappyNotes'));
+      expect(find.text('GitHub Repository'), findsNothing);
+    });
+
+    testWidgets('keeps contact sheet open when launch returns false',
+        (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(urlLauncher: (_, __) async => false),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact Us'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GitHub Repository'));
+      await tester.pump();
+
+      expect(find.textContaining('Could not launch GitHub'), findsOneWidget);
+      expect(find.text('GitHub Repository'), findsOneWidget);
+    });
+
+    testWidgets('keeps contact sheet open when launch throws', (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(
+              urlLauncher: (_, __) async => throw StateError('blocked'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contact Us'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Telegram Support'));
+      await tester.pump();
+
+      expect(find.textContaining('Could not launch Telegram'), findsOneWidget);
+      expect(find.text('Telegram Support'), findsOneWidget);
+    });
+
+    testWidgets('logs out without showing a confirmation dialog',
+        (tester) async {
+      final authProvider = StubAuthProvider();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: authProvider,
+          child: const MaterialApp(home: Settings()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -1000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Logout'));
+      await tester.pumpAndSettle();
+
+      expect(authProvider.logoutCalls, 1);
+      expect(find.byType(AlertDialog), findsNothing);
     });
   });
 }

@@ -62,7 +62,7 @@ class HappyTheme {
       canvasColor: colors.background,
       fontFamily: bodyFamily,
       textTheme: textTheme,
-      extensions: <ThemeExtension<dynamic>>[colors],
+      extensions: const <ThemeExtension<dynamic>>[colors],
       appBarTheme: AppBarTheme(
         backgroundColor: colors.background,
         foregroundColor: colors.ink,
@@ -133,6 +133,14 @@ class HappyTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          backgroundColor: colors.accent,
+          foregroundColor: colors.surface,
+          shape: const RoundedRectangleBorder(borderRadius: pillRadius),
+          textStyle: textTheme.labelLarge,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
           backgroundColor: colors.accent,
           foregroundColor: colors.surface,
           shape: const RoundedRectangleBorder(borderRadius: pillRadius),
