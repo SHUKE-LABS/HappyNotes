@@ -4,10 +4,13 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/models/notes_result.dart';
+import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
+import 'package:happy_notes/screens/components/date_header.dart';
 import 'package:happy_notes/screens/components/floating_pagination.dart';
 import 'package:happy_notes/screens/components/pagination_controls.dart';
+import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/screens/trash_bin/trash_bin_page.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:provider/provider.dart';
@@ -42,6 +45,17 @@ class _TestTrashProvider extends TrashProvider {
 
   @override
   bool canAutoLoadPrevious() => false;
+}
+
+class _NoopMemoriesProvider extends MemoriesProvider {
+  _NoopMemoriesProvider() : super(NotesService());
+
+  @override
+  Future<void> setCurrentDate(String dateString) async {}
+
+  @override
+  Future<void> loadMemoriesForDate(String dateString,
+      {bool forceRefresh = false}) async {}
 }
 
 void _expectDesktopPagination(WidgetTester tester) {
@@ -132,5 +146,32 @@ void main() {
 
     expect(find.byType(PaginationControls), findsNothing);
     expect(find.byType(FloatingPagination), findsNothing);
+  });
+
+  testWidgets('TrashBinPage uses the shared date-header navigation',
+      (WidgetTester tester) async {
+    final trashProvider = _TestTrashProvider(1);
+    final memoriesProvider = _NoopMemoriesProvider();
+    addTearDown(trashProvider.dispose);
+    addTearDown(memoriesProvider.dispose);
+
+    await tester.pumpWidget(
+      buildWidgetTestHarness(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<TrashProvider>.value(value: trashProvider),
+            ChangeNotifierProvider<MemoriesProvider>.value(
+                value: memoriesProvider),
+          ],
+          child: const TrashBinPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DateHeader));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MemoriesOnDay), findsOneWidget);
   });
 }

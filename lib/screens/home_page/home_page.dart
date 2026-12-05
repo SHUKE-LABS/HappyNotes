@@ -11,7 +11,6 @@ import '../../entities/note.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/util.dart';
 import '../components/floating_pagination.dart';
-import '../memories/memories_on_day.dart';
 import '../components/note_list/note_list_callbacks.dart';
 import '../components/pagination_controls.dart';
 import '../../dependency_injection.dart';
@@ -293,12 +292,6 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onRefresh: refreshPage,
               onTagTap: (note, tag) =>
                   NavigationHelper.onTagTap(context, note, tag),
-              onDateHeaderTap: (date) => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => MemoriesOnDay(date: date),
-                ),
-              ),
             ),
             config: const ListItemConfig(
               showDate:

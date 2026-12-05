@@ -3,14 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
+import 'package:happy_notes/providers/memories_provider.dart';
+import 'package:happy_notes/providers/note_list_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/components/date_header.dart';
 import 'package:happy_notes/screens/components/floating_pagination.dart';
 import 'package:happy_notes/screens/components/grouped_list_view.dart';
+import 'package:happy_notes/screens/components/note_list/note_list.dart';
+import 'package:happy_notes/screens/components/note_list/note_list_callbacks.dart';
 import 'package:happy_notes/screens/components/page_selector.dart';
 import 'package:happy_notes/screens/components/pagination_controls.dart';
 import 'package:happy_notes/screens/components/controllers/tag_cloud_controller.dart';
 import 'package:happy_notes/screens/home_page/home_page.dart';
+import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/services/note_tag_service.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/apis/note_tag_api.dart';
@@ -68,6 +73,17 @@ class _PagedHomeProvider extends NotesProvider {
   Future<void> refreshCurrentPage() async {}
 }
 
+class _NoopMemoriesProvider extends MemoriesProvider {
+  _NoopMemoriesProvider() : super(NotesService());
+
+  @override
+  Future<void> setCurrentDate(String dateString) async {}
+
+  @override
+  Future<void> loadMemoriesForDate(String dateString,
+      {bool forceRefresh = false}) async {}
+}
+
 void main() {
   tearDown(() async {
     await GetIt.instance.reset();
@@ -89,9 +105,121 @@ void main() {
     final text = tester.widget<Text>(find.text(label));
     expect(text.style?.fontFamily, 'Baloo 2');
     expect(text.style?.fontWeight, FontWeight.w800);
+    expect(
+      tester.widget<InkWell>(find.byType(InkWell)).mouseCursor,
+      SystemMouseCursors.click,
+    );
 
     await tester.tap(find.text(label));
     expect(tapped, isTrue);
+
+    await tester.pumpWidget(_app(DateHeader(date: DateTime(2024, 1, 15))));
+    expect(
+      tester.widget<InkWell>(find.byType(InkWell)).mouseCursor,
+      SystemMouseCursors.basic,
+    );
+  });
+
+  testWidgets('NoteList opens the selected day by default', (tester) async {
+    final notesProvider = _PagedHomeProvider();
+    final memoriesProvider = _NoopMemoriesProvider();
+    addTearDown(notesProvider.dispose);
+    addTearDown(memoriesProvider.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NoteListProvider>.value(value: notesProvider),
+          ChangeNotifierProvider<MemoriesProvider>.value(
+              value: memoriesProvider),
+        ],
+        child: _app(
+          SizedBox(
+            height: 500,
+            child: NoteList(
+              groupedNotes: notesProvider.groupedNotes,
+              showDateHeader: true,
+              callbacks: const ListItemCallbacks<Note>(),
+              noteCallbacks: const NoteListCallbacks(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(DateHeader));
+    await tester.pumpAndSettle();
+
+    final memoriesOnDay = tester.widget<MemoriesOnDay>(
+      find.byType(MemoriesOnDay),
+    );
+    expect(memoriesOnDay.date, DateTime(2024, 1, 1));
+  });
+
+  testWidgets('NoteList keeps an explicit date-header callback override',
+      (tester) async {
+    final notesProvider = _PagedHomeProvider();
+    final memoriesProvider = _NoopMemoriesProvider();
+    DateTime? tappedDate;
+    addTearDown(notesProvider.dispose);
+    addTearDown(memoriesProvider.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NoteListProvider>.value(value: notesProvider),
+          ChangeNotifierProvider<MemoriesProvider>.value(
+              value: memoriesProvider),
+        ],
+        child: _app(
+          SizedBox(
+            height: 500,
+            child: NoteList(
+              groupedNotes: notesProvider.groupedNotes,
+              showDateHeader: true,
+              callbacks: const ListItemCallbacks<Note>(),
+              noteCallbacks: NoteListCallbacks(
+                onDateHeaderTap: (date) => tappedDate = date,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(DateHeader));
+    expect(tappedDate, DateTime(2024, 1, 1));
+    expect(find.byType(MemoriesOnDay), findsNothing);
+  });
+
+  testWidgets('HomePage uses the shared date-header navigation',
+      (tester) async {
+    final notesProvider = _PagedHomeProvider();
+    final memoriesProvider = _NoopMemoriesProvider();
+    addTearDown(notesProvider.dispose);
+    addTearDown(memoriesProvider.dispose);
+    GetIt.instance.registerSingleton<TagCloudController>(
+      TagCloudController(
+        noteTagService: NoteTagService(noteTagApi: NoteTagApi()),
+      ),
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ChangeNotifierProvider<MemoriesProvider>.value(
+              value: memoriesProvider),
+        ],
+        child: _app(const HomePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DateHeader));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MemoriesOnDay), findsOneWidget);
   });
 
   testWidgets('grouped list orders date groups newest first', (tester) async {

@@ -21,6 +21,8 @@ class DateHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: InkWell(
         onTap: onTap,
+        mouseCursor:
+            onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
         child: Center(
           child: Text(
             _formatDate(context, date),

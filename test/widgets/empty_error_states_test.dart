@@ -15,6 +15,7 @@ import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/screens/components/controllers/tag_cloud_controller.dart';
+import 'package:happy_notes/screens/components/date_header.dart';
 import 'package:happy_notes/screens/home_page/home_page.dart';
 import 'package:happy_notes/screens/initial_page.dart';
 import 'package:happy_notes/screens/memories/memories.dart';
@@ -71,6 +72,40 @@ class _FakeTagNotesProvider extends TagNotesProvider {
   Future<void> loadTagNotes(String tag, int pageNumber) async {
     loadCalls++;
   }
+}
+
+class _PopulatedTagNotesProvider extends TagNotesProvider {
+  _PopulatedTagNotesProvider() : super(NotesService());
+
+  final Note _note = Note(
+    id: 1,
+    userId: 1,
+    content: 'Tagged note',
+    isPrivate: false,
+    isLong: false,
+    isMarkdown: false,
+    createdAt: 1704067200,
+  );
+
+  @override
+  List<Note> get notes => <Note>[_note];
+
+  @override
+  Map<String, List<Note>> get groupedNotes => <String, List<Note>>{
+        '2024-01-01': <Note>[_note],
+      };
+
+  @override
+  int get totalPages => 1;
+
+  @override
+  bool get isLoading => false;
+
+  @override
+  String? get error => null;
+
+  @override
+  Future<void> loadTagNotes(String tag, int pageNumber) async {}
 }
 
 class _FakeSearchProvider extends SearchProvider {
@@ -377,6 +412,30 @@ void main() {
       expect(find.byType(StateMessage), findsOneWidget);
       expect(find.text('No notes available. Create a new note to get started.'),
           findsOneWidget);
+    });
+
+    testWidgets('uses the shared date-header navigation', (tester) async {
+      final tagProvider = _PopulatedTagNotesProvider();
+      final memoriesProvider = _FakeMemoriesProvider();
+      addTearDown(tagProvider.dispose);
+      addTearDown(memoriesProvider.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<TagNotesProvider>.value(value: tagProvider),
+            ChangeNotifierProvider<MemoriesProvider>.value(
+                value: memoriesProvider),
+          ],
+          child: _app(const TagNotes(tag: 'work', myNotesOnly: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DateHeader));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MemoriesOnDay), findsOneWidget);
     });
   });
 
