@@ -87,7 +87,7 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
               ),
               child: Text(
                 _statusText(account.status, context.l10n),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: _statusColor(account),
                       fontWeight: FontWeight.bold,
                     ),
@@ -220,7 +220,8 @@ class EmberSyncSettingsState extends State<EmberSyncSettings> {
           SizedBox(height: 16),
           Text(
             context.l10n.noEmberAccounts,
-            style: Theme.of(context).textTheme.titleMedium,
+            style:
+                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18),
           ),
           SizedBox(height: 8),
           Text(context.l10n.tapAddToConfigure),

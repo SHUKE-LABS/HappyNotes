@@ -129,7 +129,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                   ),
                   child: Text(
                     _statusText(setting.statusText, l10n),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: setting.isActive
                               ? colors.ink
                               : setting.isDisabled
@@ -150,7 +150,7 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
                     ),
                     child: Text(
                       l10n.untested,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: colors.warn,
                             fontWeight: FontWeight.bold,
                           ),
@@ -239,12 +239,13 @@ class TelegramSyncSettingsState extends State<TelegramSyncSettings> {
           const SizedBox(height: 16),
           Text(
             context.l10n.noTelegramSyncSettings,
-            style: Theme.of(context).textTheme.titleMedium,
+            style:
+                Theme.of(context).textTheme.titleMedium?.copyWith(fontSize: 18),
           ),
           const SizedBox(height: 8),
           Text(
             context.l10n.addSyncSettingPrompt,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
       ),

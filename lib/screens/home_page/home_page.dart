@@ -214,7 +214,10 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
                   const SizedBox(height: 16),
                   Text(
                     l10n.unableToLoadNotes,
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontSize: 18),
                   ),
                   const SizedBox(height: 8),
                   Padding(

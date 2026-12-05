@@ -19,7 +19,7 @@ class TagWidget extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         child: Text(
           tag,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: happyColors(context).accent,
                 decoration: TextDecoration.underline,
               ),

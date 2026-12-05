@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_markdown_selectionarea/flutter_markdown.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:get_it/get_it.dart';
 import 'package:provider/provider.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
@@ -80,6 +81,8 @@ void main() {
     expect(tester.widget<Text>(find.text('private note')).style?.color,
         colors.muted);
     expect(find.byIcon(Icons.lock), findsOneWidget);
+    expect(tester.widget<Icon>(find.byIcon(Icons.lock)).color,
+        colors.privateAccent);
 
     final publicNote = _note(isPrivate: false, content: 'public note');
     await _pump(
@@ -93,6 +96,43 @@ void main() {
     expect(
         tester.widget<Text>(find.text('public note')).style?.color, colors.ink);
     expect(find.byIcon(Icons.lock), findsNothing);
+  });
+
+  testWidgets('privacy swipe actions use private/public tokens',
+      (tester) async {
+    final privateNote = _note(isPrivate: true, content: 'private note');
+    await _pump(
+      tester,
+      NoteListItem(
+        note: privateNote,
+        callbacks: ListItemCallbacks<Note>(onDelete: (_) {}),
+        config: const ListItemConfig(enableDismiss: true),
+      ),
+    );
+    await tester.drag(find.byType(Slidable), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    final privateAction = tester.widget<SlidableAction>(find.byWidgetPredicate(
+      (widget) => widget is SlidableAction && widget.icon == Icons.lock_open,
+    ));
+    expect(privateAction.backgroundColor, colors.accent);
+    expect(privateAction.icon, Icons.lock_open);
+
+    final publicNote = _note(isPrivate: false, content: 'public note');
+    await _pump(
+      tester,
+      NoteListItem(
+        note: publicNote,
+        callbacks: ListItemCallbacks<Note>(onDelete: (_) {}),
+        config: const ListItemConfig(enableDismiss: true),
+      ),
+    );
+    await tester.drag(find.byType(Slidable), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    final publicAction = tester.widget<SlidableAction>(find.byWidgetPredicate(
+      (widget) => widget is SlidableAction && widget.icon == Icons.lock,
+    ));
+    expect(publicAction.backgroundColor, colors.privateAccent);
+    expect(publicAction.icon, Icons.lock);
   });
 
   testWidgets('markdown body uses the private/public text tokens',
@@ -157,6 +197,13 @@ void main() {
         (privateEditor.decoration! as BoxDecoration).color, colors.privateSoft);
     expect(tester.widget<Icon>(find.byIcon(Icons.lock)).color,
         colors.privateAccent);
+    await tester.tap(find.byKey(const ValueKey<String>('e2e-note-editor')));
+    await tester.pump(const Duration(milliseconds: 200));
+    final privateFocusedEditor =
+        tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
+    final privateBorder =
+        (privateFocusedEditor.decoration! as BoxDecoration).border! as Border;
+    expect(privateBorder.top.color, colors.privateAccent);
 
     await tester.pumpWidget(const SizedBox());
     privateModel.dispose();
@@ -174,6 +221,13 @@ void main() {
     expect((publicEditor.decoration! as BoxDecoration).color, colors.surface);
     expect(
         tester.widget<Icon>(find.byIcon(Icons.lock_open)).color, colors.muted);
+    await tester.tap(find.byKey(const ValueKey<String>('e2e-note-editor')));
+    await tester.pump(const Duration(milliseconds: 200));
+    final publicFocusedEditor =
+        tester.widget<AnimatedContainer>(find.byType(AnimatedContainer));
+    final publicBorder =
+        (publicFocusedEditor.decoration! as BoxDecoration).border! as Border;
+    expect(publicBorder.top.color, colors.accent);
     publicModel.dispose();
   });
 

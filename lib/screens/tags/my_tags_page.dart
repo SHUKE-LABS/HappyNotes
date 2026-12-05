@@ -100,8 +100,13 @@ class MyTagsPageState extends State<MyTagsPage> {
           children: [
             Icon(Icons.cloud_off, size: 48, color: colors.muted),
             const SizedBox(height: 16),
-            Text(l10n.unableToLoadTags,
-                style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l10n.unableToLoadTags,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontSize: 18),
+            ),
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -132,11 +137,13 @@ class MyTagsPageState extends State<MyTagsPage> {
           children: [
             Icon(Icons.tag, size: 64, color: colors.muted),
             SizedBox(height: 12),
-            Text(l10n.noTagsYet,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(color: colors.muted)),
+            Text(
+              l10n.noTagsYet,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontSize: 18, color: colors.muted),
+            ),
             SizedBox(height: 8),
             Text(
               l10n.addTagsToNotes,

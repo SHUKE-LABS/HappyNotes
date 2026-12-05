@@ -142,6 +142,7 @@ class NoteListItem extends StatelessWidget {
               Text(
                 '- $date${note.createdTime} $author - ',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 13,
                       fontWeight: FontWeight.w400,
                       color: happyColors(context).muted,
                     ),
@@ -157,6 +158,7 @@ class NoteListItem extends StatelessWidget {
               Text(
                 ' ${note.id} ',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 13,
                       fontWeight: FontWeight.w400,
                       color: happyColors(context).privateAccent,
                     ),
@@ -211,7 +213,7 @@ class NoteListItem extends StatelessWidget {
             context.l10n.viewMore,
             style: Theme.of(context)
                 .textTheme
-                .bodySmall
+                .bodyMedium
                 ?.copyWith(color: happyColors(context).accent),
           ),
       ],

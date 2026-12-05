@@ -373,7 +373,7 @@ class SettingsState extends State<Settings> {
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
-                    ?.copyWith(color: colors.muted),
+                    ?.copyWith(fontSize: 16, color: colors.muted),
               ),
             ),
             const SizedBox(height: 32),

@@ -98,7 +98,7 @@ class FloatingPaginationState extends State<FloatingPagination> {
                       backgroundColor: colors.accentSoft,
                       child: Text(
                         '${widget.currentPage}',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: colors.ink,
                             ),

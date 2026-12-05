@@ -172,7 +172,10 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
                     children: [
                       Text(
                         l10n.syncSettings,
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontSize: 18),
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<int>(
