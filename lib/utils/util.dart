@@ -113,7 +113,6 @@ class Util {
   }) async {
     return showDialog<Map<String, String>>(
       context: context,
-      barrierDismissible: false,
       builder: (_) => _KeywordOrTagDialog(
         title: title,
         hintText: hintText,

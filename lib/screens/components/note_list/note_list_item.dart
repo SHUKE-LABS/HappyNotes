@@ -76,34 +76,30 @@ class NoteListItem extends StatelessWidget {
     return Stack(
       key: ValueKey<String>('e2e-note-list-item-${note.id}'),
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => callbacks.onTap?.call(note),
-          onDoubleTap: () => callbacks.onDoubleTap?.call(note),
-          child: Card(
-            color: config.backgroundColor ?? colors.card,
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding:
-                  config.padding ?? const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildMetadata(context),
-                  SelectionArea(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onTap: () => callbacks.onTap?.call(note),
-                      onDoubleTap: () => callbacks.onDoubleTap?.call(note),
-                      child: _buildNoteContent(context),
-                    ),
+        Card(
+          color: config.backgroundColor ?? colors.card,
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding:
+                config.padding ?? const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildMetadata(context),
+                SelectionArea(
+                  // Keep note taps working while SelectionArea owns text selection.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => callbacks.onTap?.call(note),
+                    onDoubleTap: () => callbacks.onDoubleTap?.call(note),
+                    child: _buildNoteContent(context),
                   ),
-                  if ((note.tags?.isNotEmpty == true || note.isLong) &&
-                      !config.showRestoreButton)
-                    _buildFooter(context),
-                ],
-              ),
+                ),
+                if ((note.tags?.isNotEmpty == true || note.isLong) &&
+                    !config.showRestoreButton)
+                  _buildFooter(context),
+              ],
             ),
           ),
         ),
