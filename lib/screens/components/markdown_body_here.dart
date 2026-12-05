@@ -27,7 +27,7 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
     final colors = happyColors(context);
     final textColor = widget.isPrivate ? colors.muted : colors.ink;
     final bodyStyle = Theme.of(context).textTheme.bodyLarge;
-    final defaultStyle = Theme.of(context).textTheme.bodyMedium;
+    final colorOnlyStyle = TextStyle(color: textColor);
 
     final markdownBody = MarkdownBody(
       data: widget.data,
@@ -38,11 +38,11 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
       styleSheet: MarkdownStyleSheet(
         // Update all text elements to use the dynamic color
         h1: bodyStyle?.copyWith(fontSize: 20, color: textColor),
-        h2: defaultStyle?.copyWith(color: textColor),
-        h3: defaultStyle?.copyWith(color: textColor),
-        h4: defaultStyle?.copyWith(color: textColor),
-        h5: defaultStyle?.copyWith(color: textColor),
-        h6: defaultStyle?.copyWith(color: textColor),
+        h2: colorOnlyStyle,
+        h3: colorOnlyStyle,
+        h4: colorOnlyStyle,
+        h5: colorOnlyStyle,
+        h6: colorOnlyStyle,
         p: bodyStyle?.copyWith(fontSize: 16, height: 1.6, color: textColor),
         code: bodyStyle?.copyWith(
           fontSize: 16,
@@ -55,9 +55,9 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
           color: colors.codeBackground,
         ),
         // Add other text elements that need color control
-        listBullet: defaultStyle?.copyWith(color: textColor),
-        strong: defaultStyle?.copyWith(color: textColor),
-        em: defaultStyle?.copyWith(color: textColor),
+        listBullet: colorOnlyStyle,
+        strong: colorOnlyStyle,
+        em: colorOnlyStyle,
       ),
       onTapLink: (text, url, title) {
         if (url != null) {
