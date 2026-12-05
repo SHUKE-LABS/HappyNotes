@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 
 import '../app_config.dart';
 import '../l10n/localizations.dart';
+import '../theme/happy_colors.dart';
 import 'timezone_helper.dart';
+import '../widgets/happy_dialog.dart';
 
 class Util {
   static void showError(
@@ -102,58 +104,22 @@ class Util {
   }
 
   static Future<Map<String, String>?> showKeywordOrTagDialog(
-      BuildContext context, String title, String hintText) async {
-    TextEditingController controller = TextEditingController();
+    BuildContext context,
+    String title,
+    String hintText, {
+    bool showNotePrefix = false,
+    TextInputType? keyboardType,
+    String? goTooltip,
+  }) async {
     return showDialog<Map<String, String>>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: controller,
-            autofocus: !AppConfig.isIOSWeb,
-            decoration: InputDecoration(hintText: hintText),
-            onSubmitted: (value) {
-              // Submit as 'go' action on Enter
-              if (controller.text.isNotEmpty) {
-                Navigator.of(context)
-                    .pop({'action': 'go', 'text': controller.text});
-              } else {
-                Navigator.of(context).pop(); // Mimic Cancel if empty
-              }
-            },
-          ),
-          actions: <Widget>[
-            Tooltip(
-              // Add Tooltip for Go
-              message: context.l10n.navigateToDateOrSearchText,
-              child: TextButton(
-                onPressed: () {
-                  if (controller.text.isNotEmpty) {
-                    Navigator.of(context)
-                        .pop({'action': 'go', 'text': controller.text});
-                  } else {
-                    // Optionally show a message that input is needed for go
-                    // Or just do nothing / mimic cancel
-                    Navigator.of(context).pop();
-                  }
-                },
-                child: Text(context.l10n.go),
-              ),
-            ),
-            Tooltip(
-              // Add Tooltip for Cancel
-              message: context.l10n.close,
-              child: TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(); // Returns null for Cancel
-                },
-                child: Text(context.l10n.cancel),
-              ),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _KeywordOrTagDialog(
+        title: title,
+        hintText: hintText,
+        showNotePrefix: showNotePrefix,
+        keyboardType: keyboardType,
+        goTooltip: goTooltip,
+      ),
     );
   }
 
@@ -214,6 +180,103 @@ class Util {
               AppConfig.privateNoteOnlyIsEnabled ? Icons.lock : Icons.public,
               size: 12),
         ),
+      ],
+    );
+  }
+}
+
+class _KeywordOrTagDialog extends StatefulWidget {
+  const _KeywordOrTagDialog({
+    required this.title,
+    required this.hintText,
+    required this.showNotePrefix,
+    required this.keyboardType,
+    required this.goTooltip,
+  });
+
+  final String title;
+  final String hintText;
+  final bool showNotePrefix;
+  final TextInputType? keyboardType;
+  final String? goTooltip;
+
+  @override
+  State<_KeywordOrTagDialog> createState() => _KeywordOrTagDialogState();
+}
+
+class _KeywordOrTagDialogState extends State<_KeywordOrTagDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_controller.text.isNotEmpty) {
+      Navigator.of(context).pop({
+        'action': 'go',
+        'text': _controller.text,
+      });
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = happyColors(context);
+    Widget goButton = FilledButton(
+      onPressed: _submit,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.accent,
+        foregroundColor: colors.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: HappyTheme.pillRadius,
+        ),
+      ),
+      child: Text(context.l10n.go),
+    );
+    if (widget.goTooltip != null) {
+      goButton = Tooltip(message: widget.goTooltip, child: goButton);
+    }
+
+    return HappyDialog(
+      title: widget.title,
+      content: TextField(
+        controller: _controller,
+        autofocus: !AppConfig.isIOSWeb,
+        keyboardType: widget.keyboardType ??
+            (widget.showNotePrefix ? TextInputType.number : TextInputType.text),
+        textInputAction: TextInputAction.done,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontFamily: 'Space Mono',
+              color: colors.ink,
+            ),
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+          prefixText: widget.showNotePrefix ? '#' : null,
+          prefixStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontFamily: 'Space Mono',
+                color: colors.accent,
+              ),
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(context.l10n.cancel),
+        ),
+        const SizedBox(width: 8),
+        goButton,
       ],
     );
   }

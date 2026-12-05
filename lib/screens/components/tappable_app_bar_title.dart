@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class TappableAppBarTitle extends StatelessWidget {
   final String title;
@@ -16,14 +17,26 @@ class TappableAppBarTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
       onLongPress: onLongPress,
       child: Row(
         mainAxisSize: MainAxisSize.min, // Prevent Row from expanding
         children: [
           Text(title),
-          const SizedBox(width: 8), // Add some spacing
-          Icon(Icons.touch_app, size: 18, color: happyColors(context).accent),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: happyColors(context).accentSoft,
+              borderRadius: HappyTheme.pillRadius,
+            ),
+            child: Icon(
+              Icons.touch_app,
+              size: 16,
+              color: happyColors(context).accent,
+            ),
+          ),
         ],
       ),
     );
