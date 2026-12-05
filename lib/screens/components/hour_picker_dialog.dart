@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class HourPickerDialog extends StatelessWidget {
   final DateTime date;
@@ -16,6 +17,11 @@ class HourPickerDialog extends StatelessWidget {
     final colors = happyColors(context);
 
     return AlertDialog(
+      backgroundColor: colors.surface,
+      surfaceTintColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: HappyTheme.dialogRadius,
+      ),
       title: Text(context.l10n.chooseHourPrompt(_formatDateOnly())),
       content: Column(
         mainAxisSize: MainAxisSize.min,

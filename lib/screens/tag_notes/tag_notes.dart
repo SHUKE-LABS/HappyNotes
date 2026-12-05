@@ -18,6 +18,7 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/widgets/state_message.dart';
 
 class TagNotes extends StatefulWidget {
@@ -118,6 +119,7 @@ class TagNotesState extends State<TagNotes> {
         heroTag: 'fab_tag',
         onPressed: () async {
           final scaffoldMessenger = ScaffoldMessenger.of(context);
+          final colors = happyColors(context);
           final tagProvider = context.read<TagNotesProvider>();
           final Note? savedNote = await Navigator.push<Note>(
             context,
@@ -136,7 +138,11 @@ class TagNotesState extends State<TagNotes> {
               tagProvider.insertNoteIfOnFirstPage(savedNote);
             } else {
               // Fallback to success feedback when no in-place insert is applied.
-              Util.showInfo(scaffoldMessenger, l10n.noteSavedSuccessfully);
+              Util.showSaveSuccess(
+                scaffoldMessenger,
+                l10n.noteSavedSuccessfully,
+                colors: colors,
+              );
             }
           }
         },

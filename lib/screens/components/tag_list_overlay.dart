@@ -90,8 +90,8 @@ class TagListOverlayState extends State<TagListOverlay> {
           width: overlayWidth,
           child: Material(
             elevation: _overlayElevation,
-            borderRadius: HappyTheme.compactRadius,
-            color: happyColors(context).tagBackground,
+            borderRadius: HappyTheme.cardRadius,
+            color: happyColors(context).surface,
             child: Container(
               padding: const EdgeInsets.all(8.0),
               height: _calculateOverlayHeight(tagsToShow.length),

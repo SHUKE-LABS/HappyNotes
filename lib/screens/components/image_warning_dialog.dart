@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import '../../theme/happy_theme.dart';
 
 class ImageWarningDialog extends StatefulWidget {
   const ImageWarningDialog({Key? key}) : super(key: key);
@@ -18,7 +19,13 @@ class _ImageWarningDialogState extends State<ImageWarningDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = happyColors(context);
     return AlertDialog(
+      backgroundColor: colors.surface,
+      surfaceTintColor: colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: HappyTheme.dialogRadius,
+      ),
       title: Text(context.l10n.privacyWarning),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -28,7 +35,7 @@ class _ImageWarningDialogState extends State<ImageWarningDialog> {
             context.l10n.publicImagesWarning,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   fontSize: 16,
-                  color: happyColors(context).ink,
+                  color: colors.ink,
                 ),
           ),
           const SizedBox(height: 16),

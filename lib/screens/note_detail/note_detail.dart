@@ -127,6 +127,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
 
     final navigator = Navigator.of(context);
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final colors = happyColors(context);
+    final successMessage = context.l10n.noteUpdated;
     final notesService = locator<NotesService>();
     final coordinator = locator<NoteUpdateCoordinator>();
 
@@ -162,12 +164,14 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
           _isSaving = false;
         });
         if (mounted) {
-          Util.showInfo(scaffoldMessenger, context.l10n.noteUpdated);
+          Util.showSaveSuccess(scaffoldMessenger, successMessage,
+              colors: colors);
         }
       } else {
         // Return to calling page - no need to pass updatedNote since caches are already updated
         if (mounted) {
-          Util.showInfo(scaffoldMessenger, context.l10n.noteUpdated);
+          Util.showSaveSuccess(scaffoldMessenger, successMessage,
+              colors: colors);
         }
         navigator.pop(true);
       }

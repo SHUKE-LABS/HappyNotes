@@ -29,11 +29,21 @@ class SharedFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = happyColors(context);
-    const fabSize = 56.0;
+    const fabSize = 50.0;
     const badgeSize = 16.0;
     final actualFabSize = mini ? 40.0 : fabSize;
 
     final privacyBorderColor = isPrivate ? colors.privateAccent : colors.accent;
+    final sizeConstraints = BoxConstraints.tightFor(
+      width: actualFabSize,
+      height: actualFabSize,
+    );
+    final fabTheme = theme.floatingActionButtonTheme.copyWith(
+      sizeConstraints: sizeConstraints,
+      smallSizeConstraints: sizeConstraints,
+      foregroundColor: colors.surface,
+      backgroundColor: colors.accent,
+    );
 
     return SizedBox(
       width: actualFabSize,
@@ -41,25 +51,46 @@ class SharedFab extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          FloatingActionButton(
-            heroTag: heroTag,
-            onPressed: busy ? null : onPressed,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            elevation: 6,
-            child: busy
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: theme.colorScheme.onPrimaryContainer,
-                      strokeWidth: 2.0,
-                    ),
-                  )
-                : Icon(
-                    icon,
-                    size: 24,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: colors.accent.withValues(alpha: 0.45),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Theme(
+              data: theme.copyWith(
+                floatingActionButtonTheme: fabTheme,
+              ),
+              child: FloatingActionButton(
+                heroTag: heroTag,
+                onPressed: busy ? null : onPressed,
+                backgroundColor: colors.accent,
+                foregroundColor: colors.surface,
+                elevation: 0,
+                disabledElevation: 0,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: busy
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: colors.surface,
+                          strokeWidth: 2.0,
+                        ),
+                      )
+                    : Icon(
+                        icon,
+                        size: 24,
+                        color: colors.surface,
+                      ),
+              ),
+            ),
           ),
           Positioned(
             right: 6,

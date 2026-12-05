@@ -8,10 +8,12 @@ import 'package:happy_notes/apis/note_tag_api.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/screens/components/controllers/html_to_markdown_converter.dart';
+import 'package:happy_notes/screens/components/markdown_toolbar.dart';
 import 'package:happy_notes/screens/components/note_edit.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
 import 'package:happy_notes/services/image_service.dart';
 import 'package:happy_notes/services/note_tag_service.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:provider/provider.dart';
 
 class _RecordingClipboardService extends ClipboardService {
@@ -204,5 +206,110 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       noteModel.dispose();
     }
+  });
+
+  testWidgets('switches toolbar geometry and placement by width and platform',
+      (tester) async {
+    final noteModel = NoteModel(isMarkdown: true);
+    try {
+      Future<void> pumpEditor(Size size) {
+        return tester.pumpWidget(
+          MaterialApp(
+            theme: HappyTheme.light(),
+            home: MediaQuery(
+              data: MediaQueryData(size: size),
+              child: Scaffold(
+                body: ChangeNotifierProvider<NoteModel>.value(
+                  value: noteModel,
+                  child: NoteEdit(onSubmit: () {}),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      await pumpEditor(const Size(390, 600));
+      await tester.pump();
+
+      expect(tester.getSize(find.byType(MarkdownToolbar)).height, 36);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.format_bold)).size,
+        18,
+      );
+      expect(
+        tester.getRect(find.byType(MarkdownToolbar)).top,
+        lessThan(tester
+            .getRect(find.byKey(
+              const ValueKey<String>('e2e-note-editor'),
+            ))
+            .top),
+      );
+
+      await pumpEditor(const Size(800, 600));
+      expect(tester.getSize(find.byType(MarkdownToolbar)).height, 40);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.format_bold)).size,
+        20,
+      );
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await pumpEditor(const Size(800, 600));
+      expect(
+        tester.getRect(find.byType(MarkdownToolbar)).top,
+        greaterThan(tester
+            .getRect(find.byKey(
+              const ValueKey<String>('e2e-note-editor'),
+            ))
+            .bottom),
+      );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+      noteModel.dispose();
+    }
+  });
+
+  testWidgets('keeps the hint and controls privacy-aware', (tester) async {
+    final noteModel = NoteModel(isPrivate: true, isMarkdown: true);
+    addTearDown(noteModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HappyTheme.light(),
+        home: Scaffold(
+          body: ChangeNotifierProvider<NoteModel>.value(
+            value: noteModel,
+            child: NoteEdit(onSubmit: () {}, isSaving: true),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final privateHint = tester
+        .widget<TextField>(find.byKey(
+          const ValueKey<String>('e2e-note-editor'),
+        ))
+        .decoration
+        ?.hintText;
+    expect(privateHint, isNotEmpty);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(
+      tester
+          .widget<InkWell>(find.byKey(
+            const ValueKey<String>('e2e-note-save'),
+          ))
+          .onTap,
+      isNull,
+    );
+    expect(
+      tester
+          .widget<InkWell>(find.byKey(
+            const ValueKey<String>('e2e-note-privacy'),
+          ))
+          .onTap,
+      isNull,
+    );
   });
 }
