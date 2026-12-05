@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.11.7 … v2.11.0 (2026-12-05)
+## v2.11.8 … v2.11.0 (2026-12-05)
 
 ### Features
 - feat: localize English and Simplified Chinese UI (#120) (#126)
@@ -14,6 +14,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix(l10n): preserve multi-placeholder argument order (#137)
 - fix(ios): declare supported localizations (#132) (#138)
 - fix(web): remove rough get-app card (#140)
+- fix: use platform-specific paste shortcut (#155)
 
 ### Other Changes
 - ci(ios): report App Store Connect upload verdict (#129)
