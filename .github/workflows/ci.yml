@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flutter_version: ['3.38.x', '3.50.x']
+        flutter_version: ['3.50.x']
     runs-on: ubuntu-latest
     
     steps:
@@ -95,7 +95,6 @@ jobs:
         run: flutter test --coverage --reporter expanded
 
       - name: Build web on Flutter 3.50.x
-        if: matrix.flutter_version == '3.50.x'
         run: |
           flutter config --enable-web
           flutter build web --release --base-href "/" --no-web-resources-cdn
@@ -195,8 +194,11 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.38.x'
+          flutter-version: '3.50.x'
           cache: true
+
+      - name: Verify Flutter version
+        run: flutter --version
 
       - name: Create environment file
         run: |
@@ -231,8 +233,11 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          flutter-version: '3.38.x'
+          flutter-version: '3.50.x'
           cache: true
+
+      - name: Verify Flutter version
+        run: flutter --version
 
       - name: Install Linux desktop dependencies
         run: |
