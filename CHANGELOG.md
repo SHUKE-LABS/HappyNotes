@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.18.12 … v2.18.8 (2026-12-07)
+## v2.18.13 … v2.18.8 (2026-12-07)
 
 ### Fixes
 - fix: clean up note detail editor visuals (#190)
 - fix(web): allow Google sign-in touch activation (#191)
 - fix(ci): unblock Flutter 3.50 mobile release (#192)
 - fix: restore translucent page jump controls (#193)
+- fix: refine settings localization copy (#194)
 
 ### Other Changes
 - ci: move workflows to Flutter 3.50 (#189)
