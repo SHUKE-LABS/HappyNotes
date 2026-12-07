@@ -48,6 +48,7 @@ Note _noteAt(
   String content = 'A memory worth keeping',
   bool isPrivate = false,
   bool isMarkdown = false,
+  int? dayNoteCount,
   List<String>? tags,
 }) {
   return Note(
@@ -59,6 +60,7 @@ Note _noteAt(
     isMarkdown: isMarkdown,
     createdAt:
         date.add(const Duration(hours: 12)).millisecondsSinceEpoch ~/ 1000,
+    dayNoteCount: dayNoteCount,
     tags: tags,
   );
 }
@@ -278,6 +280,33 @@ void main() {
     ));
     expect(memoryText.maxLines, 1);
     expect(memoryText.overflow, TextOverflow.ellipsis);
+  });
+
+  testWidgets('Memories postcard footer uses API day count with fallback', (tester) async {
+    final notes = [
+      _noteAt(
+        DateTime(2026, 12, 5),
+        id: 12,
+        dayNoteCount: 10,
+      ),
+      _noteAt(DateTime(2026, 12, 4), id: 13),
+    ];
+
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: MemoryList(
+            notes: notes,
+            now: () => DateTime(2026, 12, 6),
+          ),
+        ),
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('10 notes'), findsOneWidget);
+    expect(find.text('1 note'), findsOneWidget);
   });
 
   testWidgets('Memories postcard dates use natural Chinese formatting',

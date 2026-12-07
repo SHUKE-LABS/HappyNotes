@@ -330,12 +330,16 @@ class _PostcardFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = happyColors(context);
+    final dayNoteCount = notes.fold<int>(
+      0,
+      (count, note) => count + (note.dayNoteCount ?? 1),
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Text(
-            context.l10n.dayNoteCount(notes.length),
+            context.l10n.dayNoteCount(dayNoteCount),
             style: TextStyle(
               color: colors.muted,
               fontFamily: 'Space Mono',
