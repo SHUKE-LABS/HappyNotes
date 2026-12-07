@@ -51,7 +51,6 @@ class NotesProvider extends NoteListProvider {
   bool _hasRemoteChanges = false;
   bool _remoteChangeRefreshFailed = false;
   int _changeProbeGeneration = 0;
-  int? _remoteRefreshAttemptedForProbe;
   Future<void>? _remoteChangeRefreshFuture;
   bool _homeInitialized = false;
   Future<void>? _initializationFuture;
@@ -365,7 +364,7 @@ class NotesProvider extends NoteListProvider {
   }
 
   Future<void> _probeForChanges(int userId, int since) async {
-    final probeGeneration = ++_changeProbeGeneration;
+    _changeProbeGeneration++;
     try {
       final result = await _notesService.myChangedSince(
           since, _changedSinceProbePageSize, 1);
@@ -411,7 +410,6 @@ class NotesProvider extends NoteListProvider {
             _hasRemoteChanges || _remoteChangeRefreshFailed;
         _hasRemoteChanges = false;
         _remoteChangeRefreshFailed = false;
-        _remoteRefreshAttemptedForProbe = probeGeneration;
         if (hadRemoteChangeState) notifyListeners();
         return;
       }
@@ -423,9 +421,6 @@ class NotesProvider extends NoteListProvider {
       if (remoteChangeStateChanged) {
         notifyListeners();
       }
-
-      if (_remoteRefreshAttemptedForProbe == probeGeneration) return;
-      _remoteRefreshAttemptedForProbe = probeGeneration;
 
       // A refresh would jump a user back to page one. Leave a deliberate
       // retry affordance when the user is browsing another page or a load is
@@ -715,7 +710,6 @@ class NotesProvider extends NoteListProvider {
     _hasRemoteChanges = false;
     _remoteChangeRefreshFailed = false;
     _changeProbeGeneration++;
-    _remoteRefreshAttemptedForProbe = null;
     _homeInitialized = false;
     _initializationFuture = null;
     SeqLogger.info('NotesProvider: Data cleared');

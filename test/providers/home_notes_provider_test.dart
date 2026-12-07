@@ -169,12 +169,16 @@ void main() {
     await reloadedProvider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
-    expect(reloadedProvider.hasRemoteChanges, isTrue);
+    expect(reloadedProvider.hasRemoteChanges, isFalse);
+    expect(reloadedProvider.shouldShowRemoteChangeNotice, isFalse);
+    expect(reloadedProvider.notes.single.id, 1);
     verifyInOrder([
       notesService.myChangedSince(1700000001, 20, 1),
       notesService.myChangedSince(1700000001, 60, 1),
       notesService.myLatest(10, 1),
       notesService.myChangedSince(1700000001, 20, 1),
+      notesService.myChangedSince(1700000001, 60, 1),
+      notesService.myLatest(10, 1),
     ]);
   });
 
@@ -217,7 +221,8 @@ void main() {
     verify(notesService.myLatest(10, 1)).called(1);
 
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    verify(notesService.myLatest(10, 1)).called(1);
+    verifyNever(notesService.myLatest(10, 1));
+    expect(provider.notes.single.id, 1);
 
     when(notesService.myLatest(10, 1))
         .thenAnswer((_) async => NotesResult([_note(2)], 1));
