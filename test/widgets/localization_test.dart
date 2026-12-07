@@ -168,6 +168,86 @@ void main() {
     _expectNoEnglishTemplates(tester, templates);
   });
 
+  testWidgets('Settings subtitles omit terminal punctuation in both locales',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    const expectedSubtitles = <String, List<String>>{
+      'en': [
+        'Number of notes per page',
+        'New notes use Markdown by default',
+        'New notes are private by default',
+        'Set up Telegram sync',
+        'Set up Mastodon sync',
+        'Set up Fanfou sync',
+        'Set up Ember sync (public notes only)',
+        'Permanently delete your account and notes',
+        'Get help and support',
+      ],
+      'zh': [
+        '每页显示的笔记数量',
+        '新笔记默认启用 Markdown 支持',
+        '新笔记默认设为私密',
+        '设置 Telegram 同步',
+        '设置 Mastodon 同步',
+        '设置饭否同步',
+        '设置 Ember 同步（仅公开笔记）',
+        '永久删除你的账号和笔记',
+        '获取帮助和支持',
+      ],
+    };
+
+    for (final locale in const [Locale('en'), Locale('zh')]) {
+      await GetIt.instance.reset();
+      di.init();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>(
+              create: (_) => AuthProvider(),
+            ),
+            ChangeNotifierProvider<LocaleProvider>(
+              create: (_) => LocaleProvider(),
+            ),
+          ],
+          child: _localizedApp(const Settings(), locale: locale),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(locale.languageCode == 'en' ? 'Private by default' : '默认私密'),
+        findsOneWidget,
+      );
+      expect(find.text('Markdown'), findsOneWidget);
+
+      final subtitles = tester
+          .widgetList<ListTile>(
+            find.byType(ListTile, skipOffstage: false),
+          )
+          .map((tile) => tile.subtitle)
+          .whereType<Text>()
+          .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+          .toList(growable: false);
+
+      expect(subtitles.length, greaterThanOrEqualTo(10));
+      expect(
+        subtitles,
+        containsAll(expectedSubtitles[locale.languageCode]!),
+      );
+      for (final subtitle in subtitles) {
+        expect(
+          subtitle,
+          isNot(anyOf(endsWith('.'), endsWith('。'))),
+          reason: 'Settings subtitle has terminal punctuation: $subtitle',
+        );
+      }
+    }
+  });
+
   testWidgets('note-list actions use Chinese UI labels under zh',
       (tester) async {
     await tester.pumpWidget(

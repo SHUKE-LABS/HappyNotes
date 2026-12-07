@@ -363,7 +363,7 @@ void main() {
         find.text('App Language'),
         find.text('Timezone'),
         find.text('Markdown'),
-        find.text('Private notes by default'),
+        find.text('Private by default'),
         find.text('Telegram Sync'),
         find.text('Mastodon Sync'),
         find.text('Fanfou Sync'),
