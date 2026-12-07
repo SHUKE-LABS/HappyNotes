@@ -1,9 +1,12 @@
 import 'package:dio/dio.dart';
 import '../entities/user.dart';
 import '../dio_client.dart';
+import '../exceptions/api_exception.dart';
 
 class AccountApi {
-  static final Dio _dio = DioClient.getInstance();
+  final Dio _dio;
+
+  AccountApi({Dio? dio}) : _dio = dio ?? DioClient.getInstance();
 
   Future<Response> login(Map<String, dynamic> params) async {
     final options = Options(
@@ -23,7 +26,8 @@ class AccountApi {
     final options = Options(
       headers: {'AllowAnonymous': true},
     );
-    return await _dio.post('/account/googleLogin', data: {'idToken': idToken}, options: options);
+    return await _dio.post('/account/googleLogin',
+        data: {'idToken': idToken}, options: options);
   }
 
   Future<Response> deleteAccount(Map<String, dynamic> confirmation) async {
@@ -34,7 +38,7 @@ class AccountApi {
     return await _dio.post('/account/refreshToken', data: {});
   }
 
-  static Future<User> getMyInformation() async {
+  Future<User> getMyInformation() async {
     final response = await _dio.get('/account/myInformation');
     // Assuming the API returns { "data": { ...user fields... }, ... }
     if (response.data != null && response.data['data'] != null) {
@@ -45,10 +49,23 @@ class AccountApi {
     }
   }
 
-  static Future<Response> changePassword(String currentPassword, String newPassword) async {
+  Future<Response> changePassword(
+      String currentPassword, String newPassword) async {
     return await _dio.post('/account/changePassword', data: {
       'CurrentPassword': currentPassword,
       'NewPassword': newPassword,
     });
+  }
+
+  Future<void> sendVerificationEmail() async {
+    final response = await _dio.post('/Account/SendVerificationEmail');
+    final result = response.data;
+    if (result is Map && result['successful'] == true) return;
+
+    if (result is Map) {
+      throw ApiException(Map<String, dynamic>.from(result));
+    }
+
+    throw ApiException(<String, dynamic>{});
   }
 }

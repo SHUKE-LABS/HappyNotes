@@ -85,6 +85,33 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
   Future<void> retryAuth() async {}
 }
 
+class _AuthenticatedAuthProvider extends StubAuthProvider {
+  @override
+  bool get isAuthenticated => true;
+}
+
+class _FakeAccountApi extends AccountApi {
+  _FakeAccountApi({required this.user}) : super(dio: Dio());
+
+  User user;
+  int getMyInformationCalls = 0;
+  int sendVerificationEmailCalls = 0;
+  Object? sendVerificationEmailError;
+
+  @override
+  Future<User> getMyInformation() async {
+    getMyInformationCalls++;
+    return user;
+  }
+
+  @override
+  Future<void> sendVerificationEmail() async {
+    sendVerificationEmailCalls++;
+    final error = sendVerificationEmailError;
+    if (error != null) throw error;
+  }
+}
+
 class _RecordingSettingsController extends SettingsController {
   _RecordingSettingsController()
       : super(
@@ -215,6 +242,7 @@ Future<void> _pumpSettings(
 
 Widget _settingsHarness({
   AuthProvider? authProvider,
+  AccountApi? accountApi,
   EntitlementProvider? entitlementProvider,
   LocaleProvider? localeProvider,
   TrashProvider? trashProvider,
@@ -235,8 +263,21 @@ Widget _settingsHarness({
         ChangeNotifierProvider<TrashProvider>.value(value: trashProvider),
     ],
     child: MaterialApp(
-      home: Settings(profileController: profileController),
+      home: Settings(
+        accountApi: accountApi,
+        profileController: profileController,
+      ),
     ),
+  );
+}
+
+User _settingsUser({required bool emailVerified}) {
+  return User(
+    username: 'shuke',
+    email: 'shuke@example.com',
+    emailVerified: emailVerified,
+    gravatar: '',
+    createdAt: 0,
   );
 }
 
@@ -350,6 +391,82 @@ void main() {
         }
         expect(find.text(label), findsOneWidget);
       }
+    });
+
+    testWidgets('shows and sends verification email for unverified users',
+        (tester) async {
+      final api = _FakeAccountApi(
+        user: _settingsUser(emailVerified: false),
+      );
+      await tester.pumpWidget(
+        _settingsHarness(
+          accountApi: api,
+          authProvider: _AuthenticatedAuthProvider(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verify email'), findsOneWidget);
+      await tester.tap(find.text('Verify email'));
+      await tester.pumpAndSettle();
+
+      expect(api.getMyInformationCalls, 1);
+      expect(api.sendVerificationEmailCalls, 1);
+      expect(
+        find.text('Verification email sent to shuke@example.com'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the API message when verification email fails',
+        (tester) async {
+      final api = _FakeAccountApi(
+        user: _settingsUser(emailVerified: false),
+      )..sendVerificationEmailError = DioException(
+          requestOptions:
+              RequestOptions(path: '/Account/SendVerificationEmail'),
+          response: Response<dynamic>(
+            requestOptions:
+                RequestOptions(path: '/Account/SendVerificationEmail'),
+            statusCode: 429,
+            data: {
+              'errorCode': 114,
+              'message': 'Too many verification emails have been requested',
+            },
+          ));
+      await tester.pumpWidget(
+        _settingsHarness(
+          accountApi: api,
+          authProvider: _AuthenticatedAuthProvider(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Verify email'));
+      await tester.pumpAndSettle();
+
+      expect(api.sendVerificationEmailCalls, 1);
+      expect(
+        find.text('Too many verification emails have been requested'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('(114)'), findsNothing);
+    });
+
+    testWidgets('hides verification email for verified users', (tester) async {
+      final api = _FakeAccountApi(
+        user: _settingsUser(emailVerified: true),
+      );
+      await tester.pumpWidget(
+        _settingsHarness(
+          accountApi: api,
+          authProvider: _AuthenticatedAuthProvider(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(api.getMyInformationCalls, 1);
+      expect(find.text('Verify email'), findsNothing);
     });
 
     testWidgets('keeps settings entries in the approved order', (tester) async {

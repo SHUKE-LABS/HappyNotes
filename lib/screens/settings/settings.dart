@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:happy_notes/services/seq_logger.dart';
+import 'package:happy_notes/exceptions/api_exception.dart';
 import 'package:provider/provider.dart';
 import 'package:happy_notes/screens/settings/ember_sync_settings.dart';
 import 'package:happy_notes/screens/settings/mastodon_sync_settings.dart';
@@ -37,12 +39,14 @@ class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
   final SettingsUrlLauncher? urlLauncher;
   final ProfileController? profileController;
+  final AccountApi? accountApi;
 
   const Settings({
     super.key,
     this.onLogout,
     this.urlLauncher,
     this.profileController,
+    this.accountApi,
   });
 
   @override
@@ -53,7 +57,12 @@ class SettingsState extends State<Settings> {
   final SettingsController _settingsController = locator<SettingsController>();
   User? _currentUser;
   bool _isLoadingAvatar = true;
+  bool _isSendingVerificationEmail = false;
+  String? _verificationEmailFeedback;
+  bool _verificationEmailFeedbackIsError = false;
   PackageInfo? _packageInfo;
+
+  AccountApi get _accountApi => widget.accountApi ?? locator<AccountApi>();
 
   @override
   void initState() {
@@ -94,7 +103,7 @@ class SettingsState extends State<Settings> {
       _isLoadingAvatar = true;
     });
     try {
-      final user = await AccountApi.getMyInformation();
+      final user = await _accountApi.getMyInformation();
       if (mounted) {
         setState(() {
           _currentUser = user;
@@ -109,6 +118,58 @@ class SettingsState extends State<Settings> {
         });
       }
     }
+  }
+
+  Future<void> _sendVerificationEmail(User user) async {
+    if (_isSendingVerificationEmail) return;
+
+    setState(() {
+      _isSendingVerificationEmail = true;
+      _verificationEmailFeedback = null;
+      _verificationEmailFeedbackIsError = false;
+    });
+
+    try {
+      await _accountApi.sendVerificationEmail();
+      if (!mounted) return;
+      setState(() {
+        _verificationEmailFeedback =
+            context.l10n.verificationEmailSentTo(user.email);
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _verificationEmailFeedback = _apiErrorMessage(
+          error,
+          fallback: context.l10n.verificationEmailSendFailed,
+        );
+        _verificationEmailFeedbackIsError = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSendingVerificationEmail = false;
+        });
+      }
+    }
+  }
+
+  String _apiErrorMessage(Object error, {required String fallback}) {
+    dynamic result;
+    if (error is ApiException) {
+      result = error.apiResult;
+    } else if (error is DioException) {
+      result = error.response?.data;
+    }
+
+    if (result is Map) {
+      final message = result['message'];
+      if (message != null && message.toString().trim().isNotEmpty) {
+        return message.toString();
+      }
+    }
+
+    return fallback;
   }
 
   @override
@@ -165,6 +226,12 @@ class SettingsState extends State<Settings> {
         children: [
           _settingsCard(
             children: [
+              if (_currentUser != null && !_currentUser!.emailVerified)
+                _verificationEmailSetting(
+                  l10n: l10n,
+                  colors: colors,
+                  user: _currentUser!,
+                ),
               ListTile(
                 leading: Icon(Icons.view_list_outlined, color: colors.accent),
                 title: Text(l10n.pageSize),
@@ -382,6 +449,33 @@ class SettingsState extends State<Settings> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _verificationEmailSetting({
+    required AppLocalizations l10n,
+    required HappyColors colors,
+    required User user,
+  }) {
+    return ListTile(
+      leading: Icon(Icons.mark_email_unread_outlined, color: colors.accent),
+      title: Text(l10n.verifyEmail),
+      subtitle: Text(
+        _verificationEmailFeedback ?? l10n.emailNotVerified,
+        style: _verificationEmailFeedbackIsError
+            ? TextStyle(color: colors.danger)
+            : null,
+      ),
+      trailing: _isSendingVerificationEmail
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.send_outlined),
+      onTap: _isSendingVerificationEmail
+          ? null
+          : () => _sendVerificationEmail(user),
     );
   }
 

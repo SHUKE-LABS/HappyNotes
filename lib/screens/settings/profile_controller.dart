@@ -4,6 +4,8 @@ import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/entities/user.dart';
 
 class ProfileController extends ChangeNotifier {
+  final AccountApi _accountApi;
+
   // State variables
   User? _currentUser;
   bool _isLoading = true;
@@ -15,7 +17,8 @@ class ProfileController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   // Constructor - Fetch user info immediately
-  ProfileController() {
+  ProfileController({AccountApi? accountApi})
+      : _accountApi = accountApi ?? AccountApi() {
     fetchUserInfo();
   }
 
@@ -25,8 +28,7 @@ class ProfileController extends ChangeNotifier {
     notifyListeners(); // Notify UI about loading start
 
     try {
-      // Direct static call since AccountApi methods are static
-      final user = await AccountApi.getMyInformation();
+      final user = await _accountApi.getMyInformation();
       _currentUser = user;
     } catch (e) {
       // Improve error handling - maybe log the error or show a user-friendly message
@@ -39,20 +41,22 @@ class ProfileController extends ChangeNotifier {
   }
 
   // Placeholder for changePassword - will need current/new password args
-  Future<bool> changePassword(String currentPassword, String newPassword) async {
+  Future<bool> changePassword(
+      String currentPassword, String newPassword) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
     bool success = false;
     try {
-      await AccountApi.changePassword(currentPassword, newPassword);
+      await _accountApi.changePassword(currentPassword, newPassword);
       // Optionally re-fetch user info or assume success
       // _errorMessage should only be set on failure
       success = true;
     } catch (e) {
       SeqLogger.severe("Error changing password: $e");
       // Attempt to parse specific error messages from API if possible
-      _errorMessage = "Failed to change password. Please check current password.";
+      _errorMessage =
+          "Failed to change password. Please check current password.";
       success = false;
     } finally {
       _isLoading = false;
