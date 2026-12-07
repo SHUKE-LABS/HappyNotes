@@ -212,13 +212,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Diagnose Android debug signing
-        run: |
-          cd android
-          ./gradlew :app:validateSigningDebug --stacktrace --info
-
       - name: Build Android APK (debug)
-        run: flutter build apk --debug
+        run: flutter build apk --debug -v
 
       - name: Build Android App Bundle (debug)
         run: flutter build appbundle --debug
