@@ -519,7 +519,7 @@ void main() {
     );
 
     await tester.tapAt(const Offset(1, 1));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.byType(PageSelector), findsNothing);
   });
 

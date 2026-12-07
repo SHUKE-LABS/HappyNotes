@@ -183,16 +183,106 @@ void main() {
     expect(observer.hasOpenPopup.value, isFalse);
     expect(_visibilityOpacity(tester, pager).opacity, 1);
     expect(_visibilityOpacity(tester, fab).opacity, 1);
+    expect(_visibilityIgnorePointer(tester, pager).ignoring, isFalse);
+    expect(_visibilityIgnorePointer(tester, fab).ignoring, isFalse);
 
     await tester.tap(find.byType(FloatingActionButton));
     expect(fabTaps, 1);
 
     await tester.longPress(find.text('2'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(observer.hasOpenPopup.value, isFalse);
+    expect(_visibilityOpacity(tester, pager).opacity, 1);
+    expect(_visibilityOpacity(tester, fab).opacity, 1);
+    expect(_visibilityIgnorePointer(tester, pager).ignoring, isFalse);
+    expect(_visibilityIgnorePointer(tester, fab).ignoring, isFalse);
+    await tester.tap(find.byIcon(Icons.arrow_upward));
+    expect(selectedPages, <int>[1]);
+
+    await tester.longPress(find.text('2'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(observer.hasOpenPopup.value, isFalse);
+    expect(_visibilityOpacity(tester, pager).opacity, 1);
+    expect(_visibilityOpacity(tester, fab).opacity, 1);
+    expect(_visibilityIgnorePointer(tester, pager).ignoring, isFalse);
+    expect(_visibilityIgnorePointer(tester, fab).ignoring, isFalse);
+    await tester.tap(find.byType(FloatingActionButton));
+    expect(fabTaps, 2);
+
+    await tester.longPress(find.text('2'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '3');
     await tester.testTextInput.receiveAction(TextInputAction.go);
     await tester.pumpAndSettle();
-    expect(selectedPages, <int>[3]);
+    expect(selectedPages, <int>[1, 3]);
     expect(observer.hasOpenPopup.value, isFalse);
+    expect(_visibilityOpacity(tester, pager).opacity, 1);
+    expect(_visibilityOpacity(tester, fab).opacity, 1);
+    expect(_visibilityIgnorePointer(tester, pager).ignoring, isFalse);
+    expect(_visibilityIgnorePointer(tester, fab).ignoring, isFalse);
+    await tester.tap(find.byType(FloatingActionButton));
+    expect(fabTaps, 3);
+  });
+
+  testWidgets('default observer hides a FAB for a plain dialog',
+      (tester) async {
+    popupRouteObserver.reset();
+    addTearDown(popupRouteObserver.reset);
+    var fabTaps = 0;
+
+    await tester.pumpWidget(
+      _app(
+        observer: popupRouteObserver,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              key: const ValueKey<String>('open-plain-dialog'),
+              onPressed: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    content: const Text('Plain dialog'),
+                    actions: [
+                      TextButton(
+                        key: const ValueKey<String>('close-plain-dialog'),
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        child: const Text('Close'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: const Text('Open dialog'),
+            ),
+            floatingActionButton: CreateNoteFAB(
+              isPrivate: false,
+              heroTag: 'default-observer-fab',
+              onPressed: () => fabTaps++,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final fab = find.byType(CreateNoteFAB);
+    expect(_visibilityOpacity(tester, fab).opacity, 1);
+
+    await tester.tap(find.byKey(const ValueKey<String>('open-plain-dialog')));
+    await tester.pumpAndSettle();
+    expect(popupRouteObserver.hasOpenPopup.value, isTrue);
+    expect(_visibilityOpacity(tester, fab).opacity, 0);
+    expect(_visibilityIgnorePointer(tester, fab).ignoring, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey<String>('close-plain-dialog')));
+    await tester.pumpAndSettle();
+    expect(popupRouteObserver.hasOpenPopup.value, isFalse);
+    expect(_visibilityOpacity(tester, fab).opacity, 1);
+    expect(_visibilityIgnorePointer(tester, fab).ignoring, isFalse);
+    await tester.tap(find.byType(FloatingActionButton));
+    expect(fabTaps, 1);
   });
 }
