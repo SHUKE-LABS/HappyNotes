@@ -91,23 +91,42 @@
     }, { once: true });
 
     document.addEventListener('touchstart', function(e) {
-      if (!isEditableElement(e.target)) {
+      if (!isInteractiveTouch(e)) {
         e.preventDefault();
       }
     }, { passive: false });
 
     document.addEventListener('touchend', function(e) {
-      if (!isEditableElement(e.target)) {
+      if (!isInteractiveTouch(e)) {
         e.preventDefault();
       }
     }, { passive: false });
 
-    function isEditableElement(element) {
+    function isInteractiveTouch(event) {
+      const path = typeof event.composedPath === 'function'
+        ? event.composedPath()
+        : [event.target];
+      return path.some(isInteractiveElement);
+    }
+
+    function isInteractiveElement(element) {
+      if (!(element instanceof Element)) {
+        return false;
+      }
+
       const tagName = element.tagName.toLowerCase();
       const contentEditable = element.contentEditable;
-      const isInput = tagName === 'input' || tagName === 'textarea';
-      const isEditable = contentEditable === 'true' || contentEditable === '';
-      return isInput || isEditable || element.closest('[contenteditable="true"]');
+      const isEditable = tagName === 'input' ||
+        tagName === 'textarea' ||
+        tagName === 'select' ||
+        contentEditable === 'true' ||
+        contentEditable === '' ||
+        element.closest('[contenteditable="true"]') !== null;
+      const isInteractive = tagName === 'a' ||
+        tagName === 'button' ||
+        tagName === 'iframe' ||
+        element.getAttribute('role') === 'button';
+      return isEditable || isInteractive;
     }
   </script>
   <script src="flutter_bootstrap.js" async></script>
