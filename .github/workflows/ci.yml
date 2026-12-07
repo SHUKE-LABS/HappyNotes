@@ -205,28 +205,17 @@ jobs:
       - name: Verify Flutter version
         run: flutter --version
 
-      - name: Ensure Android debug keystore
-        run: |
-          debug_keystore_path="${HOME}/.android/debug.keystore"
-          if [ ! -f "${debug_keystore_path}" ]; then
-            mkdir -p "$(dirname "${debug_keystore_path}")"
-            keytool -genkeypair -v \
-              -keystore "${debug_keystore_path}" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
       - name: Create environment file
         run: |
           cp .env.example .env || echo "# Test build environment" > .env
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Diagnose Android debug signing
+        run: |
+          cd android
+          ./gradlew :app:validateSigningDebug --stacktrace --info
 
       - name: Build Android APK (debug)
         run: flutter build apk --debug

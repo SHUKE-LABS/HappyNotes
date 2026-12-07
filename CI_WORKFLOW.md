@@ -45,7 +45,6 @@ This is the primary job that runs all Flutter unit tests and performs code quali
 Verifies that the application builds correctly for Android:
 
 **Steps:**
-- ✅ Ensure the standard Android debug keystore exists for fresh AGP 9 runners
 - ✅ Build Android APK (debug)
 - ✅ Build Android App Bundle (debug)
 - ✅ Runs only after tests pass successfully
