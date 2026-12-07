@@ -4,9 +4,11 @@ import '../dio_client.dart';
 import '../exceptions/api_exception.dart';
 
 class AccountApi {
-  final Dio _dio;
+  final Dio? _injectedDio;
 
-  AccountApi({Dio? dio}) : _dio = dio ?? DioClient.getInstance();
+  AccountApi({Dio? dio}) : _injectedDio = dio;
+
+  Dio get _dio => _injectedDio ?? DioClient.getInstance();
 
   Future<Response> login(Map<String, dynamic> params) async {
     final options = Options(
