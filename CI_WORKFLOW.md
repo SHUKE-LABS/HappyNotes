@@ -62,7 +62,7 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - ✅ Decode the existing release keystore without printing signing properties
 - ✅ Build an APK and AAB with `versionName` from the tag and `versionCode` equal to `github.run_number + 100`
 - ✅ Upload the AAB to `com.shukebeta.happynotes` on the Play internal track using `PLAY_SERVICE_ACCOUNT_JSON`
-- ✅ On the GitHub-hosted `xcode-27` runner, select Xcode 27.2 via `maxim-lobanov/setup-xcode` (one editable version), log the Xcode and iOS SDK, configure Flutter's iOS release version, archive without local signing, export with automatic App Store signing, and verify the archive version/build number
+- ✅ On the GitHub-hosted `xcode-27` runner, select Xcode 27.2 via `maxim-lobanov/setup-xcode` (one editable version), log the Xcode and iOS SDK, configure Flutter's iOS release version, resolve Swift packages on the clean runner, archive without local signing, export with automatic App Store signing, and verify the archive version/build number
 - ✅ Upload the iOS IPA to TestFlight using the App Store Connect API key
 - ✅ When the iOS upload fails, query the matching `buildUploads` record and add its state and ITMS codes to the job summary
 - ✅ Create or update the tag's GitHub Release with the APK and the relevant `CHANGELOG.md` sections
