@@ -321,7 +321,7 @@ void main() {
 
   testWidgets('uses one privacy-colored outer frame when focused',
       (tester) async {
-    final noteModel = NoteModel(isMarkdown: true);
+    final noteModel = NoteModel(isPrivate: false, isMarkdown: true);
     addTearDown(noteModel.dispose);
 
     await tester.pumpWidget(
