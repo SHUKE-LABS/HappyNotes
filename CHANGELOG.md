@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.20.1 … v2.18.8 (2026-12-07)
+## v2.20.2 … v2.18.8 (2026-12-07)
 
 ### Features
 - feat(settings): add email verification prompt (#197)
@@ -16,6 +16,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: refine settings localization copy (#194)
 - fix: refresh notes when remote changes are detected (#195)
 - fix: use API day count on memory postcards (#199)
+- fix: hide floating controls while popup is open (#200)
 
 ### Other Changes
 - ci: move workflows to Flutter 3.50 (#189)
