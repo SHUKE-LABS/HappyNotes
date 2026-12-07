@@ -275,21 +275,20 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                     Consumer<NoteModel>(builder: (context, noteModel, child) {
                   _saveNoteHandler = () => _saveNote(noteModel);
                   final colors = happyColors(context);
+                  final visibility = noteModel.isPrivate
+                      ? context.l10n.private
+                      : context.l10n.public;
+                  final title = noteModel.isMarkdown
+                      ? context.l10n.noteDetailTitle(visibility, 'M↓')
+                      : visibility;
 
                   return AppBar(
                     title: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            context.l10n.noteIdTitle(
-                              '${note?.id ?? widget.noteId}',
-                              noteModel.isPrivate
-                                  ? context.l10n.private
-                                  : context.l10n.public,
-                              noteModel.isMarkdown
-                                  ? context.l10n.withMarkdown
-                                  : '',
-                            ),
+                            title,
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
                                 .textTheme

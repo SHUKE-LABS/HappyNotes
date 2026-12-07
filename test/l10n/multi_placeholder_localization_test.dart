@@ -104,8 +104,8 @@ void main() {
     final en = AppLocalizationsEn();
     final zh = AppLocalizationsZh();
 
-    expect(en.noteIdTitle('ID', 'VIS', 'MD'), 'ID - VISMD');
-    expect(zh.noteIdTitle('ID', 'VIS', 'MD'), 'ID - VISMD');
+    expect(en.noteDetailTitle('VIS', 'MD'), 'VIS · MD');
+    expect(zh.noteDetailTitle('VIS', 'MD'), 'VIS · MD');
 
     expect(en.privateNoteOnDate('VIS', 'MD', 'DATE'), 'VIS noteMD on DATE');
     expect(zh.privateNoteOnDate('VIS', 'MD', 'DATE'), 'DATE VIS笔记MD');
