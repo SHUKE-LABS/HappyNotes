@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
@@ -312,52 +311,29 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Widget _buildSyncStatus(NotesProvider notesProvider) {
-    final lastSyncedAt = notesProvider.lastSyncedAt;
-    final colors = happyColors(context);
-    final children = <Widget>[];
+    if (!notesProvider.shouldShowRemoteChangeNotice) {
+      return const SizedBox.shrink();
+    }
 
-    if (lastSyncedAt != null) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
-          child: Align(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: notesProvider.isLoadingList
+              ? null
+              : () {
+                  notesProvider.refreshFromServer();
+                },
+          style: TextButton.styleFrom(
             alignment: Alignment.centerLeft,
-            child: Text(
-              context.l10n.lastSynced(
-                DateFormat(
-                  'HH:mm',
-                  Localizations.localeOf(context).toString(),
-                ).format(lastSyncedAt),
-              ),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: colors.muted, fontSize: 12),
-            ),
+            minimumSize: Size.zero,
+            padding: EdgeInsets.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
+          child: Text(context.l10n.newNotesInCloud),
         ),
-      );
-    }
-
-    if (notesProvider.hasRemoteChanges) {
-      children.add(
-        MaterialBanner(
-          content: Text(context.l10n.newContentTapRefresh),
-          actions: [
-            TextButton(
-              onPressed: notesProvider.isLoadingList
-                  ? null
-                  : () {
-                      notesProvider.refreshFromServer();
-                    },
-              child: Text(context.l10n.refresh),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (children.isEmpty) return const SizedBox.shrink();
-    return Column(children: children);
+      ),
+    );
   }
 }

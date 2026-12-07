@@ -91,8 +91,7 @@ void main() {
     verifyNever(notesService.myLatest(any, any));
   });
 
-  test('raises the banner state for a remote change and refreshes it',
-      () async {
+  test('automatically refreshes a remote change exactly once', () async {
     await seedWarmCache(_note(1));
     final refreshedNote = _note(2, createdAt: 1700000010, content: 'new');
     when(notesService.myChangedSince(1700000001, 20, 1))
@@ -104,11 +103,9 @@ void main() {
 
     await provider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(provider.hasRemoteChanges, isTrue);
-
-    await provider.refreshFromServer();
 
     expect(provider.hasRemoteChanges, isFalse);
+    expect(provider.shouldShowRemoteChangeNotice, isFalse);
     expect(provider.notes.single.content, 'new');
     verify(notesService.myLatest(10, 1)).called(1);
   });
@@ -129,9 +126,6 @@ void main() {
 
     await provider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
-    expect(provider.hasRemoteChanges, isTrue);
-
-    await provider.refreshFromServer();
 
     expect((await cache.read(7))!.syncCursor, 1700000010);
     expect(provider.hasRemoteChanges, isFalse);
@@ -175,12 +169,16 @@ void main() {
     await reloadedProvider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
-    expect(reloadedProvider.hasRemoteChanges, isTrue);
+    expect(reloadedProvider.hasRemoteChanges, isFalse);
+    expect(reloadedProvider.shouldShowRemoteChangeNotice, isFalse);
+    expect(reloadedProvider.notes.single.id, 1);
     verifyInOrder([
       notesService.myChangedSince(1700000001, 20, 1),
       notesService.myChangedSince(1700000001, 60, 1),
       notesService.myLatest(10, 1),
       notesService.myChangedSince(1700000001, 20, 1),
+      notesService.myChangedSince(1700000001, 60, 1),
+      notesService.myLatest(10, 1),
     ]);
   });
 
@@ -207,7 +205,8 @@ void main() {
     verifyNever(notesService.myChangedSince(1700000101, 20, 1));
   });
 
-  test('keeps the banner when a requested refresh is still offline', () async {
+  test('shows one retry notice after auto-refresh failure and clears on retry',
+      () async {
     await seedWarmCache(_note(1));
     when(notesService.myChangedSince(1700000001, 20, 1))
         .thenAnswer((_) async => NotesResult([_note(2)], 1));
@@ -218,11 +217,55 @@ void main() {
     await provider.ensureInitialData();
     await Future<void>.delayed(const Duration(milliseconds: 10));
     expect(provider.hasRemoteChanges, isTrue);
+    expect(provider.shouldShowRemoteChangeNotice, isTrue);
+    verify(notesService.myLatest(10, 1)).called(1);
 
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    verifyNever(notesService.myLatest(10, 1));
+    expect(provider.notes.single.id, 1);
+
+    when(notesService.myLatest(10, 1))
+        .thenAnswer((_) async => NotesResult([_note(2)], 1));
     await provider.refreshFromServer();
 
+    expect(provider.hasRemoteChanges, isFalse);
+    expect(provider.shouldShowRemoteChangeNotice, isFalse);
+    expect(provider.notes.single.id, 2);
+    verify(notesService.myLatest(10, 1)).called(1);
+  });
+
+  test('shows the retry notice when a probe races an active page load',
+      () async {
+    await cache.writePage(
+      userId: 7,
+      pageNumber: 1,
+      pageSize: 10,
+      totalNotes: 20,
+      notes: [_note(1)],
+      markSynced: true,
+    );
+    final probeResponse = Completer<NotesResult>();
+    when(notesService.myChangedSince(1700000001, 20, 1))
+        .thenAnswer((_) => probeResponse.future);
+    final pageTwoResponse = Completer<NotesResult>();
+    when(notesService.myLatest(10, 2))
+        .thenAnswer((_) => pageTwoResponse.future);
+
+    await provider.ensureInitialData();
+    await Future<void>.delayed(Duration.zero);
+    final pageTwoLoad = provider.loadPage(2);
+    await Future<void>.delayed(Duration.zero);
+    expect(provider.isLoadingList, isTrue);
+
+    probeResponse.complete(NotesResult([_note(2)], 1));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+
     expect(provider.hasRemoteChanges, isTrue);
-    expect(provider.notes.single.id, 1);
+    expect(provider.shouldShowRemoteChangeNotice, isTrue);
+    verifyNever(notesService.myLatest(10, 1));
+
+    pageTwoResponse.complete(NotesResult([_note(3)], 20));
+    await pageTwoLoad;
   });
 
   test('keeps cached notes visible when the probe is unavailable', () async {
