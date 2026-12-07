@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.18.14 … v2.18.8 (2026-12-07)
+## v2.19.0 … v2.18.8 (2026-12-07)
+
+### Features
+- feat(settings): add email verification prompt (#197)
 
 ### Fixes
 - fix: clean up note detail editor visuals (#190)
