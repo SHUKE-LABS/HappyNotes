@@ -137,6 +137,26 @@ void main() {
     );
   });
 
+  testWidgets('date headers use the Chinese calendar order', (tester) async {
+    await tester.pumpWidget(
+      _localizedApp(
+        DateHeader(date: DateTime(2026, 12, 6)),
+        locale: const Locale('zh'),
+      ),
+    );
+
+    expect(find.text('- 2026年12月6日 星期日 -'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _localizedApp(
+        DateHeader(date: DateTime(2026, 12, 6)),
+        locale: const Locale('en'),
+      ),
+    );
+
+    expect(find.text('- Sunday, Dec 6, 2026 -'), findsOneWidget);
+  });
+
   testWidgets('NoteList opens the selected day by default', (tester) async {
     final notesProvider = _PagedHomeProvider();
     final memoriesProvider = _NoopMemoriesProvider();

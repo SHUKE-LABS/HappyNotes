@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../theme/happy_colors.dart';
+import '../../utils/date_format_helper.dart';
 
 class DateHeader extends StatelessWidget {
   final DateTime date;
@@ -38,6 +38,11 @@ class DateHeader extends StatelessWidget {
 
   String _formatDate(BuildContext context, DateTime date) {
     final locale = Localizations.localeOf(context).toString();
-    return '- ${DateFormat('EEEE, MMM d, yyyy', locale).format(date)} -';
+    final formattedDate = DateFormatHelper.format(
+      date,
+      locale,
+      UserDateFormat.dateHeader,
+    );
+    return '- $formattedDate -';
   }
 }
