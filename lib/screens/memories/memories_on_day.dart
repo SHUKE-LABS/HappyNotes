@@ -7,6 +7,7 @@ import '../../providers/memories_provider.dart';
 import '../../providers/note_list_provider.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/calendar_date.dart';
+import '../../utils/date_format_helper.dart';
 import '../../utils/timezone_helper.dart';
 import '../search/search_results_page.dart';
 import '../../utils/util.dart';
@@ -219,7 +220,11 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          DateFormat.yMMMEd(locale).format(widget.date),
+                          DateFormatHelper.format(
+                            widget.date,
+                            locale,
+                            UserDateFormat.memoriesDayHeader,
+                          ),
                           style: dateStyle,
                         ),
                         if (_isToday()) ...[

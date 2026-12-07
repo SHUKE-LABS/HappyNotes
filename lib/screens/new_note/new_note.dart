@@ -9,6 +9,7 @@ import '../../models/save_note_result.dart';
 import '../../providers/notes_provider.dart';
 import '../../services/dialog_services.dart';
 import '../../services/draft_service.dart';
+import '../../utils/date_format_helper.dart';
 import '../../utils/util.dart';
 import '../components/note_edit.dart';
 import '../components/hour_picker_dialog.dart';
@@ -299,7 +300,11 @@ class NewNoteState extends State<NewNote> {
       return l10n.privateNoteTitle(visibility, markdown);
     }
     final locale = Localizations.localeOf(context).toString();
-    final date = DateFormat('dd-MMM-yyyy', locale).format(widget.date!);
+    final date = DateFormatHelper.format(
+      widget.date!,
+      locale,
+      UserDateFormat.newNoteDate,
+    );
     return l10n.privateNoteOnDate(visibility, markdown, date);
   }
 }

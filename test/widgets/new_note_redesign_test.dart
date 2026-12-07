@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/screens/components/hour_picker_dialog.dart';
@@ -61,9 +62,16 @@ void main() {
     await di.locator.reset();
   });
 
-  Future<void> pumpNewNote(WidgetTester tester, NewNote newNote) async {
+  Future<void> pumpNewNote(
+    WidgetTester tester,
+    NewNote newNote, {
+    Locale locale = const Locale('en'),
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: HappyTheme.light(),
         home: newNote,
       ),
@@ -115,6 +123,20 @@ void main() {
         find.byKey(const ValueKey<String>('e2e-note-editor')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('e2e-note-save')), findsOneWidget);
     expect(find.byIcon(Icons.lock), findsOneWidget);
+  });
+
+  testWidgets('uses the Chinese calendar order in dated title', (tester) async {
+    await pumpNewNote(
+      tester,
+      NewNote(
+        isPrivate: true,
+        date: DateTime(2026, 12, 6),
+      ),
+      locale: const Locale('zh'),
+    );
+
+    expect(find.textContaining('2026年12月6日'), findsOneWidget);
+    expect(find.textContaining('06-12月-2026'), findsNothing);
   });
 
   testWidgets('restores a draft but skips it when an initial tag is supplied',

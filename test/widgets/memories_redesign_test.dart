@@ -404,9 +404,9 @@ void main() {
     GetIt.instance.registerSingleton<NoteTagService>(_FakeTagService());
     addTearDown(() => GetIt.instance.reset());
 
-    final date = DateTime(2019, 12, 5);
+    final date = DateTime(2026, 12, 6);
     final provider = _FakeMemoriesProvider({
-      '20191205': [_noteAt(date)],
+      '20261206': [_noteAt(date)],
     });
     addTearDown(provider.dispose);
 
@@ -421,7 +421,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('2019年12月5日周四'), findsOneWidget);
+    expect(find.text('2026年12月6日 星期日'), findsOneWidget);
   });
 
   testWidgets('MemoriesOnDay search action opens date search results',
