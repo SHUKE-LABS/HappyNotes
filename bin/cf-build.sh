@@ -16,10 +16,16 @@ fi
 ROOT="$(cd "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT}"
 
+readonly FLUTTER_VERSION="3.50.2"
+
 if [[ -d flutter ]]; then
-    (cd flutter && git checkout stable && git pull)
+    (
+        cd flutter
+        git fetch --depth 1 origin tag "${FLUTTER_VERSION}"
+        git checkout --detach "${FLUTTER_VERSION}"
+    )
 else
-    git clone --depth 1 -b stable https://github.com/flutter/flutter.git
+    git clone --depth 1 -b "${FLUTTER_VERSION}" https://github.com/flutter/flutter.git
 fi
 
 flutter/bin/flutter doctor

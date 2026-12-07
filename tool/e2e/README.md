@@ -49,3 +49,26 @@ The API state must remain running between the two invocations. `run.sh` gives ea
 ## CI behavior
 
 The repository's ordinary `flutter test integration_test/` invocation registers the smoke test as skipped unless `HAPPYNOTES_E2E_STATE` is set. This keeps the existing unit/widget CI job offline and unchanged. A live run is intentionally opt-in through `tool/e2e/run.sh`, which supplies the state, seed credentials, API URL, and evidence directory.
+
+## Web Google sign-in touch smoke test
+
+`google_signin_touch_test.py` routes a local release build through the
+authorized production origin and verifies that WebKit and Chromium iPhone
+profile taps, plus a desktop mouse click, open Google's sign-in popup. It does
+not submit credentials. It requires Python, `uv` (or an environment with
+Playwright 1.63.0), and installed WebKit/Chromium browser bundles.
+
+Build with the exact Flutter version used by the web deployment, then run the
+test with Playwright and its browsers installed:
+
+```bash
+bin/cf-build.sh production
+uv run --with playwright==1.63.0 --no-project \
+  python tool/e2e/google_signin_touch_test.py \
+  --webkit-executable "$HOME/.cache/ms-playwright/webkit-2336/pw_run.sh" \
+  --chromium-executable /usr/bin/google-chrome
+```
+
+When the matching Playwright browser bundle is installed, omit the two
+`--*-executable` overrides. To compare Flutter versions, build each version
+into a separate release directory and pass it with `--build-dir`.
