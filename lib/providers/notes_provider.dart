@@ -49,6 +49,10 @@ class NotesProvider extends NoteListProvider {
   int? _syncCursor;
   DateTime? _lastSyncedAt;
   bool _hasRemoteChanges = false;
+  bool _remoteChangeRefreshFailed = false;
+  int _changeProbeGeneration = 0;
+  int? _remoteRefreshAttemptedForProbe;
+  Future<void>? _remoteChangeRefreshFuture;
   bool _homeInitialized = false;
   Future<void>? _initializationFuture;
   bool _forceNetworkFetch = false;
@@ -57,6 +61,8 @@ class NotesProvider extends NoteListProvider {
 
   bool get hasRemoteChanges => _hasRemoteChanges;
   DateTime? get lastSyncedAt => _lastSyncedAt;
+  bool get shouldShowRemoteChangeNotice =>
+      _hasRemoteChanges && _remoteChangeRefreshFailed;
   bool get isHomeInitialized => _homeInitialized;
 
   @override
@@ -359,6 +365,7 @@ class NotesProvider extends NoteListProvider {
   }
 
   Future<void> _probeForChanges(int userId, int since) async {
+    final probeGeneration = ++_changeProbeGeneration;
     try {
       final result = await _notesService.myChangedSince(
           since, _changedSinceProbePageSize, 1);
@@ -399,16 +406,52 @@ class NotesProvider extends NoteListProvider {
         }
       }
 
-      if (_hasRemoteChanges != changed) {
-        _hasRemoteChanges = changed;
+      if (!changed) {
+        final hadRemoteChangeState =
+            _hasRemoteChanges || _remoteChangeRefreshFailed;
+        _hasRemoteChanges = false;
+        _remoteChangeRefreshFailed = false;
+        _remoteRefreshAttemptedForProbe = probeGeneration;
+        if (hadRemoteChangeState) notifyListeners();
+        return;
+      }
+
+      final remoteChangeStateChanged =
+          !_hasRemoteChanges || _remoteChangeRefreshFailed;
+      _hasRemoteChanges = true;
+      _remoteChangeRefreshFailed = false;
+      if (remoteChangeStateChanged) {
         notifyListeners();
       }
+
+      if (_remoteRefreshAttemptedForProbe == probeGeneration) return;
+      _remoteRefreshAttemptedForProbe = probeGeneration;
+
+      // A refresh would jump a user back to page one. Leave a deliberate
+      // retry affordance when the user is browsing another page or a load is
+      // already active; the probe must never interrupt that work.
+      if (_remoteChangeRefreshFuture != null ||
+          currentPage != 1 ||
+          isLoadingList) {
+        _setRemoteChangeRefreshFailed();
+        return;
+      }
+
+      // The provider owns the change transition, so this remains one attempt
+      // per probe rather than one attempt per notification/rebuild.
+      unawaited(refreshFromServer());
     } catch (error, stackTrace) {
       // The cache is the useful offline state; a failed probe must not replace
       // it with the blocking error view used by a cold full-list load.
       SeqLogger.warning('NotesProvider: changed-since probe failed: $error',
           error, stackTrace);
     }
+  }
+
+  void _setRemoteChangeRefreshFailed() {
+    if (_remoteChangeRefreshFailed) return;
+    _remoteChangeRefreshFailed = true;
+    notifyListeners();
   }
 
   Future<void> _runNetwork(
@@ -441,19 +484,51 @@ class NotesProvider extends NoteListProvider {
     if (hadNotes && listError != null) clearListError();
   }
 
-  /// Refresh page one after the changed-since banner is tapped.
+  /// Refresh page one after the changed-since notice is tapped.
   Future<void> refreshFromServer() async {
+    final inFlight = _remoteChangeRefreshFuture;
+    if (inFlight != null) {
+      await inFlight;
+      return;
+    }
+
+    final operation = _refreshFromServer();
+    _remoteChangeRefreshFuture = operation;
+    try {
+      await operation;
+    } finally {
+      if (identical(_remoteChangeRefreshFuture, operation)) {
+        _remoteChangeRefreshFuture = null;
+      }
+    }
+  }
+
+  Future<void> _refreshFromServer() async {
     final hadNotes = notes.isNotEmpty;
+    final hadRemoteChanges = _hasRemoteChanges;
+    final probeGeneration = _changeProbeGeneration;
+    if (isLoadingList) {
+      if (hadRemoteChanges) _setRemoteChangeRefreshFailed();
+      return;
+    }
+
     await _runNetwork(
       () => navigateToPage(1),
       resetFirstPage: true,
     );
     final failed = listError != null;
     if (failed) {
-      if (hadNotes) clearListError();
+      if (hadNotes || hadRemoteChanges) clearListError();
+      if (hadRemoteChanges) _setRemoteChangeRefreshFailed();
+      return;
+    }
+    if (_changeProbeGeneration != probeGeneration && _hasRemoteChanges) {
+      // A probe that completed while this request was in flight found a
+      // newer change. Keep its retry state instead of hiding it as resolved.
       return;
     }
     _hasRemoteChanges = false;
+    _remoteChangeRefreshFailed = false;
     notifyListeners();
   }
 
@@ -638,6 +713,9 @@ class NotesProvider extends NoteListProvider {
     _syncCursor = null;
     _lastSyncedAt = null;
     _hasRemoteChanges = false;
+    _remoteChangeRefreshFailed = false;
+    _changeProbeGeneration++;
+    _remoteRefreshAttemptedForProbe = null;
     _homeInitialized = false;
     _initializationFuture = null;
     SeqLogger.info('NotesProvider: Data cleared');

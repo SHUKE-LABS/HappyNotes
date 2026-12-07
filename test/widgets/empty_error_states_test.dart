@@ -59,6 +59,32 @@ class _FakeNotesProvider extends NotesProvider {
   }
 }
 
+class _RemoteNoticeNotesProvider extends NotesProvider {
+  _RemoteNoticeNotesProvider({this.syncedAt, bool showNotice = false})
+      : _showNotice = showNotice,
+        super(NotesService());
+
+  final DateTime? syncedAt;
+  bool _showNotice;
+  int refreshCalls = 0;
+
+  @override
+  DateTime? get lastSyncedAt => syncedAt;
+
+  @override
+  bool get shouldShowRemoteChangeNotice => _showNotice;
+
+  @override
+  Future<void> ensureInitialData() async {}
+
+  @override
+  Future<void> refreshFromServer() async {
+    refreshCalls++;
+    _showNotice = false;
+    notifyListeners();
+  }
+}
+
 class _FakeTagNotesProvider extends TagNotesProvider {
   _FakeTagNotesProvider({this.stateError}) : super(NotesService());
 
@@ -374,6 +400,54 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(provider.refreshCalls, beforeRefresh + 1);
+    });
+
+    testWidgets('does not show the last-sync timestamp or old banner',
+        (tester) async {
+      GetIt.instance.registerSingleton<TagCloudController>(
+        _FakeTagCloudController(),
+      );
+      final provider = _RemoteNoticeNotesProvider(
+        syncedAt: DateTime(2026, 12, 7, 7, 54),
+      );
+      addTearDown(provider.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<NotesProvider>.value(
+          value: provider,
+          child: _app(const HomePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Last synced'), findsNothing);
+      expect(find.byType(MaterialBanner), findsNothing);
+    });
+
+    testWidgets('shows one remote-notes line and hides it after retry',
+        (tester) async {
+      GetIt.instance.registerSingleton<TagCloudController>(
+        _FakeTagCloudController(),
+      );
+      final provider = _RemoteNoticeNotesProvider(showNotice: true);
+      addTearDown(provider.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<NotesProvider>.value(
+          value: provider,
+          child: _app(const HomePage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('New notes in the cloud'), findsOneWidget);
+      expect(find.byType(MaterialBanner), findsNothing);
+
+      await tester.tap(find.text('New notes in the cloud'));
+      await tester.pump();
+
+      expect(provider.refreshCalls, 1);
+      expect(find.text('New notes in the cloud'), findsNothing);
     });
   });
 
