@@ -4,7 +4,7 @@ This suite drives the Flutter app against a live, isolated HappyNotes.Api run. I
 
 ## Prerequisites
 
-- Flutter 3.38.x (stable) with the Linux desktop toolchain enabled.
+- Flutter 3.50.x (stable) with the Linux desktop toolchain enabled.
 - `xvfb-run` and a working Linux desktop build environment (`flutter doctor` should report no Linux desktop blockers).
 - A clean, dedicated clone or worktree of this repository. The runner creates `.env` because Flutter assets require it; it refuses to run when `.env` already exists.
 - A checked-out HappyNotes.Api repository with its `e2e/up.sh` stack available. The API e2e prerequisites are documented in that repository's `e2e/README.md`.
