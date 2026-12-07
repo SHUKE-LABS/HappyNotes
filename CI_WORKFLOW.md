@@ -24,7 +24,7 @@ This is the primary job that runs all Flutter unit tests and performs code quali
 - ✅ Checkout repository
 - ✅ Test the App Store Connect verdict helper with a recorded response and throwaway signing key
 - ✅ Test GitHub Pages 404 redirect (`node test/web/404_test.js`)
-- ✅ Setup Java 17 (Oracle distribution)
+- ✅ Setup Java 21 (Oracle distribution)
 - ✅ Install Linux desktop dependencies, including GTK/GLib for Flutter native assets
 - ✅ Setup Flutter 3.50.x (stable channel)
 - ✅ Verify the selected Flutter version with `flutter --version`
