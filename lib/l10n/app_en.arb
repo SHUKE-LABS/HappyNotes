@@ -301,10 +301,9 @@
   "couldNotLaunchGravatar": "Could not launch Gravatar: {error}",
   "googleSignInFailed": "Google sign-in failed",
   "updateError": "Could not open client update URL: {error}",
-  "noteIdTitle": "{id} - {visibility}{markdown}",
-  "@noteIdTitle": {
+  "noteDetailTitle": "{visibility} · {markdown}",
+  "@noteDetailTitle": {
     "placeholders": {
-      "id": {},
       "visibility": {},
       "markdown": {}
     }

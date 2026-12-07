@@ -13,6 +13,7 @@ import 'package:happy_notes/screens/components/note_edit.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
 import 'package:happy_notes/services/image_service.dart';
 import 'package:happy_notes/services/note_tag_service.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:provider/provider.dart';
@@ -316,6 +317,59 @@ void main() {
           .onTap,
       isNull,
     );
+  });
+
+  testWidgets('uses one privacy-colored outer frame when focused',
+      (tester) async {
+    final noteModel = NoteModel(isPrivate: false, isMarkdown: true);
+    addTearDown(noteModel.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HappyTheme.light(),
+        home: Scaffold(
+          body: ChangeNotifierProvider<NoteModel>.value(
+            value: noteModel,
+            child: NoteEdit(onSubmit: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    noteModel.requestFocus();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final inputDecoration =
+        tester.widget<InputDecorator>(find.byType(InputDecorator)).decoration;
+    expect(inputDecoration.enabledBorder, same(InputBorder.none));
+    expect(inputDecoration.focusedBorder, same(InputBorder.none));
+    expect(inputDecoration.errorBorder, same(InputBorder.none));
+    expect(inputDecoration.focusedErrorBorder, same(InputBorder.none));
+    expect(inputDecoration.disabledBorder, same(InputBorder.none));
+
+    Border outerBorder() {
+      final decoration = tester
+          .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+          .decoration! as BoxDecoration;
+      return decoration.border! as Border;
+    }
+
+    var border = outerBorder();
+    expect(border.top.color, HappyColors.light.accent);
+    expect(border.top.width, 2);
+    expect(border.left.width, 2);
+    expect(border.right.width, 2);
+    expect(border.bottom.width, 2);
+
+    noteModel.togglePrivate();
+    await tester.pump(const Duration(milliseconds: 200));
+    border = outerBorder();
+    expect(border.top.color, HappyColors.light.privateAccent);
+    expect(border.top.width, 2);
+    expect(border.left.width, 2);
+    expect(border.right.width, 2);
+    expect(border.bottom.width, 2);
   });
 
   testWidgets('privacy toggle updates the note model and icon', (tester) async {

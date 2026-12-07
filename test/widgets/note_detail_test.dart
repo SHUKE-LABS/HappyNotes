@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:get_it/get_it.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
@@ -100,6 +102,7 @@ Note _testNote({
   String content = 'original content',
   int? deletedAt,
   int userId = 7,
+  bool isMarkdown = false,
 }) =>
     Note(
       id: 42,
@@ -107,7 +110,7 @@ Note _testNote({
       content: content,
       isPrivate: false,
       isLong: false,
-      isMarkdown: false,
+      isMarkdown: isMarkdown,
       createdAt: 1700000000,
       deletedAt: deletedAt,
     );
@@ -146,7 +149,11 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  Future<void> pumpNoteDetail(WidgetTester tester, Note note) async {
+  Future<void> pumpNoteDetail(
+    WidgetTester tester,
+    Note note, {
+    Locale locale = const Locale('en'),
+  }) async {
     fakeDio.getResponse = {'successful': true, 'data': _noteJson(note)};
 
     await tester.pumpWidget(
@@ -160,6 +167,9 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home:
               NoteDetail(note: note, enterEditing: true, fromDetailPage: true),
         ),
@@ -241,6 +251,37 @@ void main() {
     expect(find.byType(NoteEdit), findsOneWidget);
     final pill = tester.widget<NoteNumberPill>(find.byType(NoteNumberPill));
     expect(pill.size, NoteNumberPillSize.large);
+  });
+
+  testWidgets('localizes the detail title and keeps the note ID in the pill',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final note = _testNote(isMarkdown: true);
+    final titles = <Locale, String>{
+      const Locale('en'): 'Public · M↓',
+      const Locale('zh'): '公开 · M↓',
+    };
+
+    for (final entry in titles.entries) {
+      await pumpNoteDetail(tester, note, locale: entry.key);
+
+      final title = find.text(entry.value);
+      expect(title, findsOneWidget);
+      expect(find.text('#42'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NoteNumberPill),
+          matching: find.text('#42'),
+        ),
+        findsOneWidget,
+      );
+
+      final titleParagraph = tester.renderObject<RenderParagraph>(title);
+      expect(titleParagraph.maxLines, 1);
+      expect(titleParagraph.didExceedMaxLines, isFalse);
+    }
   });
 
   testWidgets('initial load shows a spinner and reports a missing note',

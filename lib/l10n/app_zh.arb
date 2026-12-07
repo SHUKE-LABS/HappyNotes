@@ -283,7 +283,7 @@
   "couldNotLaunchGravatar": "无法打开 Gravatar：{error}",
   "googleSignInFailed": "Google 登录失败",
   "updateError": "无法打开客户端更新地址：{error}",
-  "noteIdTitle": "{id} - {visibility}{markdown}",
+  "noteDetailTitle": "{visibility} · {markdown}",
   "privateNoteOnDate": "{date} {visibility}笔记{markdown}",
   "privateNoteTitle": "{visibility}笔记{markdown}",
   "restoreNote": "恢复",

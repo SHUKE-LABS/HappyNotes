@@ -171,6 +171,11 @@ class NoteEditState extends State<NoteEdit> {
                 decoration: InputDecoration(
                   hintText: editorHint,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
                   filled: false,
                   contentPadding: const EdgeInsets.symmetric(
                       horizontal: 2.0, vertical: 14.0),
