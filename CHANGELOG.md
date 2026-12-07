@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.18.8 (2026-12-07)
+
+### Other Changes
+- ci: move workflows to Flutter 3.50 (#189)
+
 ## v2.18.7 … v2.18.3 (2026-12-06)
 
 ### Fixes
