@@ -103,7 +103,15 @@
   "failedToLoadAccounts": "加载 {service} 账号失败：{error}",
   "tapAddToConfigure": "点击“添加”配置 Ember 同步。",
   "errorLaunchingService": "无法打开 {service}：{error}",
-  "enterPageNumber": "输入页码：1 ~ {totalPages}",
+  "jumpToPage": "跳转到页",
+  "pageRange": "1 ~ {totalPages}",
+  "@pageRange": {
+    "placeholders": {
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
   "invalidPageNumber": "页码无效",
   "chooseHourOn": "选择 {date} 的小时",
   "searchDate": "搜索日期",

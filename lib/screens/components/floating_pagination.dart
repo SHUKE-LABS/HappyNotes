@@ -137,30 +137,36 @@ class FloatingPaginationState extends State<FloatingPagination> {
       enabled: enabled,
       label: label,
       child: GestureDetector(
-        onLongPress: _showPageSelector,
-        child: Material(
-          color: current
-              ? colors.accentSoft
-              : enabled
-                  ? colors.surface
-                  : colors.disabledBackground,
-          elevation: 2,
-          shadowColor: colors.ink.withValues(alpha: 0.12),
-          shape: RoundedRectangleBorder(
-            borderRadius: HappyTheme.pillRadius,
-            side: BorderSide(
-              color: current ? colors.accent : colors.line,
+        // iOS Safari treats the touch release as the user gesture. Opening
+        // here lets autofocus request the keyboard; if WebKit rejects that,
+        // the focused field still provides the tap-to-focus fallback.
+        onLongPressUp: _showPageSelector,
+        child: Opacity(
+          opacity: 0.5,
+          child: Material(
+            color: current
+                ? colors.accentSoft
+                : enabled
+                    ? colors.surface
+                    : colors.disabledBackground,
+            elevation: 2,
+            shadowColor: colors.ink.withValues(alpha: 0.12),
+            shape: RoundedRectangleBorder(
+              borderRadius: HappyTheme.pillRadius,
+              side: BorderSide(
+                color: current ? colors.accent : colors.line,
+              ),
             ),
-          ),
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: HappyTheme.pillRadius,
-            child: SizedBox(
-              width: 52,
-              height: 36,
-              child: IconTheme(
-                data: IconThemeData(color: foregroundColor, size: 20),
-                child: Center(child: child),
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: HappyTheme.pillRadius,
+              child: SizedBox(
+                width: 52,
+                height: 36,
+                child: IconTheme(
+                  data: IconThemeData(color: foregroundColor, size: 20),
+                  child: Center(child: child),
+                ),
               ),
             ),
           ),
