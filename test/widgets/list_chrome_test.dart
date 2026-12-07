@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/note_list_provider.dart';
@@ -26,6 +28,21 @@ import 'package:provider/provider.dart';
 Widget _app(Widget child) {
   return MaterialApp(
     theme: HappyTheme.light(),
+    home: Scaffold(body: child),
+  );
+}
+
+Widget _localizedApp(Widget child, {required Locale locale}) {
+  return MaterialApp(
+    locale: locale,
+    theme: HappyTheme.light(),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
     home: Scaffold(body: child),
   );
 }
@@ -474,10 +491,78 @@ void main() {
     await tester.longPress(find.text('2'));
     await tester.pumpAndSettle();
     expect(find.byType(PageSelector), findsOneWidget);
+    expect(find.text('Jump to page'), findsOneWidget);
+    expect(find.text('1 ~ 3'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
+      isTrue,
+    );
 
     await tester.tapAt(const Offset(1, 1));
     await tester.pump();
     expect(find.byType(PageSelector), findsNothing);
+  });
+
+  testWidgets('floating pagination buttons remain translucent', (tester) async {
+    for (final currentPage in <int>[1, 2, 3]) {
+      await tester.pumpWidget(
+        _app(
+          Stack(
+            children: [
+              const Positioned.fill(
+                child: ColoredBox(color: Colors.white),
+              ),
+              const Positioned(
+                left: 12,
+                top: 110,
+                child: Text('note under pager'),
+              ),
+              FloatingPagination(
+                currentPage: currentPage,
+                totalPages: 3,
+                navigateToPage: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final opacities = tester.widgetList<Opacity>(find.byType(Opacity));
+      expect(opacities, hasLength(3));
+      expect(opacities.every((widget) => widget.opacity <= 0.6), isTrue);
+      expect(find.text('note under pager'), findsOneWidget);
+    }
+  });
+
+  testWidgets('page selector fits the full localized range at 320px',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    for (final locale in <Locale>[const Locale('en'), const Locale('zh')]) {
+      await tester.pumpWidget(
+        _localizedApp(
+          PageSelector(
+            totalPages: 999,
+            onPageSelected: (_) {},
+            onCancel: () {},
+          ),
+          locale: locale,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = locale.languageCode == 'zh' ? '跳转到页' : 'Jump to page';
+      final rangeFinder = find.text('1 ~ 999');
+      expect(find.text(title), findsOneWidget);
+      expect(rangeFinder, findsOneWidget);
+      final range = tester.widget<Text>(rangeFinder);
+      expect(range.maxLines, isNull);
+      expect(range.overflow, isNull);
+      expect(tester.getRect(rangeFinder).right, lessThanOrEqualTo(320));
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('floating pagination disables arrows at both endpoints',
@@ -522,22 +607,24 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Enter a page number: 1 ~ 5'), findsOneWidget);
+    expect(find.text('Jump to page'), findsOneWidget);
+    expect(find.text('1 ~ 5'), findsOneWidget);
     final field = find.byType(TextField);
     await tester.enterText(field, '0');
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Go'));
     await tester.pump();
     expect(find.text('Invalid page number'), findsOneWidget);
     expect(selectedPages, isEmpty);
 
     await tester.enterText(field, '6');
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Go'));
     await tester.pump();
     expect(find.text('Invalid page number'), findsOneWidget);
     expect(selectedPages, isEmpty);
 
     await tester.enterText(field, '4');
-    await tester.tap(find.text('OK'));
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pump();
     expect(selectedPages, <int>[4]);
   });
 

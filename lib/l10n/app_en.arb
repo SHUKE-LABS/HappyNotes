@@ -115,7 +115,15 @@
       "error": {}
     }
   },
-  "enterPageNumber": "Enter a page number: 1 ~ {totalPages}",
+  "jumpToPage": "Jump to page",
+  "pageRange": "1 ~ {totalPages}",
+  "@pageRange": {
+    "placeholders": {
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
   "invalidPageNumber": "Invalid page number",
   "chooseHourOn": "Choose an hour on {date}",
   "searchDate": "Search Date",
