@@ -31,6 +31,7 @@ import 'dart:io' show Platform;
 import 'app_config.dart';
 import 'utils/client_platform.dart';
 import 'utils/public_note_route.dart';
+import 'utils/popup_route_observer.dart';
 import 'utils/timezone_helper.dart';
 import 'l10n/localizations.dart';
 import 'theme/happy_theme.dart';
@@ -161,6 +162,12 @@ class HappyNotesState extends State<HappyNotesApp> {
   final GlobalKey<MainMenuState> mainMenuKey = GlobalKey<MainMenuState>();
 
   @override
+  void dispose() {
+    popupRouteObserver.reset();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -275,7 +282,7 @@ class HappyNotesState extends State<HappyNotesApp> {
       // Show main menu if already logged in, otherwise show login page
       home: widget.home ?? const InitialPage(),
       onGenerateRoute: generatePublicNoteRoute,
-      navigatorObservers: [UserSession.routeObserver],
+      navigatorObservers: [UserSession.routeObserver, popupRouteObserver],
     );
   }
 }
