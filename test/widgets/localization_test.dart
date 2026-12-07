@@ -170,6 +170,7 @@ void main() {
 
   testWidgets('Settings subtitles omit terminal punctuation in both locales',
       (tester) async {
+    SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -177,7 +178,6 @@ void main() {
       'en': [
         'Number of notes per page',
         'New notes use Markdown by default',
-        'Private by default',
         'New notes are private by default',
         'Set up Telegram sync',
         'Set up Mastodon sync',
@@ -189,7 +189,6 @@ void main() {
       'zh': [
         '每页显示的笔记数量',
         '新笔记默认启用 Markdown 支持',
-        '默认私密',
         '新笔记默认设为私密',
         '设置 Telegram 同步',
         '设置 Mastodon 同步',
@@ -218,6 +217,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      expect(
+        find.text(locale.languageCode == 'en' ? 'Private by default' : '默认私密'),
+        findsOneWidget,
+      );
+      expect(find.text('Markdown'), findsOneWidget);
 
       final subtitles = tester
           .widgetList<ListTile>(
