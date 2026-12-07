@@ -3,17 +3,21 @@ import 'page_selector.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
 import '../../l10n/localizations.dart';
+import '../../utils/popup_route_observer.dart';
+import '../../widgets/popup_visibility.dart';
 
 class FloatingPagination extends StatefulWidget {
   final int currentPage;
   final int totalPages;
   final Function(int) navigateToPage;
+  final PopupRouteObserver? popupObserver;
 
   const FloatingPagination({
     Key? key,
     required this.currentPage,
     required this.totalPages,
     required this.navigateToPage,
+    this.popupObserver,
   }) : super(key: key);
 
   @override
@@ -21,100 +25,99 @@ class FloatingPagination extends StatefulWidget {
 }
 
 class FloatingPaginationState extends State<FloatingPagination> {
-  bool showPageSelector = false;
+  bool _pageSelectorOpen = false;
 
-  void _handlePageSelected(int page) {
-    setState(() {
-      showPageSelector = false;
-    });
+  void _handlePageSelected(BuildContext dialogContext, int page) {
+    if (!_closePageSelector(dialogContext)) return;
     widget.navigateToPage(page);
   }
 
-  void _handleCancel() {
-    setState(() {
-      showPageSelector = false;
-    });
+  void _handleCancel(BuildContext dialogContext) {
+    _closePageSelector(dialogContext);
   }
 
   void _showPageSelector() {
-    setState(() {
-      showPageSelector = true;
+    if (_pageSelectorOpen) return;
+    _pageSelectorOpen = true;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => PageSelector(
+        totalPages: widget.totalPages,
+        onPageSelected: (page) => _handlePageSelected(dialogContext, page),
+        onCancel: () => _handleCancel(dialogContext),
+      ),
+    ).whenComplete(() {
+      _pageSelectorOpen = false;
     });
+  }
+
+  bool _closePageSelector(BuildContext dialogContext) {
+    if (!_pageSelectorOpen) return false;
+    final route = ModalRoute.of(dialogContext);
+    if (route?.isCurrent != true) return false;
+
+    _pageSelectorOpen = false;
+    Navigator.of(dialogContext).pop();
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = happyColors(context);
     return Stack(
       children: [
-        if (showPageSelector)
-          GestureDetector(
-            onTap: _handleCancel,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              color: colors.ink.withValues(alpha: 0.28),
-              child: Center(
-                child: Material(
-                  color: Colors.transparent,
-                  child: PageSelector(
-                    totalPages: widget.totalPages,
-                    onPageSelected: _handlePageSelected,
-                    onCancel: _handleCancel,
-                  ),
-                ),
-              ),
-            ),
-          ),
         Positioned(
           right: 0,
           top: 100,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Hero(
-                  tag: 'prevPage',
-                  child: _buildPageButton(
-                    label: context.l10n.previous,
-                    enabled: widget.currentPage > 1,
-                    onPressed: widget.currentPage == 1
-                        ? null
-                        : () => widget.navigateToPage(widget.currentPage - 1),
-                    child: const Icon(Icons.arrow_upward),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Hero(
-                  tag: 'currPage',
-                  child: _buildPageButton(
-                    label: context.l10n.pageOf(
-                      widget.currentPage,
-                      widget.totalPages,
-                    ),
-                    enabled: false,
-                    onPressed: null,
-                    current: true,
-                    child: Text(
-                      '${widget.currentPage}',
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: colors.ink,
-                          ),
+          child: PopupVisibility(
+            observer: widget.popupObserver,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Hero(
+                    tag: 'prevPage',
+                    child: _buildPageButton(
+                      label: context.l10n.previous,
+                      enabled: widget.currentPage > 1,
+                      onPressed: widget.currentPage == 1
+                          ? null
+                          : () => widget.navigateToPage(widget.currentPage - 1),
+                      child: const Icon(Icons.arrow_upward),
                     ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Hero(
-                  tag: 'nextPage',
-                  child: _buildPageButton(
-                    label: context.l10n.next,
-                    enabled: widget.currentPage < widget.totalPages,
-                    onPressed: widget.currentPage == widget.totalPages
-                        ? null
-                        : () => widget.navigateToPage(widget.currentPage + 1),
-                    child: const Icon(Icons.arrow_downward),
+                  const SizedBox(height: 8),
+                  Hero(
+                    tag: 'currPage',
+                    child: _buildPageButton(
+                      label: context.l10n.pageOf(
+                        widget.currentPage,
+                        widget.totalPages,
+                      ),
+                      enabled: false,
+                      onPressed: null,
+                      current: true,
+                      child: Text(
+                        '${widget.currentPage}',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: happyColors(context).ink,
+                            ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  Hero(
+                    tag: 'nextPage',
+                    child: _buildPageButton(
+                      label: context.l10n.next,
+                      enabled: widget.currentPage < widget.totalPages,
+                      onPressed: widget.currentPage == widget.totalPages
+                          ? null
+                          : () => widget.navigateToPage(widget.currentPage + 1),
+                      child: const Icon(Icons.arrow_downward),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

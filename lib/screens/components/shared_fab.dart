@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/happy_colors.dart';
+import '../../utils/popup_route_observer.dart';
+import '../../widgets/popup_visibility.dart';
 
 /// Reusable Shared FAB component.
 ///
@@ -13,6 +15,7 @@ class SharedFab extends StatelessWidget {
   final String? label;
   final VoidCallback? onPressed;
   final String? heroTag;
+  final PopupRouteObserver? popupObserver;
 
   const SharedFab({
     Key? key,
@@ -23,6 +26,7 @@ class SharedFab extends StatelessWidget {
     this.label,
     this.onPressed,
     this.heroTag,
+    this.popupObserver,
   }) : super(key: key);
 
   @override
@@ -73,52 +77,55 @@ class SharedFab extends StatelessWidget {
       child: button,
     );
 
-    return Semantics(
-      button: true,
-      label: label,
-      child: SizedBox(
-        width: label == null ? actualFabSize : null,
-        height: actualFabSize,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.accent.withValues(alpha: 0.45),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+    return PopupVisibility(
+      observer: popupObserver,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: SizedBox(
+          width: label == null ? actualFabSize : null,
+          height: actualFabSize,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.accent.withValues(alpha: 0.45),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: themedButton,
               ),
-              child: themedButton,
-            ),
-            Positioned(
-              right: 6,
-              bottom: 6,
-              child: IgnorePointer(
-                ignoring: true, // let taps pass through to the FAB underneath
-                child: Container(
-                  width: badgeSize,
-                  height: badgeSize,
-                  decoration: BoxDecoration(
-                    color: colors.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: privacyBorderColor, width: 1.0),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      isPrivate ? Icons.lock : Icons.public,
-                      size: 10,
-                      color: privacyBorderColor,
+              Positioned(
+                right: 6,
+                bottom: 6,
+                child: IgnorePointer(
+                  ignoring: true, // let taps pass through to the FAB underneath
+                  child: Container(
+                    width: badgeSize,
+                    height: badgeSize,
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: privacyBorderColor, width: 1.0),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        isPrivate ? Icons.lock : Icons.public,
+                        size: 10,
+                        color: privacyBorderColor,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
