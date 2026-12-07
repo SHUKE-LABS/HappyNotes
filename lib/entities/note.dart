@@ -12,6 +12,7 @@ class Note {
   final int createdAt;
   final int? updatedAt;
   final int? deletedAt;
+  final int? dayNoteCount;
 
   User? user;
   List<String>? tags;
@@ -57,9 +58,11 @@ class Note {
     required this.createdAt,
     this.updatedAt,
     this.deletedAt,
+    this.dayNoteCount,
     this.user,
     this.tags,
   });
+
   /// Create a copy of this note with optionally modified fields
   Note copyWith({
     int? id,
@@ -71,6 +74,7 @@ class Note {
     int? createdAt,
     int? updatedAt,
     int? deletedAt,
+    int? dayNoteCount,
     User? user,
     List<String>? tags,
   }) {
@@ -84,6 +88,7 @@ class Note {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      dayNoteCount: dayNoteCount ?? this.dayNoteCount,
       user: user ?? this.user,
       tags: tags ?? this.tags,
     );
@@ -107,6 +112,7 @@ class Note {
       createdAt: json['createdAt'],
       updatedAt: json['updatedAt'],
       deletedAt: json['deletedAt'],
+      dayNoteCount: json['dayNoteCount'],
       user: json['user'] != null ? User.fromJson(json['user']) : null,
       tags: parsedTags,
     );
