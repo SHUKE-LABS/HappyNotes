@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.20.3 (2026-12-09)
+
+### Other Changes
+- chore: configure the subscription product id for mobile builds (#201)
+
 ## v2.20.2 … v2.18.8 (2026-12-07)
 
 ### Features
