@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.20.3 (2026-12-09)
+## v2.21.0 … v2.20.3 (2026-12-09)
+
+### Features
+- feat: disclose subscription renewal terms on paywall (#203)
 
 ### Other Changes
 - chore: configure the subscription product id for mobile builds (#201)
