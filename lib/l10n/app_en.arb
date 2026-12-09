@@ -195,6 +195,55 @@
   "subscriptionsPurchasedInApp": "Subscriptions are purchased in the Happy Notes app.",
   "subscriptionsUnavailable": "Subscriptions are not available right now.",
   "subscriptionProductUnavailable": "The subscription product is not available.",
+  "subscriptionPricePeriod": "{price} {period}",
+  "@subscriptionPricePeriod": {
+    "placeholders": {
+      "price": {},
+      "period": {}
+    }
+  },
+  "subscriptionPeriodYears": "{count, plural, =1 {per year} other {every {count} years}}",
+  "@subscriptionPeriodYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPeriodMonths": "{count, plural, =1 {per month} other {every {count} months}}",
+  "@subscriptionPeriodMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPeriodWeeks": "{count, plural, =1 {per week} other {every {count} weeks}}",
+  "@subscriptionPeriodWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPeriodDays": "{count, plural, =1 {per day} other {every {count} days}}",
+  "@subscriptionPeriodDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionRenewalDisclosure": "Renews automatically. Payment is charged to your {account} at confirmation. Cancel at least 24 hours before the current period ends in your {account} settings.",
+  "@subscriptionRenewalDisclosure": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "appleId": "Apple ID",
+  "googlePlayAccount": "Google Play account",
+  "termsOfUse": "Terms of Use",
+  "privacyPolicy": "Privacy Policy",
   "restorePurchases": "Restore purchases",
   "purchasePending": "Purchase pending.",
   "purchaseFailed": "Purchase failed.",

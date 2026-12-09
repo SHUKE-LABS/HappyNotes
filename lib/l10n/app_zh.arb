@@ -177,6 +177,55 @@
   "subscriptionsPurchasedInApp": "订阅可在快乐笔记应用内购买。",
   "subscriptionsUnavailable": "订阅目前不可用。",
   "subscriptionProductUnavailable": "订阅产品不可用。",
+  "subscriptionPricePeriod": "{price} {period}",
+  "@subscriptionPricePeriod": {
+    "placeholders": {
+      "price": {},
+      "period": {}
+    }
+  },
+  "subscriptionPeriodYears": "{count, plural, =1 {每年} other {每 {count} 年}}",
+  "@subscriptionPeriodYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPeriodMonths": "{count, plural, =1 {每月} other {每 {count} 个月}}",
+  "@subscriptionPeriodMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPeriodWeeks": "{count, plural, =1 {每周} other {每 {count} 周}}",
+  "@subscriptionPeriodWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionPeriodDays": "{count, plural, =1 {每天} other {每 {count} 天}}",
+  "@subscriptionPeriodDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionRenewalDisclosure": "订阅将自动续期。确认购买时，费用会从你的 {account} 扣除。请至少在当前订阅期结束前 24 小时，在 {account} 设置中取消。",
+  "@subscriptionRenewalDisclosure": {
+    "placeholders": {
+      "account": {}
+    }
+  },
+  "appleId": "Apple ID",
+  "googlePlayAccount": "Google Play 账号",
+  "termsOfUse": "使用条款",
+  "privacyPolicy": "隐私政策",
   "restorePurchases": "恢复购买",
   "purchasePending": "购买正在处理中。",
   "purchaseFailed": "购买失败。",

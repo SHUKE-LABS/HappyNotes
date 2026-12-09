@@ -448,7 +448,7 @@ void main() {
     );
 
     expect(find.text('Happy Notes Premium'), findsOneWidget);
-    expect(find.text(r'NZ$9.99'), findsOneWidget);
+    expect(find.text(r'NZ$9.99 per year'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
 
     service.status = _status(EntitlementPlan.free);
@@ -571,7 +571,7 @@ void main() {
       ),
     );
 
-    expect(find.text(r'NZ$9.99'), findsOneWidget);
+    expect(find.text(r'NZ$9.99 per month'), findsOneWidget);
     expect(find.text(r'NZ$0.00'), findsNothing);
     provider.dispose();
   });
