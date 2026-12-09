@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/billing_client_wrappers.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 import '../app_config.dart';
 import '../services/seq_logger.dart';
@@ -59,6 +62,85 @@ class SubscriptionService {
       (_platform == TargetPlatform.android || _platform == TargetPlatform.iOS);
 
   Stream<PurchaseDetails> get purchaseStream => _purchaseController.stream;
+
+  /// Returns the subscription's ISO-8601 billing period from the native store.
+  ///
+  /// StoreKit 2 is the normal iOS path on current devices; the StoreKit 1
+  /// wrapper remains supported for older devices. Google Play can expose
+  /// introductory and recurring phases, so the recurring phase is preferred.
+  String? subscriptionPeriodFor(ProductDetails product) {
+    if (_platform == TargetPlatform.iOS) {
+      return _iosSubscriptionPeriod(product);
+    }
+    if (_platform == TargetPlatform.android) {
+      return _androidSubscriptionPeriod(product);
+    }
+    return null;
+  }
+
+  String? _iosSubscriptionPeriod(ProductDetails product) {
+    if (product is AppStoreProduct2Details) {
+      final period = product.sk2Product.subscription?.subscriptionPeriod;
+      if (period != null) {
+        return _iso8601Period(
+          period.value,
+          _storeKit2PeriodUnitCode(period.unit),
+        );
+      }
+    }
+
+    if (product is AppStoreProductDetails) {
+      final period = product.skProduct.subscriptionPeriod;
+      if (period != null) {
+        return _iso8601Period(
+          period.numberOfUnits,
+          _storeKit1PeriodUnitCode(period.unit),
+        );
+      }
+    }
+    return null;
+  }
+
+  String? _androidSubscriptionPeriod(ProductDetails product) {
+    if (product is! GooglePlayProductDetails) return null;
+    final offer = _subscriptionOffer(product);
+    final phases = offer?.pricingPhases;
+    if (phases == null || phases.isEmpty) return null;
+
+    for (final phase in phases.reversed) {
+      if (phase.recurrenceMode == RecurrenceMode.infiniteRecurring) {
+        return phase.billingPeriod.trim().isEmpty ? null : phase.billingPeriod;
+      }
+    }
+
+    final finalPhase = phases.last;
+    return finalPhase.billingPeriod.trim().isEmpty
+        ? null
+        : finalPhase.billingPeriod;
+  }
+
+  String? _iso8601Period(int value, String unit) {
+    if (value <= 0) return null;
+    return 'P$value$unit';
+  }
+
+  String _storeKit1PeriodUnitCode(SKSubscriptionPeriodUnit unit) {
+    return switch (unit) {
+      SKSubscriptionPeriodUnit.day => 'D',
+      SKSubscriptionPeriodUnit.week => 'W',
+      SKSubscriptionPeriodUnit.month => 'M',
+      SKSubscriptionPeriodUnit.year => 'Y',
+    };
+  }
+
+  String _storeKit2PeriodUnitCode(SK2SubscriptionPeriodUnit unit) {
+    return switch (unit) {
+      SK2SubscriptionPeriodUnit.day => 'D',
+      SK2SubscriptionPeriodUnit.week => 'W',
+      SK2SubscriptionPeriodUnit.month => 'M',
+      SK2SubscriptionPeriodUnit.year => 'Y',
+    };
+  }
 
   Future<void> initialize() async {
     if (_disposed || !isMobilePlatform || _initialized) return;

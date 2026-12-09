@@ -5,10 +5,12 @@ import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/entities/entitlement_status.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
+import 'package:happy_notes/services/legal_link_launcher.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/subscription_service.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class _NoopInAppPurchase implements InAppPurchase {
   @override
@@ -40,11 +42,13 @@ class _FakeEntitlementProvider extends EntitlementProvider {
     this.loading = false,
     this.purchasing = false,
     this.currentError,
+    this.currentPeriod = 'P1Y',
+    TargetPlatform platform = TargetPlatform.iOS,
   }) : super(
           entitlementService: _NoopEntitlementService(),
           subscriptionService: _NoopSubscriptionService(),
           isWeb: false,
-          platform: TargetPlatform.iOS,
+          platform: platform,
         );
 
   EntitlementStatus? currentStatus;
@@ -52,6 +56,7 @@ class _FakeEntitlementProvider extends EntitlementProvider {
   bool loading;
   bool purchasing;
   String? currentError;
+  String? currentPeriod;
   int purchaseCalls = 0;
   int restoreCalls = 0;
 
@@ -60,6 +65,9 @@ class _FakeEntitlementProvider extends EntitlementProvider {
 
   @override
   ProductDetails? get product => currentProduct;
+
+  @override
+  String? get subscriptionPeriod => currentPeriod;
 
   @override
   bool get isLoading => loading;
@@ -82,6 +90,17 @@ class _FakeEntitlementProvider extends EntitlementProvider {
 
   @override
   Future<void> refreshStatus() async {}
+}
+
+class _FakeLegalLinkLauncher {
+  String? url;
+  LaunchMode? mode;
+
+  Future<bool> call(String url, LaunchMode mode) async {
+    this.url = url;
+    this.mode = mode;
+    return true;
+  }
 }
 
 EntitlementStatus _status(EntitlementPlan plan) {
@@ -107,13 +126,17 @@ ProductDetails _product() {
 
 Future<void> _pumpMobilePaywall(
   WidgetTester tester,
-  _FakeEntitlementProvider provider,
-) async {
+  _FakeEntitlementProvider provider, {
+  LegalLinkLauncher? legalLinkLauncher,
+}) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<EntitlementProvider>.value(
       value: provider,
-      child: const MaterialApp(
-        home: SubscriptionPaywall(isWeb: false),
+      child: MaterialApp(
+        home: SubscriptionPaywall(
+          isWeb: false,
+          legalLinkLauncher: legalLinkLauncher,
+        ),
       ),
     ),
   );
@@ -133,6 +156,9 @@ void main() {
     );
     expect(find.text('Restore purchases'), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
+    expect(find.textContaining('Renews automatically'), findsNothing);
+    expect(find.text('Terms of Use'), findsNothing);
+    expect(find.text('Privacy Policy'), findsNothing);
   });
 
   testWidgets('mobile paywall reports unavailable stores without a provider',
@@ -159,11 +185,68 @@ void main() {
 
     expect(find.text('Happy Notes Premium'), findsOneWidget);
     expect(find.text('Annual subscription'), findsOneWidget);
-    final buyButton = find.widgetWithText(FilledButton, r'NZ$9.99');
+    final buyButton = find.widgetWithText(
+      FilledButton,
+      r'NZ$9.99 per year',
+    );
     expect(buyButton, findsOneWidget);
 
     await tester.tap(buyButton);
     expect(provider.purchaseCalls, 1);
+  });
+
+  testWidgets('shows iOS renewal disclosure and launches legal links',
+      (tester) async {
+    final provider = _FakeEntitlementProvider(
+      currentStatus: _status(EntitlementPlan.free),
+      currentProduct: _product(),
+      currentPeriod: 'P1Y',
+      platform: TargetPlatform.iOS,
+    );
+    final launcher = _FakeLegalLinkLauncher();
+    addTearDown(provider.dispose);
+    await _pumpMobilePaywall(
+      tester,
+      provider,
+      legalLinkLauncher: launcher.call,
+    );
+
+    expect(find.textContaining('Apple ID'), findsOneWidget);
+    expect(find.text('Terms of Use'), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
+
+    await tester.tap(find.text('Terms of Use'));
+    expect(
+      launcher.url,
+      'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+    );
+    expect(launcher.mode, LaunchMode.externalApplication);
+
+    await tester.tap(find.text('Privacy Policy'));
+    expect(launcher.url, 'https://shukelabs.com/privacy/');
+    expect(launcher.mode, LaunchMode.externalApplication);
+  });
+
+  testWidgets('uses Google Play disclosure and Terms URL on Android',
+      (tester) async {
+    final provider = _FakeEntitlementProvider(
+      currentStatus: _status(EntitlementPlan.free),
+      currentProduct: _product(),
+      currentPeriod: 'P1Y',
+      platform: TargetPlatform.android,
+    );
+    final launcher = _FakeLegalLinkLauncher();
+    addTearDown(provider.dispose);
+    await _pumpMobilePaywall(
+      tester,
+      provider,
+      legalLinkLauncher: launcher.call,
+    );
+
+    expect(find.textContaining('Google Play account'), findsOneWidget);
+    await tester.tap(find.text('Terms of Use'));
+    expect(launcher.url, 'https://shukelabs.com/terms/');
+    expect(launcher.mode, LaunchMode.externalApplication);
   });
 
   testWidgets('disables purchase while a purchase is in progress',
@@ -177,7 +260,7 @@ void main() {
     await _pumpMobilePaywall(tester, provider);
 
     final buyButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, r'NZ$9.99'),
+      find.widgetWithText(FilledButton, r'NZ$9.99 per year'),
     );
     expect(buyButton.onPressed, isNull);
   });

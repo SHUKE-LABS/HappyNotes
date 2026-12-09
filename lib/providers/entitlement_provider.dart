@@ -66,6 +66,15 @@ class EntitlementProvider extends ChangeNotifier {
   ProductDetails? get product =>
       _availableProducts.isEmpty ? null : _availableProducts.first;
 
+  TargetPlatform get storePlatform => _platform;
+
+  String? get subscriptionPeriod {
+    final currentProduct = product;
+    return currentProduct == null
+        ? null
+        : _subscriptionService.subscriptionPeriodFor(currentProduct);
+  }
+
   String? get errorMessage => _errorMessage;
   EntitlementProviderErrorKind? get errorKind => _errorKind;
   bool get isLoading => _isLoading;
