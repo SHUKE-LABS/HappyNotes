@@ -156,7 +156,7 @@ void main() {
     );
     expect(find.text('Restore purchases'), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
-    expect(find.text('Renews automatically.'), findsNothing);
+    expect(find.textContaining('Renews automatically'), findsNothing);
     expect(find.text('Terms of Use'), findsNothing);
     expect(find.text('Privacy Policy'), findsNothing);
   });
