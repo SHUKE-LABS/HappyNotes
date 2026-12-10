@@ -502,7 +502,7 @@ class _FullScreenImageControls extends StatelessWidget {
               child: Center(
                 child: _NavigationButton(
                   icon: Icons.chevron_left,
-                  tooltip: 'Previous image',
+                  tooltip: context.l10n.previousImage,
                   colors: colors,
                   onPressed: onPrevious!,
                 ),
@@ -518,7 +518,7 @@ class _FullScreenImageControls extends StatelessWidget {
               child: Center(
                 child: _NavigationButton(
                   icon: Icons.chevron_right,
-                  tooltip: 'Next image',
+                  tooltip: context.l10n.nextImage,
                   colors: colors,
                   onPressed: onNext!,
                 ),
