@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.22.0 (2026-12-11)
+
+### Features
+- feat: enable Google sign-in on iOS (#204)
+
 ## v2.21.0 … v2.20.3 (2026-12-09)
 
 ### Features
