@@ -266,6 +266,16 @@
   "clipboardUnavailableBrowser": "Direct clipboard access is unavailable in this browser context. Try Ctrl+V, or use HTTPS/localhost.",
   "clipboardUnavailablePlatform": "Clipboard access is not available on this platform.",
   "failedToProcessClipboardImage": "Failed to process image from clipboard.",
+  "imageUploadConnectionFailed": "Can't reach the image server. Check your connection; if it persists, the server may be down.",
+  "imageUploadTooLarge": "Image is too large (max 10 MB).",
+  "imageUploadSessionExpired": "Your session has expired. Please sign in again.",
+  "imageUploadFailed": "Image upload failed: {message}",
+  "@imageUploadFailed": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "imageUploadGenericFailure": "Image upload failed. Please try again.",
   "link": "Link",
   "heading": "Heading",
   "inlineCode": "Inline code",

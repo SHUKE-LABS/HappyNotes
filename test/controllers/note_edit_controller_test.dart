@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/apis/file_uploader_api.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/screens/components/controllers/html_to_markdown_converter.dart';
 import 'package:happy_notes/screens/components/controllers/note_edit_controller.dart';
@@ -27,7 +28,8 @@ class FakeImageService extends ImageService {
 
   @override
   Future<void> uploadClipboardImage(Uint8List imageBytes,
-      Function(String) onSuccess, Function(String) onError) async {
+      Function(String) onSuccess, Function(String) onError,
+      {AppLocalizations? localizations}) async {
     pasteImageCalled = true;
     if (pasteImageHandler != null) {
       await pasteImageHandler!(imageBytes, onSuccess, onError);

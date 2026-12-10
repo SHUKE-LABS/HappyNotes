@@ -248,6 +248,16 @@
   "clipboardUnavailableBrowser": "当前浏览器环境无法直接访问剪贴板。请尝试 Ctrl+V，或使用 HTTPS/localhost。",
   "clipboardUnavailablePlatform": "此平台无法访问剪贴板。",
   "failedToProcessClipboardImage": "处理剪贴板图片失败。",
+  "imageUploadConnectionFailed": "无法连接图片服务器。请检查网络；如果问题持续，服务器可能已宕机。",
+  "imageUploadTooLarge": "图片过大（最大 10 MB）。",
+  "imageUploadSessionExpired": "会话已过期，请重新登录。",
+  "imageUploadFailed": "图片上传失败：{message}",
+  "@imageUploadFailed": {
+    "placeholders": {
+      "message": {}
+    }
+  },
+  "imageUploadGenericFailure": "图片上传失败，请重试。",
   "link": "链接",
   "heading": "标题",
   "inlineCode": "行内代码",
