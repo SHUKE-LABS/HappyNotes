@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart'; // For kIsWeb
 import 'package:gal/gal.dart';
 import '../app_config.dart';
 import '../exceptions/api_exception.dart';
+import '../generated/app_localizations.dart';
+import '../generated/app_localizations_en.dart';
 import '../utils/util.dart';
 import 'seq_logger.dart';
 import '../apis/file_uploader_api.dart';
@@ -71,11 +73,16 @@ class ImageService {
     return null;
   }
 
-  Future<void> uploadImage(MultipartFile imageFile, Function(String) onSuccess,
-      Function(String) onError) async {
+  Future<void> uploadImage(
+    MultipartFile imageFile,
+    Function(String) onSuccess,
+    Function(String) onError, {
+    AppLocalizations? localizations,
+  }) async {
+    final l10n = localizations ?? AppLocalizationsEn();
     try {
-      Response response = await fileUploaderApi.upload(imageFile);
-      if (response.statusCode == 200 && response.data['errorCode'] == 0) {
+      final response = await fileUploaderApi.upload(imageFile);
+      if (_isSuccessfulUpload(response)) {
         var img = response.data['data'];
         var text =
             '![image](${AppConfig.imgBaseUrl}/${AppConfig.defaultDisplayImageWidth}${img['path']}${img['md5']}${img['fileExt']})';
@@ -83,17 +90,106 @@ class ImageService {
       } else {
         final entitlementError = _entitlementError(response.data);
         if (entitlementError != null) throw entitlementError;
-        onError(
-            'Failed to upload image ${imageFile.filename}: ${response.data['msg']} (${response.statusCode})');
+        _logUploadFailure(response);
+        onError(_uploadErrorMessage(response, l10n));
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       final entitlementError = _entitlementError(e);
       if (entitlementError != null) throw entitlementError;
-      onError(e.toString());
+      _logUploadFailure(e, stackTrace: stackTrace);
+      onError(_uploadErrorMessage(e, l10n));
     }
   }
 
-  ApiException? _entitlementError(Object error) {
+  bool _isSuccessfulUpload(Response response) {
+    return response.statusCode == 200 &&
+        response.data is Map &&
+        ApiException.errorCodeOf(response.data as Map) == 0;
+  }
+
+  String _uploadErrorMessage(Object error, AppLocalizations l10n) {
+    final statusCode = _statusCodeOf(error);
+    final errorCode = _uploadErrorCodeOf(error);
+
+    if (_isConnectionFailure(error)) {
+      return l10n.imageUploadConnectionFailed;
+    }
+    if (statusCode == 413 || errorCode == 9113) {
+      return l10n.imageUploadTooLarge;
+    }
+    if (statusCode == 401) {
+      return l10n.imageUploadSessionExpired;
+    }
+
+    final serverMessage = _serverMessageOf(error);
+    if (serverMessage != null) {
+      return l10n.imageUploadFailed(serverMessage);
+    }
+    return l10n.imageUploadGenericFailure;
+  }
+
+  bool _isConnectionFailure(Object error) {
+    if (error is! DioException || error.response != null) return false;
+
+    switch (error.type) {
+      case DioExceptionType.connectionError:
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return true;
+      case DioExceptionType.unknown:
+        final details = error.error?.toString().toLowerCase() ?? '';
+        return kIsWeb || details.contains('xmlhttprequest');
+      default:
+        return false;
+    }
+  }
+
+  int? _statusCodeOf(Object error) {
+    if (error is Response) return error.statusCode;
+    if (error is DioException) return error.response?.statusCode;
+    return null;
+  }
+
+  int? _uploadErrorCodeOf(Object error) {
+    final data = _responseDataOf(error);
+    return data is Map ? ApiException.errorCodeOf(data) : null;
+  }
+
+  Object? _responseDataOf(Object error) {
+    if (error is Response) return error.data;
+    if (error is DioException) return error.response?.data;
+    if (error is ApiException) return error.apiResult;
+    if (error is Map) return error;
+    return null;
+  }
+
+  String? _serverMessageOf(Object error) {
+    final data = _responseDataOf(error);
+    if (data is String && data.trim().isNotEmpty) return data.trim();
+    if (data is! Map) return null;
+
+    for (final key in const ['msg', 'message', 'errorMessage']) {
+      final message = data[key]?.toString().trim();
+      if (message != null && message.isNotEmpty) return message;
+    }
+    return null;
+  }
+
+  void _logUploadFailure(Object error, {StackTrace? stackTrace}) {
+    final statusCode = _statusCodeOf(error);
+    final errorCode = _uploadErrorCodeOf(error);
+    final dioType = error is DioException ? error.type.name : 'none';
+    SeqLogger.warning(
+      'Image upload failed (statusCode=$statusCode, '
+      'errorCode=$errorCode, dioType=$dioType)',
+      error,
+      stackTrace,
+    );
+  }
+
+  ApiException? _entitlementError(Object? error) {
+    if (error == null) return null;
     if (ApiException.errorCodeOf(error) != 110) return null;
     if (error is ApiException) return error;
 
@@ -113,8 +209,12 @@ class ImageService {
     });
   }
 
-  Future<void> uploadClipboardImage(Uint8List imageBytes,
-      Function(String) onSuccess, Function(String) onError) async {
+  Future<void> uploadClipboardImage(
+    Uint8List imageBytes,
+    Function(String) onSuccess,
+    Function(String) onError, {
+    AppLocalizations? localizations,
+  }) async {
     final filename = 'image_${DateTime.now().millisecondsSinceEpoch}.jpeg';
     final imageFile = await compressImageIfNeeded(imageBytes, filename);
     if (imageFile == null) {
@@ -123,6 +223,11 @@ class ImageService {
       return;
     }
 
-    await uploadImage(imageFile, onSuccess, onError);
+    await uploadImage(
+      imageFile,
+      onSuccess,
+      onError,
+      localizations: localizations,
+    );
   }
 }

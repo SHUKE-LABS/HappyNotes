@@ -107,6 +107,7 @@ class NoteEditController {
               _localizeImageError(l10n, error),
             );
           },
+          localizations: l10n,
         );
       } catch (error) {
         noteModel.setUploading(false);
@@ -140,6 +141,7 @@ class NoteEditController {
             scaffoldMessengerState,
             _localizeImageError(l10n, error),
           ),
+          localizations: l10n,
         );
         return;
       }
