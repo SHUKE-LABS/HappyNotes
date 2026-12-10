@@ -216,6 +216,12 @@ between
         imageProviderFactory: (source) => imageProviders[source]!,
       ),
     );
+    await tester.runAsync(() async {
+      final context = tester.element(find.byType(MarkdownBodyHere));
+      for (final provider in imageProviders.values) {
+        await precacheImage(provider, context);
+      }
+    });
     await tester.pumpAndSettle();
 
     expect(find.byType(ImageGallery), findsNWidgets(2));
