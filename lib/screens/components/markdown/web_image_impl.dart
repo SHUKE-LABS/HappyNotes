@@ -5,11 +5,20 @@ import 'dart:ui_web' as ui_web;
 import 'dart:math' as math;
 import '../../../app_config.dart';
 
+int _webImageViewCounter = 0;
+
+String _nextWebImageViewId(String src, String mode) {
+  final sequence = _webImageViewCounter++;
+  return 'image-${src.hashCode}-$mode-${DateTime.now().microsecondsSinceEpoch}-$sequence';
+}
+
 // Web implementation using HTML elements to bypass CORS
-Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress, {bool isFullScreen = false}) {
+Widget createWebImage(
+    String src, VoidCallback? onTap, VoidCallback? onLongPress,
+    {bool isFullScreen = false}) {
   if (isFullScreen) {
     // In fullscreen mode, add zoom functionality
-    final viewId = 'image-${src.hashCode}-fullscreen-${DateTime.now().millisecondsSinceEpoch}';
+    final viewId = _nextWebImageViewId(src, 'fullscreen');
 
     ui_web.platformViewRegistry.registerViewFactory(viewId, (int viewId) {
       final imgElement = html.ImageElement()
@@ -74,7 +83,8 @@ Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress
         translateX = translateX.clamp(-maxTranslateX, maxTranslateX);
         translateY = translateY.clamp(-maxTranslateY, maxTranslateY);
 
-        imgElement.style.transform = 'scale($scale) translate(${translateX}px, ${translateY}px)';
+        imgElement.style.transform =
+            'scale($scale) translate(${translateX}px, ${translateY}px)';
       }
 
       // Mouse wheel zoom
@@ -138,7 +148,8 @@ Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress
 
           if (currentTouch1 != null && currentTouch2 != null) {
             // Calculate distance between touches
-            double currentDistance = _calculateDistance(currentTouch1, currentTouch2);
+            double currentDistance =
+                _calculateDistance(currentTouch1, currentTouch2);
             double initialDistance = _calculateDistance(touch1, touch2);
 
             if (initialDistance > 0) {
@@ -161,8 +172,10 @@ Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress
           var initialTouch = activeTouches.values.first;
           var currentTouch = event.touches!.first;
 
-          double deltaX = currentTouch.page.x.toDouble() - initialTouch.page.x.toDouble();
-          double deltaY = currentTouch.page.y.toDouble() - initialTouch.page.y.toDouble();
+          double deltaX =
+              currentTouch.page.x.toDouble() - initialTouch.page.x.toDouble();
+          double deltaY =
+              currentTouch.page.y.toDouble() - initialTouch.page.y.toDouble();
 
           translateX = lastTranslateX + deltaX;
           translateY = lastTranslateY + deltaY;
@@ -204,7 +217,7 @@ Widget createWebImage(String src, VoidCallback? onTap, VoidCallback? onLongPress
   }
 
   // Normal mode - use Stack with separate fullscreen button
-  final viewId = 'image-${src.hashCode}-normal-${DateTime.now().millisecondsSinceEpoch}';
+  final viewId = _nextWebImageViewId(src, 'normal');
 
   ui_web.platformViewRegistry.registerViewFactory(viewId, (int viewId) {
     // Create a container div to control overflow
