@@ -176,6 +176,19 @@ void main() {
     expect(message, AppLocalizationsEn().imageUploadGenericFailure);
   });
 
+  test('does not show an HTML error response to the user', () async {
+    const htmlError = '<html><title>502 Bad Gateway</title></html>';
+    final message = await _uploadMessage(
+      () async => throw _dioError(
+        DioExceptionType.badResponse,
+        response: _response(statusCode: 502, data: htmlError),
+      ),
+    );
+
+    expect(message, AppLocalizationsEn().imageUploadGenericFailure);
+    expect(message, isNot(contains(htmlError)));
+  });
+
   test('uses a localized generic for a non-Dio exception', () async {
     final message = await _uploadMessage(
       () async => throw StateError('malformed uploader response'),

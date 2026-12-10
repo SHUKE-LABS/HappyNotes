@@ -166,7 +166,6 @@ class ImageService {
 
   String? _serverMessageOf(Object error) {
     final data = _responseDataOf(error);
-    if (data is String && data.trim().isNotEmpty) return data.trim();
     if (data is! Map) return null;
 
     for (final key in const ['msg', 'message', 'errorMessage']) {
