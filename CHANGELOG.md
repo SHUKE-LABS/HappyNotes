@@ -2,12 +2,13 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.24.1 … v2.22.0 (2026-12-11)
+## v2.25.0 … v2.22.0 (2026-12-11)
 
 ### Features
 - feat: enable Google sign-in on iOS (#204)
 - feat: page through note images in full-screen viewer (#210)
 - feat: group consecutive note images into galleries (#212)
+- feat: localize image viewer navigation tooltips (#214)
 
 ### Fixes
 - fix: localize image upload errors (#207)
