@@ -11,6 +11,7 @@ import '../../../app_config.dart';
 import '../../../l10n/localizations.dart';
 import '../../../theme/happy_colors.dart';
 import '../../../theme/happy_theme.dart';
+import 'image_gallery.dart';
 
 // Conditional imports for web
 import 'web_image_stub.dart' if (dart.library.html) 'web_image_impl.dart';
@@ -18,22 +19,85 @@ import 'web_image_stub.dart' if (dart.library.html) 'web_image_impl.dart';
 class ImageBuilder extends MarkdownElementBuilder {
   final BuildContext parentContext;
   final List<String> imageSources;
+  final ImageProvider<Object> Function(String) _imageProviderFactory;
   final GetIt _locator = GetIt.instance;
   int _imageVisitCount = 0;
 
-  ImageBuilder(this.parentContext, this.imageSources);
+  ImageBuilder(
+    this.parentContext,
+    this.imageSources, {
+    ImageProvider<Object> Function(String)? imageProviderFactory,
+  }) : _imageProviderFactory = imageProviderFactory ?? _networkImage;
+
+  static ImageProvider<Object> _networkImage(String source) =>
+      NetworkImage(source);
 
   @override
   Widget visitElementAfter(md.Element element, TextStyle? preferredStyle) {
+    if (element.tag == 'gallery') {
+      return _buildGallery(element);
+    }
+
     final src = element.attributes['src'] ?? '';
-    final imageIndex =
-        imageSources.isEmpty ? 0 : _imageVisitCount++ % imageSources.length;
+    final imageIndex = _nextImageIndex();
 
     return createWebImage(
       src,
       () => _showFullScreenImage(src, imageIndex),
       () => _showSaveImageDialog(src),
     );
+  }
+
+  Widget _buildGallery(md.Element element) {
+    final sources = [
+      for (final child in element.children ?? const <md.Node>[])
+        if (child is md.Element && child.tag == 'gallery-image')
+          child.attributes['src'] ?? '',
+    ];
+    final firstImageIndex =
+        imageSources.isEmpty ? 0 : _imageVisitCount % imageSources.length;
+    _imageVisitCount += sources.length;
+
+    return ImageGallery(
+      sources: sources,
+      imageBuilder: (_, source, index) {
+        final imageIndex = imageSources.isEmpty
+            ? 0
+            : (firstImageIndex + index) % imageSources.length;
+
+        void onTap() {
+          _showFullScreenImage(source, imageIndex);
+        }
+
+        void onLongPress() {
+          _showSaveImageDialog(source);
+        }
+
+        if (sources.length == 1) {
+          return createWebImage(
+            source,
+            onTap,
+            onLongPress,
+            imageProvider: _imageProviderFactory(source),
+            isLoneImage: true,
+          );
+        }
+        return createWebImage(
+          source,
+          onTap,
+          onLongPress,
+          isGalleryTile: true,
+        );
+      },
+    );
+  }
+
+  int _nextImageIndex() {
+    if (imageSources.isEmpty) {
+      _imageVisitCount++;
+      return 0;
+    }
+    return _imageVisitCount++ % imageSources.length;
   }
 
   void _showFullScreenImage(String url, int imageIndex) {

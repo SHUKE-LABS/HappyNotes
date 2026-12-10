@@ -4,6 +4,7 @@ import 'dart:html' as html;
 import 'dart:ui_web' as ui_web;
 import 'dart:math' as math;
 import '../../../app_config.dart';
+import 'image_sizing.dart';
 
 int _webImageViewCounter = 0;
 
@@ -15,7 +16,10 @@ String _nextWebImageViewId(String src, String mode) {
 // Web implementation using HTML elements to bypass CORS
 Widget createWebImage(
     String src, VoidCallback? onTap, VoidCallback? onLongPress,
-    {bool isFullScreen = false}) {
+    {bool isFullScreen = false,
+    bool isGalleryTile = false,
+    bool isLoneImage = false,
+    ImageProvider<Object>? imageProvider}) {
   if (isFullScreen) {
     // In fullscreen mode, add zoom functionality
     final viewId = _nextWebImageViewId(src, 'fullscreen');
@@ -216,6 +220,14 @@ Widget createWebImage(
     );
   }
 
+  if (isGalleryTile) {
+    return _createGalleryImage(src, onTap, onLongPress);
+  }
+
+  if (isLoneImage) {
+    return _createLoneImage(src, onTap, onLongPress);
+  }
+
   // Normal mode - use Stack with separate fullscreen button
   final viewId = _nextWebImageViewId(src, 'normal');
 
@@ -279,6 +291,194 @@ Widget createWebImage(
       ],
     ),
   );
+}
+
+Widget _createGalleryImage(
+  String src,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+) {
+  final viewId = _nextWebImageViewId(src, 'gallery');
+
+  ui_web.platformViewRegistry.registerViewFactory(viewId, (int viewId) {
+    final containerDiv = html.DivElement()
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.overflow = 'hidden'
+      ..style.position = 'relative';
+
+    final imgElement = html.ImageElement()
+      ..src = src
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.objectFit = 'cover'
+      ..style.objectPosition = 'center'
+      ..style.cursor = 'pointer'
+      ..style.display = 'block'
+      ..onContextMenu.listen((event) {
+        if (!AppConfig.isIOSWeb) {
+          event.preventDefault();
+          onLongPress?.call();
+        }
+      });
+
+    containerDiv.children.add(imgElement);
+    return containerDiv;
+  });
+
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      HtmlElementView(viewType: viewId),
+      if (onTap != null || onLongPress != null)
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: const SizedBox.expand(),
+          ),
+        ),
+    ],
+  );
+}
+
+Widget _createLoneImage(
+  String src,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+) {
+  return _WebLoneImage(
+    key: ValueKey(src),
+    src: src,
+    onTap: onTap,
+    onLongPress: onLongPress,
+  );
+}
+
+class _WebLoneImage extends StatefulWidget {
+  final String src;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  const _WebLoneImage({
+    super.key,
+    required this.src,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  @override
+  State<_WebLoneImage> createState() => _WebLoneImageState();
+}
+
+class _WebLoneImageState extends State<_WebLoneImage> {
+  late String _viewId;
+  double? _aspectRatio;
+
+  @override
+  void initState() {
+    super.initState();
+    _registerView();
+  }
+
+  @override
+  void didUpdateWidget(covariant _WebLoneImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.src != widget.src) {
+      _aspectRatio = null;
+      _registerView();
+    }
+  }
+
+  void _registerView() {
+    final viewId = _nextWebImageViewId(widget.src, 'lone');
+    _viewId = viewId;
+
+    ui_web.platformViewRegistry.registerViewFactory(viewId, (int _) {
+      final containerDiv = html.DivElement()
+        ..style.width = '100%'
+        ..style.height = '200px'
+        ..style.maxHeight = '400px'
+        ..style.overflow = 'hidden'
+        ..style.position = 'relative'
+        ..style.aspectRatio = '0.75';
+
+      late final html.ImageElement imgElement;
+      imgElement = html.ImageElement()
+        ..src = widget.src
+        ..style.width = '100%'
+        ..style.height = '100%'
+        ..style.objectFit = 'cover'
+        ..style.objectPosition = 'center'
+        ..style.cursor = 'pointer'
+        ..style.display = 'block'
+        ..onLoad.listen((event) {
+          final naturalWidth = imgElement.naturalWidth;
+          final naturalHeight = imgElement.naturalHeight;
+          if (naturalWidth > 0 && naturalHeight > 0) {
+            final naturalAspectRatio =
+                naturalWidth.toDouble() / naturalHeight.toDouble();
+            final effectiveAspectRatio =
+                math.max<double>(naturalAspectRatio, 0.75);
+            containerDiv.style
+              ..height = 'auto'
+              ..aspectRatio = effectiveAspectRatio.toString();
+            _setAspectRatio(naturalAspectRatio, viewId);
+          }
+        })
+        ..onContextMenu.listen((event) {
+          if (!AppConfig.isIOSWeb) {
+            event.preventDefault();
+            widget.onLongPress?.call();
+          }
+        });
+
+      containerDiv.children.add(imgElement);
+      return containerDiv;
+    });
+  }
+
+  void _setAspectRatio(double aspectRatio, String viewId) {
+    if (mounted && _viewId == viewId && _aspectRatio != aspectRatio) {
+      setState(() => _aspectRatio = aspectRatio);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final height = loneImageHeight(width, _aspectRatio);
+
+        return SizedBox(
+          width: double.infinity,
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              HtmlElementView(
+                key: ValueKey(_viewId),
+                viewType: _viewId,
+              ),
+              if (widget.onTap != null || widget.onLongPress != null)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: widget.onTap,
+                    onLongPress: widget.onLongPress,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 // Helper function to calculate distance between two touch points
