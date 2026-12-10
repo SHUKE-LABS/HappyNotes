@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.24.0 … v2.22.0 (2026-12-11)
+## v2.24.1 … v2.22.0 (2026-12-11)
 
 ### Features
 - feat: enable Google sign-in on iOS (#204)
@@ -11,6 +11,9 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Fixes
 - fix: localize image upload errors (#207)
+
+### Other Changes
+- test: cover image upload in e2e smoke (#213)
 
 ## v2.21.0 … v2.20.3 (2026-12-09)
 
