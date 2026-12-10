@@ -209,6 +209,8 @@ intro ![inline](https://example.com/inline.png) more
         '''
 ![portrait]($portraitUrl)
 
+between
+
 ![landscape]($landscapeUrl)
 ''',
         imageProviderFactory: (source) => imageProviders[source]!,
@@ -216,6 +218,7 @@ intro ![inline](https://example.com/inline.png) more
     );
     await tester.pumpAndSettle();
 
+    expect(find.byType(ImageGallery), findsNWidgets(2));
     final contentWidth = tester.getSize(find.byType(MarkdownBodyHere)).width;
     final portrait = tester.getSize(
       find.ancestor(
