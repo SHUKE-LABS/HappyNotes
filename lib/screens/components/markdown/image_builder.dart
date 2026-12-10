@@ -11,6 +11,7 @@ import '../../../app_config.dart';
 import '../../../l10n/localizations.dart';
 import '../../../theme/happy_colors.dart';
 import '../../../theme/happy_theme.dart';
+import 'image_gallery.dart';
 
 // Conditional imports for web
 import 'web_image_stub.dart' if (dart.library.html) 'web_image_impl.dart';
@@ -25,14 +26,57 @@ class ImageBuilder extends MarkdownElementBuilder {
 
   @override
   Widget visitElementAfter(md.Element element, TextStyle? preferredStyle) {
+    if (element.tag == 'gallery') {
+      return _buildGallery(element);
+    }
+
     final src = element.attributes['src'] ?? '';
-    final imageIndex =
-        imageSources.isEmpty ? 0 : _imageVisitCount++ % imageSources.length;
+    final imageIndex = _imageVisitCount++;
 
     return createWebImage(
       src,
       () => _showFullScreenImage(src, imageIndex),
       () => _showSaveImageDialog(src),
+    );
+  }
+
+  Widget _buildGallery(md.Element element) {
+    final sources = [
+      for (final child in element.children ?? const <md.Node>[])
+        if (child is md.Element && child.tag == 'gallery-image')
+          child.attributes['src'] ?? '',
+    ];
+    final firstImageIndex = _imageVisitCount;
+    _imageVisitCount += sources.length;
+
+    return ImageGallery(
+      sources: sources,
+      imageBuilder: (_, source, index) {
+        final imageIndex = firstImageIndex + index;
+
+        void onTap() {
+          _showFullScreenImage(source, imageIndex);
+        }
+
+        void onLongPress() {
+          _showSaveImageDialog(source);
+        }
+
+        if (sources.length == 1) {
+          return createWebImage(
+            source,
+            onTap,
+            onLongPress,
+            isLoneImage: true,
+          );
+        }
+        return createWebImage(
+          source,
+          onTap,
+          onLongPress,
+          isGalleryTile: true,
+        );
+      },
     );
   }
 

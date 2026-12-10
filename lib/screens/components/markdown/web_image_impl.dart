@@ -15,7 +15,9 @@ String _nextWebImageViewId(String src, String mode) {
 // Web implementation using HTML elements to bypass CORS
 Widget createWebImage(
     String src, VoidCallback? onTap, VoidCallback? onLongPress,
-    {bool isFullScreen = false}) {
+    {bool isFullScreen = false,
+    bool isGalleryTile = false,
+    bool isLoneImage = false}) {
   if (isFullScreen) {
     // In fullscreen mode, add zoom functionality
     final viewId = _nextWebImageViewId(src, 'fullscreen');
@@ -216,6 +218,14 @@ Widget createWebImage(
     );
   }
 
+  if (isGalleryTile) {
+    return _createGalleryImage(src, onTap, onLongPress);
+  }
+
+  if (isLoneImage) {
+    return _createLoneImage(src, onTap, onLongPress);
+  }
+
   // Normal mode - use Stack with separate fullscreen button
   final viewId = _nextWebImageViewId(src, 'normal');
 
@@ -274,6 +284,127 @@ Widget createWebImage(
               onTap: onTap,
               onLongPress: onLongPress,
               child: const SizedBox(),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+Widget _createGalleryImage(
+  String src,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+) {
+  final viewId = _nextWebImageViewId(src, 'gallery');
+
+  ui_web.platformViewRegistry.registerViewFactory(viewId, (int viewId) {
+    final containerDiv = html.DivElement()
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.overflow = 'hidden'
+      ..style.position = 'relative';
+
+    final imgElement = html.ImageElement()
+      ..src = src
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.objectFit = 'cover'
+      ..style.objectPosition = 'center'
+      ..style.cursor = 'pointer'
+      ..style.display = 'block'
+      ..onContextMenu.listen((event) {
+        if (!AppConfig.isIOSWeb) {
+          event.preventDefault();
+          onLongPress?.call();
+        }
+      });
+
+    containerDiv.children.add(imgElement);
+    return containerDiv;
+  });
+
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      HtmlElementView(viewType: viewId),
+      if (onTap != null || onLongPress != null)
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: const SizedBox.expand(),
+          ),
+        ),
+    ],
+  );
+}
+
+Widget _createLoneImage(
+  String src,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+) {
+  final viewId = _nextWebImageViewId(src, 'lone');
+
+  ui_web.platformViewRegistry.registerViewFactory(viewId, (int viewId) {
+    final containerDiv = html.DivElement()
+      ..style.width = '100%'
+      ..style.height = '200px'
+      ..style.maxHeight = '400px'
+      ..style.overflow = 'hidden'
+      ..style.position = 'relative'
+      ..style.aspectRatio = '0.75';
+
+    late final html.ImageElement imgElement;
+    imgElement = html.ImageElement()
+      ..src = src
+      ..style.width = '100%'
+      ..style.height = '100%'
+      ..style.objectFit = 'cover'
+      ..style.objectPosition = 'center'
+      ..style.cursor = 'pointer'
+      ..style.display = 'block'
+      ..onLoad.listen((event) {
+        final naturalWidth = imgElement.naturalWidth;
+        final naturalHeight = imgElement.naturalHeight;
+        if (naturalWidth > 0 && naturalHeight > 0) {
+          final naturalAspectRatio =
+              naturalWidth.toDouble() / naturalHeight.toDouble();
+          final effectiveAspectRatio =
+              math.max<double>(naturalAspectRatio, 0.75);
+          containerDiv.style
+            ..height = 'auto'
+            ..aspectRatio = effectiveAspectRatio.toString();
+        }
+      })
+      ..onContextMenu.listen((event) {
+        if (!AppConfig.isIOSWeb) {
+          event.preventDefault();
+          onLongPress?.call();
+        }
+      });
+
+    containerDiv.children.add(imgElement);
+    return containerDiv;
+  });
+
+  return Container(
+    width: double.infinity,
+    constraints: const BoxConstraints(maxHeight: 400, minHeight: 150),
+    clipBehavior: Clip.hardEdge,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        HtmlElementView(viewType: viewId),
+        if (onTap != null || onLongPress != null)
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: onTap,
+              onLongPress: onLongPress,
+              child: const SizedBox.expand(),
             ),
           ),
       ],

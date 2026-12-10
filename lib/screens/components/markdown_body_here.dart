@@ -6,6 +6,7 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher_string.dart';
 import 'markdown/code_element_builder.dart';
 import 'markdown/image_builder.dart';
+import 'markdown/image_gallery_syntax.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
 
@@ -31,13 +32,17 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
     final textColor = widget.isPrivate ? colors.muted : colors.ink;
     final bodyStyle = Theme.of(context).textTheme.bodyLarge;
     final colorOnlyStyle = TextStyle(color: textColor);
-    final imageSources = _collectImageSources(widget.data);
+    const imageGallerySyntax = ImageGallerySyntax();
+    final imageSources = _collectImageSources(widget.data, imageGallerySyntax);
+    final imageBuilder = ImageBuilder(context, imageSources);
 
     final markdownBody = MarkdownBody(
       data: widget.data,
+      blockSyntaxes: const [imageGallerySyntax],
       builders: <String, MarkdownElementBuilder>{
         'code': CodeElementBuilder(codeColor: colors.codeForeground),
-        'img': ImageBuilder(context, imageSources),
+        'img': imageBuilder,
+        'gallery': imageBuilder,
       },
       styleSheet: MarkdownStyleSheet(
         // Update all text elements to use the dynamic color
@@ -75,8 +80,12 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
   }
 }
 
-List<String> _collectImageSources(String data) {
+List<String> _collectImageSources(
+  String data,
+  ImageGallerySyntax imageGallerySyntax,
+) {
   final document = md.Document(
+    blockSyntaxes: [imageGallerySyntax],
     extensionSet: md.ExtensionSet.gitHubFlavored,
     encodeHtml: false,
   );
@@ -84,7 +93,8 @@ List<String> _collectImageSources(String data) {
   final sources = <String>[];
 
   void visit(md.Node node) {
-    if (node is md.Element && node.tag == 'img') {
+    if (node is md.Element &&
+        (node.tag == 'img' || node.tag == 'gallery-image')) {
       sources.add(node.attributes['src'] ?? '');
     }
     for (final child in node is md.Element

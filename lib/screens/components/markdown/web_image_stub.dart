@@ -1,11 +1,18 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../l10n/localizations.dart';
 import '../../../theme/happy_colors.dart';
 
 // Stub implementation for non-web platforms
 Widget createWebImage(
-    String src, VoidCallback? onTap, VoidCallback? onLongPress,
-    {bool isFullScreen = false}) {
+  String src,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress, {
+  bool isFullScreen = false,
+  bool isGalleryTile = false,
+  bool isLoneImage = false,
+}) {
   if (isFullScreen) {
     return Image.network(
       src,
@@ -13,11 +20,35 @@ Widget createWebImage(
     );
   }
 
-  // In normal mode, use a container with responsive height
+  if (isGalleryTile) {
+    return _withGestureOverlay(
+      Image.network(
+        src,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (context, error, stackTrace) =>
+            _failedImage(context, src),
+      ),
+      onTap,
+      onLongPress,
+    );
+  }
+
+  if (isLoneImage) {
+    return _LoneImage(
+      src: src,
+      onTap: onTap,
+      onLongPress: onLongPress,
+    );
+  }
+
+  // Keep the existing unconstrained image mode for images that share a line
+  // with text or are nested in another Markdown element.
   return Container(
     constraints: const BoxConstraints(
-      maxHeight: 300, // Prevent excessive height
-      minHeight: 150, // Ensure minimum visibility
+      maxHeight: 300,
+      minHeight: 150,
     ),
     child: Stack(
       children: [
@@ -30,37 +61,10 @@ Widget createWebImage(
               if (loadingProgress == null) return child;
               return const Center(child: CircularProgressIndicator());
             },
-            errorBuilder: (context, error, stackTrace) {
-              return Container(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.broken_image, color: happyColors(context).muted),
-                    const SizedBox(height: 4),
-                    Text(
-                      context.l10n.failedToLoadImage,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(fontSize: 12),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      src.length > 40 ? '${src.substring(0, 40)}...' : src,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelSmall
-                          ?.copyWith(fontSize: 10),
-                    ),
-                  ],
-                ),
-              );
-            },
+            errorBuilder: (context, error, stackTrace) =>
+                _failedImage(context, src),
           ),
         ),
-        // Simple tap detection overlay
         if (onTap != null || onLongPress != null)
           Positioned.fill(
             child: GestureDetector(
@@ -73,4 +77,130 @@ Widget createWebImage(
       ],
     ),
   );
+}
+
+Widget _withGestureOverlay(
+  Widget child,
+  VoidCallback? onTap,
+  VoidCallback? onLongPress,
+) {
+  return Stack(
+    fit: StackFit.expand,
+    children: [
+      child,
+      if (onTap != null || onLongPress != null)
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: onTap,
+            onLongPress: onLongPress,
+            child: const SizedBox.expand(),
+          ),
+        ),
+    ],
+  );
+}
+
+Widget _failedImage(BuildContext context, String src) {
+  return Container(
+    padding: const EdgeInsets.all(8),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.broken_image, color: happyColors(context).muted),
+        const SizedBox(height: 4),
+        Text(
+          context.l10n.failedToLoadImage,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 12),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          src.length > 40 ? '${src.substring(0, 40)}...' : src,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontSize: 10),
+        ),
+      ],
+    ),
+  );
+}
+
+class _LoneImage extends StatefulWidget {
+  final String src;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  const _LoneImage({
+    required this.src,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  @override
+  State<_LoneImage> createState() => _LoneImageState();
+}
+
+class _LoneImageState extends State<_LoneImage> {
+  late final NetworkImage _provider;
+  late final ImageStreamListener _imageStreamListener;
+  ImageStream? _imageStream;
+  double? _aspectRatio;
+
+  @override
+  void initState() {
+    super.initState();
+    _provider = NetworkImage(widget.src);
+    _imageStreamListener = ImageStreamListener((info, synchronousCall) {
+      final image = info.image;
+      final aspectRatio = image.width / image.height;
+      if (mounted && _aspectRatio != aspectRatio) {
+        setState(() => _aspectRatio = aspectRatio);
+      }
+    });
+    _imageStream = _provider.resolve(const ImageConfiguration());
+    _imageStream!.addListener(_imageStreamListener);
+  }
+
+  @override
+  void dispose() {
+    _imageStream?.removeListener(_imageStreamListener);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.hasBoundedWidth
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final safeWidth = width.isFinite && width > 0 ? width : 1.0;
+        final maxHeight = math.min(400.0, safeWidth * 4 / 3);
+        final naturalHeight = _aspectRatio == null
+            ? math.min(maxHeight, 200.0)
+            : safeWidth / _aspectRatio!;
+        final height = math.min(naturalHeight, maxHeight);
+
+        return SizedBox(
+          width: double.infinity,
+          height: height,
+          child: _withGestureOverlay(
+            Image(
+              image: _provider,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return const Center(child: CircularProgressIndicator());
+              },
+              errorBuilder: (context, error, stackTrace) =>
+                  _failedImage(context, widget.src),
+            ),
+            widget.onTap,
+            widget.onLongPress,
+          ),
+        );
+      },
+    );
+  }
 }
