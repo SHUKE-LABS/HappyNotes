@@ -1,11 +1,19 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:happy_notes/app_config.dart';
+import 'package:happy_notes/dependency_injection.dart' as di;
+import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/main.dart' as app;
+import 'package:happy_notes/services/image_service.dart';
+import 'package:happy_notes/services/notes_services.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:provider/provider.dart';
 
 const _stateEnvironmentKey = 'HAPPYNOTES_E2E_STATE';
 const _usernameEnvironmentKey = 'E2E_SEED_USERNAME';
@@ -22,6 +30,10 @@ const _noteEditorKey = ValueKey<String>('e2e-note-editor');
 const _noteSaveKey = ValueKey<String>('e2e-note-save');
 const _searchEntryKey = ValueKey<String>('e2e-search-entry');
 const _searchResultsKey = ValueKey<String>('e2e-search-results-page');
+
+const _uploadFixturePath = 'integration_test/fixtures/upload_smoke.png';
+const _uploadFixtureMd5 = '18609e09dd597923184b72ab83f2dddd';
+const _uploadTimeout = Duration(seconds: 60);
 
 void main() {
   final stateFile = Platform.environment[_stateEnvironmentKey];
@@ -65,26 +77,58 @@ void main() {
     await tester.pump();
     await _captureScreenshot(tester, evidenceDirectory, '02-note-editor');
 
+    final imageMarkdown = await _uploadFixture();
+    expect(imageMarkdown, startsWith('![image]('));
+    expect(imageMarkdown, contains(_uploadFixtureMd5));
+    expect(imageMarkdown, contains(AppConfig.imgBaseUrl));
+    await tester.enterText(
+      find.byKey(_noteEditorKey),
+      '$noteContent\n\n$imageMarkdown',
+    );
+    await tester.pump();
+    await _captureScreenshot(tester, evidenceDirectory, '03-image-uploaded');
+
     await tester.tap(find.byKey(_noteSaveKey));
-    await _pumpUntilFound(tester, find.text(noteContent),
+    await _pumpUntilFound(tester, _noteListContent(noteContent),
         timeout: const Duration(seconds: 60));
-    await _captureScreenshot(tester, evidenceDirectory, '03-note-created');
+    await _captureScreenshot(tester, evidenceDirectory, '04-note-created');
 
     await _openSearchTab(tester);
     await _searchUntilFound(tester, noteContent);
-    await _captureScreenshot(tester, evidenceDirectory, '04-search-results');
+    await tester.pumpAndSettle();
+    await _captureScreenshot(tester, evidenceDirectory, '05-search-results');
+
+    final searchResultsPage = find.byKey(_searchResultsKey);
+    final searchProvider = Provider.of<SearchProvider>(
+      tester.element(searchResultsPage),
+      listen: false,
+    );
+    final indexedNote = searchProvider.searchResults.firstWhere(
+      (note) => note.content.contains(noteContent),
+    );
+    final savedNote = await di.locator<NotesService>().get(indexedNote.id);
+    expect(savedNote.content, contains('![image]('));
+    expect(savedNote.content, contains(_uploadFixtureMd5));
+    expect(savedNote.content, contains(imageMarkdown));
 
     final searchResult = _searchResultText(noteContent);
     final noteItem = find.ancestor(
       of: searchResult,
-      matching: find.byWidgetPredicate((widget) {
-        final key = widget.key;
-        return key is ValueKey<String> &&
-            key.value.startsWith('e2e-note-list-item-');
-      }),
+      matching: _noteListItems(),
     );
     expect(noteItem, findsOneWidget);
-    await tester.drag(noteItem, const Offset(-500, 0));
+    final slidable = find.ancestor(
+      of: noteItem,
+      matching: find.byType(Slidable),
+    );
+    expect(slidable, findsOneWidget);
+    await tester.ensureVisible(slidable);
+    await tester.pump();
+    final slidableRect = tester.getRect(slidable);
+    await tester.dragFrom(
+      Offset(slidableRect.right - 4, slidableRect.center.dy),
+      const Offset(-500, 0),
+    );
     await tester.pumpAndSettle();
     final deleteAction = find.descendant(
       of: find.byKey(_searchResultsKey),
@@ -99,8 +143,40 @@ void main() {
     );
     await _pumpUntilAbsent(tester, searchResult,
         timeout: const Duration(seconds: 30));
-    await _captureScreenshot(tester, evidenceDirectory, '05-note-deleted');
+    await _captureScreenshot(tester, evidenceDirectory, '06-note-deleted');
   });
+}
+
+Future<String> _uploadFixture() async {
+  final fixture = File(_uploadFixturePath);
+  if (!fixture.existsSync()) {
+    throw TestFailure('Image uploader fixture is missing: $_uploadFixturePath');
+  }
+
+  String? imageMarkdown;
+  String? uploadError;
+  try {
+    await di
+        .locator<ImageService>()
+        .uploadImage(
+          MultipartFile.fromBytes(
+            await fixture.readAsBytes(),
+            filename: 'upload_smoke.png',
+          ),
+          (text) => imageMarkdown = text,
+          (error) => uploadError = error,
+        )
+        .timeout(_uploadTimeout);
+  } catch (error) {
+    uploadError ??= error.toString();
+  }
+
+  if (uploadError != null || imageMarkdown == null) {
+    throw TestFailure(
+      'Image uploader upload failed: ${uploadError ?? 'no Markdown response'}',
+    );
+  }
+  return imageMarkdown!;
 }
 
 String _requiredEnvironment(String key) {
@@ -166,8 +242,23 @@ Future<void> _searchUntilFound(WidgetTester tester, String query) async {
 Finder _searchResultText(String query) {
   return find.descendant(
     of: find.byKey(_searchResultsKey),
-    matching: find.text(query),
+    matching: _noteListContent(query),
   );
+}
+
+Finder _noteListContent(String query) {
+  return find.descendant(
+    of: _noteListItems(),
+    matching: find.textContaining(query),
+  );
+}
+
+Finder _noteListItems() {
+  return find.byWidgetPredicate((widget) {
+    final key = widget.key;
+    return key is ValueKey<String> &&
+        key.value.startsWith('e2e-note-list-item-');
+  });
 }
 
 Future<void> _pumpUntilFound(

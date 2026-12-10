@@ -59,10 +59,25 @@ state_status="$(state_value E2E_STATE)"
 [[ "$state_status" == "running" ]] || die "run state is not running: ${state_status:-missing}"
 
 api_base_url="$(state_value E2E_API_URL)"
+uploader_base_url="$(state_value E2E_UPLOADER_URL)"
+image_base_url="$(state_value E2E_IMAGE_BASE_URL)"
 seed_username="$(state_value E2E_SEED_USERNAME)"
 seed_password="$(state_value E2E_SEED_PASSWORD)"
+entitled_username="$(state_value E2E_ENTITLED_USERNAME)"
+entitled_password="$(state_value E2E_ENTITLED_PASSWORD)"
+
+# API E2E runs expose a dedicated premium user for upload coverage. Keep the
+# older seed keys as a compatibility fallback for pre-upload state files.
+if [[ -n "$entitled_username" || -n "$entitled_password" ]]; then
+  [[ -n "$entitled_username" && -n "$entitled_password" ]] || \
+    die 'run state must contain both E2E_ENTITLED_USERNAME and E2E_ENTITLED_PASSWORD'
+  seed_username="$entitled_username"
+  seed_password="$entitled_password"
+fi
 
 [[ "$api_base_url" =~ ^https?://[^[:space:]]+$ ]] || die 'run state has an invalid E2E_API_URL'
+[[ "$uploader_base_url" =~ ^https?://[^[:space:]]+$ ]] || die 'run state has an invalid E2E_UPLOADER_URL'
+[[ "$image_base_url" =~ ^https?://[^[:space:]]+$ ]] || die 'run state has an invalid E2E_IMAGE_BASE_URL'
 [[ -n "$seed_username" ]] || die 'run state is missing E2E_SEED_USERNAME'
 [[ -n "$seed_password" ]] || die 'run state is missing E2E_SEED_PASSWORD'
 
@@ -80,7 +95,8 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-printf 'API_BASE_URL=%s\nPRIVATE_NOTE_ONLY=0\n' "$api_base_url" >"$ENV_FILE"
+printf 'API_BASE_URL=%s\nIMG_BASE_URL=%s\nUPLOADER_BASE_URL=%s\nPRIVATE_NOTE_ONLY=0\n' \
+  "$api_base_url" "$image_base_url" "$uploader_base_url" >"$ENV_FILE"
 
 export HOME="${RUN_TMP_DIR}/home"
 export XDG_DATA_HOME="${RUN_TMP_DIR}/xdg-data"
