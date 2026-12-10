@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/screens/components/markdown_body_here.dart';
 import 'package:happy_notes/screens/components/markdown/image_gallery.dart';
 
@@ -18,6 +19,19 @@ Widget _app(
           data: markdown,
           imageProviderFactory: imageProviderFactory,
         ),
+      ),
+    ),
+  );
+}
+
+Widget _localizedApp(String markdown, Locale locale) {
+  return MaterialApp(
+    locale: locale,
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: MarkdownBodyHere(data: markdown),
       ),
     ),
   );
@@ -65,6 +79,26 @@ void main() {
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_left), findsNothing);
     expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+  });
+
+  testWidgets('localizes full-screen image navigation tooltips',
+      (tester) async {
+    await tester.pumpWidget(_localizedApp(threeImages, const Locale('en')));
+    await tester.pump();
+    await _openImage(tester, 1);
+
+    expect(find.byTooltip('Previous image'), findsOneWidget);
+    expect(find.byTooltip('Next image'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(_localizedApp(threeImages, const Locale('zh')));
+    await tester.pump();
+    await _openImage(tester, 1);
+
+    expect(find.byTooltip('上一张图片'), findsOneWidget);
+    expect(find.byTooltip('下一张图片'), findsOneWidget);
   });
 
   testWidgets('single-image viewer has no pager chrome', (tester) async {
