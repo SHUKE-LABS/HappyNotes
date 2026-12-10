@@ -25,8 +25,7 @@ class FakeGoogleSignInPlatform extends GoogleSignInPlatform {
   bool supportsAuthenticate() => true;
 
   @override
-  Future<AuthenticationResults> authenticate(
-      AuthenticateParameters params) async {
+  Future<AuthenticationResults> authenticate(AuthenticateParameters params) async {
     final exception = authenticateException;
     if (exception != null) {
       throw exception;
@@ -125,8 +124,7 @@ void main() {
     test('returns the idToken on successful authentication', () async {
       fakePlatform.authenticateResult = const AuthenticationResults(
         user: GoogleSignInUserData(email: 'test@example.com', id: '123'),
-        authenticationTokens:
-            AuthenticationTokenData(idToken: 'a-real-id-token'),
+        authenticationTokens: AuthenticationTokenData(idToken: 'a-real-id-token'),
       );
 
       final idToken = await service.signInWithButton();
@@ -150,8 +148,7 @@ void main() {
         description: 'boom',
       );
 
-      expect(() => service.signInWithButton(),
-          throwsA(isA<GoogleSignInException>()));
+      expect(() => service.signInWithButton(), throwsA(isA<GoogleSignInException>()));
     });
   });
 }

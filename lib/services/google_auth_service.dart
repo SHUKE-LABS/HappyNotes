@@ -3,8 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:happy_notes/app_config.dart';
 
-import 'google_signin_button_stub.dart'
-    if (dart.library.js_interop) 'google_signin_button_web.dart';
+import 'google_signin_button_stub.dart' if (dart.library.js_interop) 'google_signin_button_web.dart';
 
 /// Wraps `GoogleSignIn.instance` so it's the only seam in the app that talks
 /// to the plugin directly, keeping the rest of the auth stack mockable.
@@ -21,8 +20,7 @@ class GoogleAuthService {
     if (kIsWeb || defaultTargetPlatform == TargetPlatform.android) {
       return true;
     }
-    return defaultTargetPlatform == TargetPlatform.iOS &&
-        AppConfig.googleIosClientId.isNotEmpty;
+    return defaultTargetPlatform == TargetPlatform.iOS && AppConfig.googleIosClientId.isNotEmpty;
   }
 
   Future<void> _ensureInitialized() {
@@ -64,8 +62,7 @@ class GoogleAuthService {
     return FutureBuilder<void>(
       future: _ensureInitialized(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done ||
-            snapshot.hasError) {
+        if (snapshot.connectionState != ConnectionState.done || snapshot.hasError) {
           return const SizedBox.shrink();
         }
         return googleSignInWebButton(onIdToken: onIdToken);
