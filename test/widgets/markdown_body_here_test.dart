@@ -7,43 +7,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/screens/components/markdown_body_here.dart';
 import 'package:happy_notes/screens/components/markdown/image_gallery.dart';
 
-late HttpServer _imageServer;
-late Uri _imageServerUri;
-
-Widget _app(String markdown) {
+Widget _app(
+  String markdown, {
+  ImageProvider<Object> Function(String)? imageProviderFactory,
+}) {
   return MaterialApp(
     home: Scaffold(
-      body: MarkdownBodyHere(data: markdown),
+      body: SingleChildScrollView(
+        child: MarkdownBodyHere(
+          data: markdown,
+          imageProviderFactory: imageProviderFactory,
+        ),
+      ),
     ),
   );
 }
 
 Future<void> _openImage(WidgetTester tester, int index) async {
-  await tester.tap(find.byType(Image).at(index));
+  final image = find.byType(Image).at(index);
+  await tester.ensureVisible(image);
+  await tester.tap(image);
   await tester.pump();
 }
 
 void main() {
-  setUpAll(() async {
-    _imageServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    _imageServer.listen((request) async {
-      final filename = request.uri.pathSegments.last.split('.').first;
-      final dimensions = filename.split('x');
-      final width = int.parse(dimensions[0]);
-      final height = int.parse(dimensions[1]);
-      request.response.headers.contentType = ContentType('image', 'png');
-      request.response.add(_pngBytes(width, height));
-      await request.response.close();
-    });
-    _imageServerUri = Uri(
-      scheme: 'http',
-      host: InternetAddress.loopbackIPv4.host,
-      port: _imageServer.port,
-    );
-  });
-
-  tearDownAll(() => _imageServer.close(force: true));
-
   const threeImages = '''
 ![one](https://example.com/one.png)
 
@@ -108,6 +95,30 @@ void main() {
     await _openImage(tester, 1);
 
     expect(find.text('2 / 2'), findsOneWidget);
+  });
+
+  testWidgets('reparsing preserves gallery pager occurrence indices',
+      (tester) async {
+    const body = MarkdownBodyHere(data: threeImages);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.light(),
+        home: const Scaffold(body: body),
+      ),
+    );
+    await tester.pump();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: const Scaffold(body: body),
+      ),
+    );
+    await tester.pump();
+
+    await _openImage(tester, 0);
+
+    expect(find.text('1 / 3'), findsOneWidget);
   });
 
   testWidgets('four consecutive images render as one 2x2 gallery',
@@ -187,18 +198,37 @@ intro ![inline](https://example.com/inline.png) more
       (tester) async {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.binding.setSurfaceSize(const Size(320, 800));
+    final portraitUrl = _imageUrl(1000, 2000);
+    final landscapeUrl = _imageUrl(2000, 1000);
+    final imageProviders = <String, ImageProvider<Object>>{
+      portraitUrl: MemoryImage(_pngBytes(1000, 2000)),
+      landscapeUrl: MemoryImage(_pngBytes(2000, 1000)),
+    };
     await tester.pumpWidget(
-      _app('''
-![portrait](${_imageUrl(1000, 2000)})
+      _app(
+        '''
+![portrait]($portraitUrl)
 
-![landscape](${_imageUrl(2000, 1000)})
-'''),
+![landscape]($landscapeUrl)
+''',
+        imageProviderFactory: (source) => imageProviders[source]!,
+      ),
     );
     await tester.pumpAndSettle();
 
     final contentWidth = tester.getSize(find.byType(MarkdownBodyHere)).width;
-    final portrait = tester.getSize(find.byType(Image).at(0));
-    final landscape = tester.getSize(find.byType(Image).at(1));
+    final portrait = tester.getSize(
+      find.ancestor(
+        of: find.byType(Image).at(0),
+        matching: find.byType(SizedBox),
+      ),
+    );
+    final landscape = tester.getSize(
+      find.ancestor(
+        of: find.byType(Image).at(1),
+        matching: find.byType(SizedBox),
+      ),
+    );
     expect(portrait.width, closeTo(contentWidth, 0.1));
     expect(landscape.width, closeTo(contentWidth, 0.1));
     expect(portrait.height, closeTo(400, 0.1));
@@ -238,7 +268,7 @@ intro ![inline](https://example.com/inline.png) more
 }
 
 String _imageUrl(int width, int height) {
-  return _imageServerUri.replace(path: '/${width}x$height.png').toString();
+  return 'https://images.test/${width}x$height.png';
 }
 
 Uint8List _pngBytes(int width, int height) {

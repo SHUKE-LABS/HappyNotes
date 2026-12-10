@@ -13,11 +13,13 @@ import '../../theme/happy_theme.dart';
 class MarkdownBodyHere extends StatefulWidget {
   final String data;
   final bool isPrivate;
+  final ImageProvider<Object> Function(String)? imageProviderFactory;
 
   const MarkdownBodyHere({
     super.key,
     required this.data,
     this.isPrivate = false, // Default to non-private
+    this.imageProviderFactory,
   });
 
   @override
@@ -34,7 +36,11 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
     final colorOnlyStyle = TextStyle(color: textColor);
     const imageGallerySyntax = ImageGallerySyntax();
     final imageSources = _collectImageSources(widget.data, imageGallerySyntax);
-    final imageBuilder = ImageBuilder(context, imageSources);
+    final imageBuilder = ImageBuilder(
+      context,
+      imageSources,
+      imageProviderFactory: widget.imageProviderFactory,
+    );
 
     final markdownBody = MarkdownBody(
       data: widget.data,

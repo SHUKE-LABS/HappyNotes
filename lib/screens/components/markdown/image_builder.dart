@@ -19,10 +19,18 @@ import 'web_image_stub.dart' if (dart.library.html) 'web_image_impl.dart';
 class ImageBuilder extends MarkdownElementBuilder {
   final BuildContext parentContext;
   final List<String> imageSources;
+  final ImageProvider<Object> Function(String) _imageProviderFactory;
   final GetIt _locator = GetIt.instance;
   int _imageVisitCount = 0;
 
-  ImageBuilder(this.parentContext, this.imageSources);
+  ImageBuilder(
+    this.parentContext,
+    this.imageSources, {
+    ImageProvider<Object> Function(String)? imageProviderFactory,
+  }) : _imageProviderFactory = imageProviderFactory ?? _networkImage;
+
+  static ImageProvider<Object> _networkImage(String source) =>
+      NetworkImage(source);
 
   @override
   Widget visitElementAfter(md.Element element, TextStyle? preferredStyle) {
@@ -31,7 +39,7 @@ class ImageBuilder extends MarkdownElementBuilder {
     }
 
     final src = element.attributes['src'] ?? '';
-    final imageIndex = _imageVisitCount++;
+    final imageIndex = _nextImageIndex();
 
     return createWebImage(
       src,
@@ -46,13 +54,16 @@ class ImageBuilder extends MarkdownElementBuilder {
         if (child is md.Element && child.tag == 'gallery-image')
           child.attributes['src'] ?? '',
     ];
-    final firstImageIndex = _imageVisitCount;
+    final firstImageIndex =
+        imageSources.isEmpty ? 0 : _imageVisitCount % imageSources.length;
     _imageVisitCount += sources.length;
 
     return ImageGallery(
       sources: sources,
       imageBuilder: (_, source, index) {
-        final imageIndex = firstImageIndex + index;
+        final imageIndex = imageSources.isEmpty
+            ? 0
+            : (firstImageIndex + index) % imageSources.length;
 
         void onTap() {
           _showFullScreenImage(source, imageIndex);
@@ -67,6 +78,7 @@ class ImageBuilder extends MarkdownElementBuilder {
             source,
             onTap,
             onLongPress,
+            imageProvider: _imageProviderFactory(source),
             isLoneImage: true,
           );
         }
@@ -78,6 +90,14 @@ class ImageBuilder extends MarkdownElementBuilder {
         );
       },
     );
+  }
+
+  int _nextImageIndex() {
+    if (imageSources.isEmpty) {
+      _imageVisitCount++;
+      return 0;
+    }
+    return _imageVisitCount++ % imageSources.length;
   }
 
   void _showFullScreenImage(String url, int imageIndex) {

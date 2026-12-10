@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import '../../../l10n/localizations.dart';
 import '../../../theme/happy_colors.dart';
+import 'image_sizing.dart';
 
 // Stub implementation for non-web platforms
 Widget createWebImage(
@@ -12,6 +11,7 @@ Widget createWebImage(
   bool isFullScreen = false,
   bool isGalleryTile = false,
   bool isLoneImage = false,
+  ImageProvider<Object>? imageProvider,
 }) {
   if (isFullScreen) {
     return Image.network(
@@ -37,7 +37,9 @@ Widget createWebImage(
 
   if (isLoneImage) {
     return _LoneImage(
+      key: ValueKey(src),
       src: src,
+      provider: imageProvider ?? NetworkImage(src),
       onTap: onTap,
       onLongPress: onLongPress,
     );
@@ -126,11 +128,14 @@ Widget _failedImage(BuildContext context, String src) {
 
 class _LoneImage extends StatefulWidget {
   final String src;
+  final ImageProvider<Object> provider;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
   const _LoneImage({
+    super.key,
     required this.src,
+    required this.provider,
     required this.onTap,
     required this.onLongPress,
   });
@@ -140,7 +145,6 @@ class _LoneImage extends StatefulWidget {
 }
 
 class _LoneImageState extends State<_LoneImage> {
-  late final NetworkImage _provider;
   late final ImageStreamListener _imageStreamListener;
   ImageStream? _imageStream;
   double? _aspectRatio;
@@ -148,7 +152,6 @@ class _LoneImageState extends State<_LoneImage> {
   @override
   void initState() {
     super.initState();
-    _provider = NetworkImage(widget.src);
     _imageStreamListener = ImageStreamListener((info, synchronousCall) {
       final image = info.image;
       final aspectRatio = image.width / image.height;
@@ -156,7 +159,7 @@ class _LoneImageState extends State<_LoneImage> {
         setState(() => _aspectRatio = aspectRatio);
       }
     });
-    _imageStream = _provider.resolve(const ImageConfiguration());
+    _imageStream = widget.provider.resolve(const ImageConfiguration());
     _imageStream!.addListener(_imageStreamListener);
   }
 
@@ -173,19 +176,14 @@ class _LoneImageState extends State<_LoneImage> {
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        final safeWidth = width.isFinite && width > 0 ? width : 1.0;
-        final maxHeight = math.min(400.0, safeWidth * 4 / 3);
-        final naturalHeight = _aspectRatio == null
-            ? math.min(maxHeight, 200.0)
-            : safeWidth / _aspectRatio!;
-        final height = math.min(naturalHeight, maxHeight);
+        final height = loneImageHeight(width, _aspectRatio);
 
         return SizedBox(
           width: double.infinity,
           height: height,
           child: _withGestureOverlay(
             Image(
-              image: _provider,
+              image: widget.provider,
               width: double.infinity,
               height: double.infinity,
               fit: BoxFit.cover,
