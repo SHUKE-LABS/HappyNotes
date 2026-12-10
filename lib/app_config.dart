@@ -88,12 +88,20 @@ class AppConfig {
 
   /// Web Application OAuth Client ID (see HappyNotes.Api#29). Passed to
   /// `GoogleSignIn.initialize()` as `serverClientId` on Android and `clientId`
-  /// on web. Empty until the real credentials land, which keeps the Google
+  /// on web. Defaults to empty when not configured, which keeps the Google
   /// sign-in button hidden (see GoogleAuthService.isAvailable).
   static String get googleServerClientId {
     final override = _overrides[AppConstants.googleServerClientId];
     if (override != null) return override;
     return _env['GOOGLE_SIGN_IN_SERVER_CLIENT_ID'] ?? '';
+  }
+
+  /// iOS OAuth Client ID for Google Sign-In. Empty until the iOS credential is
+  /// supplied, which keeps the native iOS sign-in button hidden.
+  static String get googleIosClientId {
+    final override = _overrides[AppConstants.googleIosClientId];
+    if (override != null) return override;
+    return _env['GOOGLE_SIGN_IN_IOS_CLIENT_ID'] ?? '';
   }
 
   /// The single recurring subscription product queried from both mobile
@@ -233,6 +241,7 @@ class AppConfig {
     AppConstants.debugging: () => debugging,
     AppConstants.imageMaxDimension: () => imageMaxDimension,
     AppConstants.googleServerClientId: () => googleServerClientId,
+    AppConstants.googleIosClientId: () => googleIosClientId,
     AppConstants.subscriptionProductId: () => subscriptionProductId,
     AppConstants.subscriptionBasePlanId: () => subscriptionBasePlanId,
     AppConstants.envName: () => envName,
