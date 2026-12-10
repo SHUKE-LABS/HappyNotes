@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_selectionarea/flutter_markdown.dart';
+import 'package:markdown/markdown.dart' as md;
 import 'package:url_launcher/url_launcher_string.dart';
 import 'markdown/code_element_builder.dart';
 import 'markdown/image_builder.dart';
@@ -28,12 +31,13 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
     final textColor = widget.isPrivate ? colors.muted : colors.ink;
     final bodyStyle = Theme.of(context).textTheme.bodyLarge;
     final colorOnlyStyle = TextStyle(color: textColor);
+    final imageSources = _collectImageSources(widget.data);
 
     final markdownBody = MarkdownBody(
       data: widget.data,
       builders: <String, MarkdownElementBuilder>{
         'code': CodeElementBuilder(codeColor: colors.codeForeground),
-        'img': ImageBuilder(context),
+        'img': ImageBuilder(context, imageSources),
       },
       styleSheet: MarkdownStyleSheet(
         // Update all text elements to use the dynamic color
@@ -69,4 +73,29 @@ class MarkdownBodyHereState extends State<MarkdownBodyHere> {
     // SelectionArea is now handled at the parent level (note list item)
     return markdownBody;
   }
+}
+
+List<String> _collectImageSources(String data) {
+  final document = md.Document(
+    extensionSet: md.ExtensionSet.gitHubFlavored,
+    encodeHtml: false,
+  );
+  final nodes = document.parseLines(const LineSplitter().convert(data));
+  final sources = <String>[];
+
+  void visit(md.Node node) {
+    if (node is md.Element && node.tag == 'img') {
+      sources.add(node.attributes['src'] ?? '');
+    }
+    for (final child in node is md.Element
+        ? (node.children ?? const <md.Node>[])
+        : const <md.Node>[]) {
+      visit(child);
+    }
+  }
+
+  for (final node in nodes) {
+    visit(node);
+  }
+  return sources;
 }
