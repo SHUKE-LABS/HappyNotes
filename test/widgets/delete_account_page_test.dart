@@ -278,6 +278,7 @@ void main() {
 
     expect(find.text('Google sign-in is not available in this build.'),
         findsOneWidget);
+    expect(find.text('Confirm with Apple'), findsNothing);
     expect(googleAuthService.signInCalls, 0);
     expect(authProvider.deleteCalls, 0);
   });
