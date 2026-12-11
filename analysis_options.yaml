@@ -15,6 +15,14 @@ analyzer:
     argument_type_not_assignable: error
     return_of_invalid_type: error
     invalid_assignment: error
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   # The lint rules applied to this project can be customized in the
