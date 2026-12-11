@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.25.3 (2026-12-12)
+
+### Fixes
+- fix: preserve line breaks in rich paste (#220)
+
 ## v2.25.2 … v2.22.0 (2026-12-11)
 
 ### Features
