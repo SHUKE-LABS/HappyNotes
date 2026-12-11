@@ -12,6 +12,7 @@ import 'package:happy_notes/screens/settings/telegram_sync_settings_controller.d
 import 'package:happy_notes/screens/settings/settings_controller.dart';
 import 'package:happy_notes/screens/components/controllers/tag_cloud_controller.dart';
 import 'package:happy_notes/services/account_service.dart';
+import 'package:happy_notes/services/apple_auth_service.dart';
 import 'package:happy_notes/services/client_version_update_service.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
@@ -73,6 +74,7 @@ void _registerServices() {
   locator.registerLazySingleton(() => ImageService());
   locator.registerLazySingleton(() => HomeNotesCache());
   locator.registerLazySingleton(() => GoogleAuthService());
+  locator.registerLazySingleton(() => AppleAuthService());
   locator.registerLazySingleton(() => AccountService(
         accountApi: locator(),
         userSettingsService: locator(),

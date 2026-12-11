@@ -32,6 +32,23 @@ class AccountApi {
         data: {'idToken': idToken}, options: options);
   }
 
+  Future<Response> appleLogin({
+    required String identityToken,
+    required String authorizationCode,
+  }) async {
+    final options = Options(
+      headers: {'AllowAnonymous': true},
+    );
+    return await _dio.post(
+      '/Account/AppleLogin',
+      data: {
+        'idToken': identityToken,
+        'authorizationCode': authorizationCode,
+      },
+      options: options,
+    );
+  }
+
   Future<Response> deleteAccount(Map<String, dynamic> confirmation) async {
     return await _dio.delete('/Account/DeleteAccount', data: confirmation);
   }

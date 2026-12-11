@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 
 import '../../dependency_injection.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/apple_auth_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../utils/util.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_theme.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
-enum _ConfirmationMethod { password, google }
+enum _ConfirmationMethod { password, google, apple }
 
 class DeleteAccountPage extends StatefulWidget {
   const DeleteAccountPage({super.key});
@@ -21,11 +23,14 @@ class DeleteAccountPage extends StatefulWidget {
 class _DeleteAccountPageState extends State<DeleteAccountPage> {
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
+  final AppleAuthService _appleAuthService = locator<AppleAuthService>();
   final GoogleAuthService _googleAuthService = locator<GoogleAuthService>();
 
   _ConfirmationMethod _confirmationMethod = _ConfirmationMethod.password;
   String? _googleIdToken;
+  AppleAuthCredential? _appleCredential;
   bool _isGoogleSigningIn = false;
+  bool _isAppleSigningIn = false;
 
   @override
   void dispose() {
@@ -38,7 +43,12 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       _confirmationMethod = method;
       if (method == _ConfirmationMethod.password) {
         _googleIdToken = null;
+        _appleCredential = null;
+      } else if (method == _ConfirmationMethod.google) {
+        _appleCredential = null;
+        _passwordController.clear();
       } else {
+        _googleIdToken = null;
         _passwordController.clear();
       }
     });
@@ -91,6 +101,50 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     });
   }
 
+  Future<void> _signInWithApple() async {
+    if (!_appleAuthService.isAvailable) {
+      Util.showError(
+        ScaffoldMessenger.of(context),
+        context.l10n.appleSignInUnavailable,
+      );
+      return;
+    }
+
+    setState(() {
+      _isAppleSigningIn = true;
+    });
+
+    try {
+      final credential = await _appleAuthService.signInWithButton();
+      if (!mounted) return;
+
+      if (credential == null) {
+        Util.showInfo(
+          ScaffoldMessenger.of(context),
+          context.l10n.appleSignInCanceled,
+        );
+        return;
+      }
+
+      setState(() {
+        _appleCredential = credential;
+      });
+    } catch (e) {
+      if (mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          context.l10n.authorizationFailed(e.toString()),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAppleSigningIn = false;
+        });
+      }
+    }
+  }
+
   Future<void> _requestDeletion() async {
     if (_confirmationMethod == _ConfirmationMethod.password &&
         !(_formKey.currentState?.validate() ?? false)) {
@@ -102,6 +156,15 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       Util.showError(
         ScaffoldMessenger.of(context),
         context.l10n.signInAgainBeforeDeleting,
+      );
+      return;
+    }
+
+    if (_confirmationMethod == _ConfirmationMethod.apple &&
+        _appleCredential == null) {
+      Util.showError(
+        ScaffoldMessenger.of(context),
+        context.l10n.signInAgainBeforeDeletingApple,
       );
       return;
     }
@@ -127,9 +190,15 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     if (confirmed != true || !mounted) return;
 
     final authProvider = context.read<AuthProvider>();
-    final deleted = _confirmationMethod == _ConfirmationMethod.password
-        ? await authProvider.deleteAccount(password: _passwordController.text)
-        : await authProvider.deleteAccount(idToken: _googleIdToken);
+    final deleted = switch (_confirmationMethod) {
+      _ConfirmationMethod.password =>
+        await authProvider.deleteAccount(password: _passwordController.text),
+      _ConfirmationMethod.google =>
+        await authProvider.deleteAccount(idToken: _googleIdToken),
+      _ConfirmationMethod.apple => await authProvider.deleteAccount(
+          idToken: _appleCredential!.identityToken,
+        ),
+    };
 
     if (deleted && mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -148,7 +217,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
-        final isBusy = authProvider.isLoading || _isGoogleSigningIn;
+        final isBusy =
+            authProvider.isLoading || _isGoogleSigningIn || _isAppleSigningIn;
+        final appleSignInAvailable = _appleAuthService.isAvailable;
 
         return Scaffold(
           appBar: AppBar(title: Text(context.l10n.deleteAccount)),
@@ -262,6 +333,30 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                                     if (_googleIdToken != null) ...[
                                       const SizedBox(height: 8),
                                       Text(context.l10n.googleSignInComplete),
+                                    ],
+                                  ],
+                                  if (appleSignInAvailable)
+                                    RadioListTile<_ConfirmationMethod>(
+                                      contentPadding: EdgeInsets.zero,
+                                      title:
+                                          Text(context.l10n.confirmWithApple),
+                                      value: _ConfirmationMethod.apple,
+                                      enabled: !isBusy,
+                                    ),
+                                  if (_confirmationMethod ==
+                                      _ConfirmationMethod.apple) ...[
+                                    Text(context.l10n.signInLinkedAppleAccount),
+                                    const SizedBox(height: 12),
+                                    SignInWithAppleButton(
+                                      onPressed:
+                                          isBusy ? null : _signInWithApple,
+                                      text: context.l10n.signInWithApple,
+                                      iconAlignment:
+                                          SignInWithAppleIconAlignment.left,
+                                    ),
+                                    if (_appleCredential != null) ...[
+                                      const SizedBox(height: 8),
+                                      Text(context.l10n.appleSignInComplete),
                                     ],
                                   ],
                                 ],

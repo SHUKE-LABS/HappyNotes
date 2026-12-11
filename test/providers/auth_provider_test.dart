@@ -295,6 +295,57 @@ void main() {
       expect(authProvider.isLoading, false);
     });
 
+    test('signInWithApple should handle successful sign-in correctly',
+        () async {
+      when(mockAccountService.getToken()).thenAnswer((_) async => null);
+      authProvider = AuthProvider();
+      await Future.delayed(Duration.zero); // Let initAuth complete
+
+      when(mockAccountService.appleLogin(
+        identityToken: 'apple-identity-token',
+        authorizationCode: 'apple-authorization-code',
+      )).thenAnswer((_) async => {});
+      when(mockAccountService.getToken())
+          .thenAnswer((_) async => 'apple-token');
+
+      final result = await authProvider.signInWithApple(
+        identityToken: 'apple-identity-token',
+        authorizationCode: 'apple-authorization-code',
+      );
+
+      expect(result, true);
+      expect(authProvider.isAuthenticated, true);
+      expect(authProvider.token, 'apple-token');
+      expect(authProvider.error, null);
+      expect(authProvider.isLoading, false);
+      verify(mockAccountService.appleLogin(
+        identityToken: 'apple-identity-token',
+        authorizationCode: 'apple-authorization-code',
+      )).called(1);
+    });
+
+    test('signInWithApple should handle failed sign-in correctly', () async {
+      when(mockAccountService.getToken()).thenAnswer((_) async => null);
+      authProvider = AuthProvider();
+      await Future.delayed(Duration.zero); // Let initAuth complete
+
+      when(mockAccountService.appleLogin(
+        identityToken: 'bad-identity-token',
+        authorizationCode: 'bad-authorization-code',
+      )).thenThrow(Exception('Invalid Apple credential'));
+
+      final result = await authProvider.signInWithApple(
+        identityToken: 'bad-identity-token',
+        authorizationCode: 'bad-authorization-code',
+      );
+
+      expect(result, false);
+      expect(authProvider.error, contains('Invalid Apple credential'));
+      expect(authProvider.isAuthenticated, false);
+      expect(authProvider.token, null);
+      expect(authProvider.isLoading, false);
+    });
+
     test('register should handle successful registration correctly', () async {
       when(mockAccountService.getToken()).thenAnswer((_) async => null);
       authProvider = AuthProvider();
