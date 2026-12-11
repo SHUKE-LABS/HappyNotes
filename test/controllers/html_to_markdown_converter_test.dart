@@ -39,5 +39,33 @@ void main() {
         '- One\n- Two\n\n> Quoted line\n\n```\nfinal a = 1;\nprint(a);\n```\n\n![clip](https://example.com/image.png)',
       );
     });
+
+    test('preserves line breaks inherited through pre-wrap', () {
+      const html =
+          '<div style="white-space: pre-wrap"><span>第一段\n\n第二段\n第三行</span></div>';
+
+      expect(
+        converter.tryConvert(html),
+        '第一段\n\n第二段\n第三行',
+      );
+    });
+
+    test('preserves whitespace-only text nodes in pre-wrap content', () {
+      const html =
+          '<div style="white-space: pre-wrap"><span>a</span>\n\n<span>b</span></div>';
+
+      expect(converter.tryConvert(html), 'a\n\nb');
+    });
+
+    test('collapses line breaks without a white-space style', () {
+      expect(converter.tryConvert('<p>one\n  two</p>'), 'one two');
+    });
+
+    test('keeps pre-line breaks and honors a nested normal override', () {
+      const html = '<div style="white-space: pre-line">a   b\nc</div>'
+          '<div style="white-space: pre-wrap"><span style="white-space: normal">one\n  two</span></div>';
+
+      expect(converter.tryConvert(html), 'a b\nc\n\none two');
+    });
   });
 }
