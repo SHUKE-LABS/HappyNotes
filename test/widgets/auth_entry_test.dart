@@ -9,6 +9,8 @@ import 'package:happy_notes/screens/account/login.dart';
 import 'package:happy_notes/screens/account/registration.dart';
 import 'package:happy_notes/screens/initial_page.dart';
 import 'package:happy_notes/screens/main_menu.dart';
+import 'package:happy_notes/services/apple_auth_service.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:happy_notes/widgets/sparrow.dart';
 import 'package:happy_notes/widgets/state_message.dart';
 import 'package:provider/provider.dart';
@@ -33,8 +35,12 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   final bool registerResult;
   final Completer<bool>? loginCompleter;
   final Completer<bool>? registerCompleter;
+  bool appleResult = true;
   int loginCalls = 0;
   int registerCalls = 0;
+  int appleCalls = 0;
+  String? lastAppleIdentityToken;
+  String? lastAppleAuthorizationCode;
   int retryCalls = 0;
 
   @override
@@ -100,6 +106,20 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   Future<bool> signInWithGoogle(String idToken) async => false;
 
   @override
+  Future<bool> signInWithApple({
+    required String identityToken,
+    required String authorizationCode,
+  }) async {
+    appleCalls++;
+    lastAppleIdentityToken = identityToken;
+    lastAppleAuthorizationCode = authorizationCode;
+    if (!appleResult && errorText == null) errorText = 'server message';
+    authenticated = appleResult;
+    notifyListeners();
+    return appleResult;
+  }
+
+  @override
   Future<bool> deleteAccount({String? password, String? idToken}) async =>
       false;
 
@@ -112,12 +132,36 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   }
 }
 
-Widget _app(Widget child, _FakeAuthProvider authProvider) {
+class _FakeAppleAuthService extends AppleAuthService {
+  bool available = false;
+  bool canceled = false;
+  Object? failure;
+
+  @override
+  bool get isAvailable => available;
+
+  @override
+  Future<AppleAuthCredential?> signInWithButton() async {
+    if (failure != null) throw failure!;
+    if (canceled) return null;
+    return const AppleAuthCredential(
+      identityToken: 'apple-identity-token',
+      authorizationCode: 'apple-authorization-code',
+    );
+  }
+}
+
+Widget _app(
+  Widget child,
+  _FakeAuthProvider authProvider, {
+  AppleAuthService? appleAuthService,
+}) {
   return buildWidgetTestHarness(
     ChangeNotifierProvider<AuthProvider>.value(
       value: authProvider,
       child: child,
     ),
+    appleAuthService: appleAuthService,
   );
 }
 
@@ -160,6 +204,109 @@ void main() {
       tester.widget<EditableText>(passwordField).obscureText,
       isFalse,
     );
+  });
+
+  testWidgets('Login renders the Apple button only when the iOS guard is on',
+      (tester) async {
+    final authProvider = _FakeAuthProvider();
+    final appleAuthService = _FakeAppleAuthService()..available = true;
+    await tester.pumpWidget(
+      _app(
+        const Login(title: 'Login'),
+        authProvider,
+        appleAuthService: appleAuthService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInWithAppleButton), findsOneWidget);
+    expect(find.text('Sign in with Apple'), findsOneWidget);
+  });
+
+  testWidgets('Login hides the Apple button when the platform guard is off',
+      (tester) async {
+    final authProvider = _FakeAuthProvider();
+    final appleAuthService = _FakeAppleAuthService();
+    await tester.pumpWidget(
+      _app(
+        const Login(title: 'Login'),
+        authProvider,
+        appleAuthService: appleAuthService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInWithAppleButton), findsNothing);
+    expect(find.text('Sign in with Apple'), findsNothing);
+  });
+
+  testWidgets('Apple login sends both credential values and signs in',
+      (tester) async {
+    final authProvider = _FakeAuthProvider();
+    final appleAuthService = _FakeAppleAuthService()..available = true;
+    await tester.pumpWidget(
+      _app(
+        const Login(title: 'Login'),
+        authProvider,
+        appleAuthService: appleAuthService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(SignInWithAppleButton));
+    await tester.pumpAndSettle();
+
+    expect(authProvider.appleCalls, 1);
+    expect(authProvider.lastAppleIdentityToken, 'apple-identity-token');
+    expect(
+      authProvider.lastAppleAuthorizationCode,
+      'apple-authorization-code',
+    );
+    expect(authProvider.isAuthenticated, isTrue);
+  });
+
+  testWidgets('Apple cancellation leaves login without an error banner',
+      (tester) async {
+    final authProvider = _FakeAuthProvider();
+    final appleAuthService = _FakeAppleAuthService()
+      ..available = true
+      ..canceled = true;
+    await tester.pumpWidget(
+      _app(
+        const Login(title: 'Login'),
+        authProvider,
+        appleAuthService: appleAuthService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(SignInWithAppleButton));
+    await tester.pumpAndSettle();
+
+    expect(authProvider.appleCalls, 0);
+    expect(find.text('Apple sign-in failed'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('Apple non-cancel failure uses the sign-in error UI',
+      (tester) async {
+    final authProvider = _FakeAuthProvider();
+    final appleAuthService = _FakeAppleAuthService()
+      ..available = true
+      ..failure = StateError('oauth blocked');
+    await tester.pumpWidget(
+      _app(
+        const Login(title: 'Login'),
+        authProvider,
+        appleAuthService: appleAuthService,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(SignInWithAppleButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Apple sign-in failed'), findsOneWidget);
   });
 
   testWidgets(

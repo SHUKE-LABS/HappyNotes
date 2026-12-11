@@ -34,6 +34,7 @@
   "verificationEmailSentTo": "Verification email sent to {email}",
   "verificationEmailSendFailed": "Could not send verification email",
   "signInWithGoogle": "Sign in with Google",
+  "signInWithApple": "Sign in with Apple",
   "dontHaveAccountRegister": "Don't have an account? Register here",
   "pleaseEnterUsername": "Please enter your username",
   "pleaseEnterEmailOrUsername": "Please enter your email or username",
@@ -433,6 +434,13 @@
   ,"googleSignInUnavailable": "Google sign-in is not available in this build."
   ,"googleSignInCanceled": "Google sign-in was canceled."
   ,"signInAgainBeforeDeleting": "Sign in with Google again before deleting your account."
+  ,"appleSignInFailed": "Apple sign-in failed"
+  ,"appleSignInUnavailable": "Apple sign-in is not available in this build."
+  ,"appleSignInCanceled": "Apple sign-in was canceled."
+  ,"signInAgainBeforeDeletingApple": "Sign in with Apple again before deleting your account."
+  ,"confirmWithApple": "Confirm with Apple"
+  ,"signInLinkedAppleAccount": "Sign in again with the Apple account linked to this Happy Notes account."
+  ,"appleSignInComplete": "Apple sign-in complete."
   ,"emberTaggedNotes": "Public notes tagged #ember"
   ,"deleteAccountDescription": "Your account and all notes will be deleted permanently and at once. Copies already posted to Telegram, Mastodon, Fanfou, or Ember will not be removed."
   ,"deleteAccountPageDescription": "This permanently deletes your account and all notes immediately. Copies already posted to Telegram, Mastodon, Fanfou, or Ember are not removed."

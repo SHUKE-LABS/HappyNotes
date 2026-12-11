@@ -6,6 +6,7 @@ import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
 import '../../widgets/sparrow.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class Login extends StatefulWidget {
   const Login({Key? key, required this.title}) : super(key: key);
@@ -113,28 +114,41 @@ class _LoginState extends State<Login> {
                         ? CircularProgressIndicator(color: colors.surface)
                         : Text(l10n.submit),
                   ),
-                  if (_formModel.googleSignInAvailable) ...[
+                  if (_formModel.googleSignInAvailable ||
+                      _formModel.appleSignInAvailable) ...[
                     const SizedBox(height: 16),
                     const Divider(),
                     const SizedBox(height: 8),
-                    if (kIsWeb)
-                      _formModel.googleAuthService.buildWebSignInButton(
-                        onIdToken: (idToken) =>
-                            _formModel.handleGoogleIdToken(context, idToken),
-                      )
-                    else
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: HappyTheme.pillRadius,
+                    if (_formModel.googleSignInAvailable)
+                      if (kIsWeb)
+                        _formModel.googleAuthService.buildWebSignInButton(
+                          onIdToken: (idToken) =>
+                              _formModel.handleGoogleIdToken(context, idToken),
+                        )
+                      else
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: HappyTheme.pillRadius,
+                            ),
                           ),
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => _formModel.submitGoogleSignIn(context),
+                          child: Text(l10n.signInWithGoogle),
                         ),
+                    if (_formModel.appleSignInAvailable) ...[
+                      if (_formModel.googleSignInAvailable)
+                        const SizedBox(height: 12),
+                      SignInWithAppleButton(
                         onPressed: _isSubmitting
                             ? null
-                            : () => _formModel.submitGoogleSignIn(context),
-                        child: Text(l10n.signInWithGoogle),
+                            : () => _formModel.submitAppleSignIn(context),
+                        text: l10n.signInWithApple,
+                        iconAlignment: SignInWithAppleIconAlignment.left,
                       ),
+                    ],
                   ],
                   TextButton(
                     style: TextButton.styleFrom(

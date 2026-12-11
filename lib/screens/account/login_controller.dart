@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import '../../dependency_injection.dart';
 import '../../services/account_service.dart';
+import '../../services/apple_auth_service.dart';
 import '../../services/google_auth_service.dart';
 import '../../utils/util.dart';
 import '../../l10n/localizations.dart';
@@ -11,6 +12,7 @@ import '../../l10n/localizations.dart';
 class LoginController {
   final tokenManager = locator<TokenUtils>();
   final accountService = locator<AccountService>();
+  final appleAuthService = locator<AppleAuthService>();
   final googleAuthService = locator<GoogleAuthService>();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
@@ -19,6 +21,7 @@ class LoginController {
   bool _isSubmitting = false;
 
   bool get googleSignInAvailable => googleAuthService.isAvailable;
+  bool get appleSignInAvailable => appleAuthService.isAvailable;
 
   String? validateUsername(String? value, AppLocalizations l10n) {
     if (value == null || value.isEmpty) {
@@ -95,6 +98,28 @@ class LoginController {
     }
   }
 
+  Future<void> submitAppleSignIn(BuildContext context) async {
+    if (_isSubmitting || !appleSignInAvailable) return;
+    _isSubmitting = true;
+    onSubmittingStateChanged?.call(true);
+    try {
+      final credential = await appleAuthService.signInWithButton();
+      if (credential == null) return; // user canceled
+      if (!context.mounted) return;
+      await _completeAppleSignIn(context, credential);
+    } catch (e) {
+      if (context.mounted) {
+        Util.showError(
+          ScaffoldMessenger.of(context),
+          context.l10n.appleSignInFailed,
+        );
+      }
+    } finally {
+      _isSubmitting = false;
+      onSubmittingStateChanged?.call(false);
+    }
+  }
+
   // Web: the GIS-rendered button drives sign-in itself; it hands us the
   // resulting idToken via this callback once the user completes the flow.
   Future<void> handleGoogleIdToken(BuildContext context, String idToken) async {
@@ -118,6 +143,23 @@ class LoginController {
     if (!success && context.mounted) {
       Util.showError(
           scaffoldContext, authProvider.error ?? l10n.googleSignInFailed);
+    }
+  }
+
+  Future<void> _completeAppleSignIn(
+      BuildContext context, AppleAuthCredential credential) async {
+    final scaffoldContext = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final authProvider = context.read<AuthProvider>();
+    final success = await authProvider.signInWithApple(
+      identityToken: credential.identityToken,
+      authorizationCode: credential.authorizationCode,
+    );
+    if (!success && context.mounted) {
+      Util.showError(
+        scaffoldContext,
+        authProvider.error ?? l10n.appleSignInFailed,
+      );
     }
   }
 

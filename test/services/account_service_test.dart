@@ -18,6 +18,8 @@ import '../test_helpers/seq_logger_setup.dart';
 class FakeAccountApi extends AccountApi {
   int refreshCalls = 0;
   bool googleLoginShouldFail = false;
+  bool appleLoginShouldFail = false;
+  Map<String, dynamic>? appleLoginRequest;
   Map<String, dynamic>? deleteConfirmation;
   bool deleteAccountShouldFail = false;
 
@@ -49,6 +51,29 @@ class FakeAccountApi extends AccountApi {
         'successful': true,
         'data': {'token': 'fresh-google-token'},
       },
+    );
+  }
+
+  @override
+  Future<Response> appleLogin({
+    required String identityToken,
+    required String authorizationCode,
+  }) async {
+    appleLoginRequest = {
+      'idToken': identityToken,
+      'authorizationCode': authorizationCode,
+    };
+    return Response<dynamic>(
+      requestOptions: RequestOptions(path: '/Account/AppleLogin'),
+      data: appleLoginShouldFail
+          ? {
+              'successful': false,
+              'message': 'Invalid Apple credential',
+            }
+          : {
+              'successful': true,
+              'data': {'token': 'fresh-apple-token'},
+            },
     );
   }
 
@@ -224,6 +249,37 @@ void main() {
 
       expect(() => accountService.googleLogin('bad-id-token'),
           throwsA(isA<ApiException>()));
+    });
+
+    test('appleLogin sends both credentials and stores the returned token',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+
+      await accountService.appleLogin(
+        identityToken: 'apple-identity-token',
+        authorizationCode: 'apple-authorization-code',
+      );
+
+      expect(fakeAccountApi.appleLoginRequest, {
+        'idToken': 'apple-identity-token',
+        'authorizationCode': 'apple-authorization-code',
+      });
+      expect(
+        fakeUserSettingsService.tokenSeenDuringGetAll,
+        'fresh-apple-token',
+      );
+    });
+
+    test('appleLogin throws ApiException on failure', () async {
+      fakeAccountApi.appleLoginShouldFail = true;
+
+      await expectLater(
+        accountService.appleLogin(
+          identityToken: 'bad-identity-token',
+          authorizationCode: 'bad-authorization-code',
+        ),
+        throwsA(isA<ApiException>()),
+      );
     });
 
     test(

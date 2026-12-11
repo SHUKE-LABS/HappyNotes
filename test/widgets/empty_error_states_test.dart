@@ -255,6 +255,13 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   Future<bool> signInWithGoogle(String idToken) async => false;
 
   @override
+  Future<bool> signInWithApple({
+    required String identityToken,
+    required String authorizationCode,
+  }) async =>
+      false;
+
+  @override
   Future<bool> deleteAccount({String? password, String? idToken}) async =>
       false;
 

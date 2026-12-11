@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/screens/settings/delete_account_page.dart';
+import 'package:happy_notes/services/apple_auth_service.dart';
 import 'package:happy_notes/services/google_auth_service.dart';
 import 'package:provider/provider.dart';
 
@@ -52,6 +53,13 @@ class FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   Future<bool> signInWithGoogle(String idToken) async => false;
 
   @override
+  Future<bool> signInWithApple({
+    required String identityToken,
+    required String authorizationCode,
+  }) async =>
+      false;
+
+  @override
   Future<bool> deleteAccount({String? password, String? idToken}) async {
     deleteCalls++;
     lastPassword = password;
@@ -92,6 +100,28 @@ class FakeGoogleAuthService extends GoogleAuthService {
   }
 }
 
+class FakeAppleAuthService extends AppleAuthService {
+  bool available = false;
+  bool canceled = false;
+  Object? failure;
+  int signInCalls = 0;
+
+  @override
+  bool get isAvailable => available;
+
+  @override
+  Future<AppleAuthCredential?> signInWithButton() async {
+    signInCalls++;
+    if (failure != null) throw failure!;
+    return canceled
+        ? null
+        : const AppleAuthCredential(
+            identityToken: 'fresh-apple-identity-token',
+            authorizationCode: 'fresh-apple-authorization-code',
+          );
+  }
+}
+
 class AuthSwitchHome extends StatelessWidget {
   const AuthSwitchHome({super.key});
 
@@ -119,12 +149,15 @@ class AuthSwitchHome extends StatelessWidget {
 
 void main() {
   late FakeGoogleAuthService googleAuthService;
+  late FakeAppleAuthService appleAuthService;
 
   setUp(() async {
     setupSeqLoggerForTesting();
     await GetIt.instance.reset();
     googleAuthService = FakeGoogleAuthService();
+    appleAuthService = FakeAppleAuthService();
     GetIt.instance.registerSingleton<GoogleAuthService>(googleAuthService);
+    GetIt.instance.registerSingleton<AppleAuthService>(appleAuthService);
   });
 
   tearDown(() async {
@@ -265,6 +298,47 @@ void main() {
       findsOneWidget,
     );
     expect(authProvider.deleteCalls, 0);
+  });
+
+  testWidgets('submits only the Apple identity token for Apple deletion',
+      (tester) async {
+    appleAuthService.available = true;
+    final authProvider = FakeAuthProvider();
+    await pumpPage(tester, authProvider);
+
+    await tester.tap(find.text('Confirm with Apple'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign in with Apple'));
+    await tester.tap(find.text('Sign in with Apple'));
+    await tester.pumpAndSettle();
+    await confirmDeletion(tester);
+
+    expect(appleAuthService.signInCalls, 1);
+    expect(authProvider.deleteCalls, 1);
+    expect(authProvider.lastIdToken, 'fresh-apple-identity-token');
+    expect(authProvider.lastDeleteBody, {
+      'idToken': 'fresh-apple-identity-token',
+    });
+    expect(authProvider.isAuthenticated, isFalse);
+  });
+
+  testWidgets('does not delete when Apple sign-in is canceled', (tester) async {
+    appleAuthService
+      ..available = true
+      ..canceled = true;
+    final authProvider = FakeAuthProvider();
+    await pumpPage(tester, authProvider);
+
+    await tester.tap(find.text('Confirm with Apple'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sign in with Apple'));
+    await tester.tap(find.text('Sign in with Apple'));
+    await tester.pumpAndSettle();
+
+    expect(appleAuthService.signInCalls, 1);
+    expect(authProvider.deleteCalls, 0);
+    expect(authProvider.isAuthenticated, isTrue);
+    expect(find.text('Apple sign-in was canceled.'), findsOneWidget);
   });
 
   testWidgets('returns to the sign-in screen after password deletion',

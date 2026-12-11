@@ -8,6 +8,7 @@ import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/providers/app_state_provider.dart';
+import 'package:happy_notes/services/apple_auth_service.dart';
 import 'package:happy_notes/apis/notes_api.dart';
 import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
@@ -29,9 +30,18 @@ void registerTestMocks() {
 
 /// Initializes DI and wraps [child] in the full provider tree as in main.dart.
 /// Use in widget tests to ensure all dependencies are registered.
-Widget buildWidgetTestHarness(Widget child) {
+Widget buildWidgetTestHarness(
+  Widget child, {
+  AppleAuthService? appleAuthService,
+}) {
   di.init();
   setupSeqLoggerForTesting();
+  if (appleAuthService != null) {
+    if (di.locator.isRegistered<AppleAuthService>()) {
+      di.locator.unregister<AppleAuthService>();
+    }
+    di.locator.registerSingleton<AppleAuthService>(appleAuthService);
+  }
   return MultiProvider(
     providers: [
       ChangeNotifierProvider(create: (_) => AuthProvider()),

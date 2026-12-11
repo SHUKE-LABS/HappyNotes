@@ -48,6 +48,23 @@ class AccountService {
     return apiResult;
   }
 
+  Future<dynamic> appleLogin({
+    required String identityToken,
+    required String authorizationCode,
+  }) async {
+    final apiResult = (await _accountApi.appleLogin(
+      identityToken: identityToken,
+      authorizationCode: authorizationCode,
+    ))
+        .data;
+    if (apiResult['successful']) {
+      await _storeToken(apiResult['data']['token']);
+    } else {
+      throw ApiException(apiResult);
+    }
+    return apiResult;
+  }
+
   Future<dynamic> deleteAccount({String? password, String? idToken}) async {
     final confirmation = <String, dynamic>{};
     if (password != null && password.isNotEmpty) {
