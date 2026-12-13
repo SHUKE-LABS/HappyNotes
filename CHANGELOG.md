@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.25.5 (2026-12-13)
+
+### Docs
+- docs: add iOS listing screenshots for issue 223 (#224)
+
 ## v2.25.4 … v2.25.3 (2026-12-12)
 
 ### Fixes
