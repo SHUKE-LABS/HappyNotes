@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.25.6 (2026-12-17)
+
+### Other Changes
+- fix/issue 225 listing screenshots (#226)
+
 ## v2.25.5 (2026-12-13)
 
 ### Docs
