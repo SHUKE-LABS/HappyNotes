@@ -68,7 +68,7 @@ class HappyTheme {
         foregroundColor: colors.ink,
         surfaceTintColor: colors.background,
         elevation: 0,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: textTheme.titleLarge?.copyWith(color: colors.ink),
       ),
       cardTheme: CardThemeData(
         color: colors.card,

@@ -357,7 +357,7 @@ void main() {
     publicModel.dispose();
   });
 
-  testWidgets('private new-note title uses private accent token',
+  testWidgets('private new-note title uses readable ink and privacy signals',
       (tester) async {
     await _resetDependencies();
     await _pump(tester, const NewNote(isPrivate: true));
@@ -368,10 +368,13 @@ void main() {
           matching: find.byType(Text),
         ))
         .single;
-    expect(privateTitle.style?.color, colors.privateAccent);
+    expect(privateTitle.style?.color, colors.ink);
+    expect(find.text('Private note'), findsOneWidget);
+    expect(find.byIcon(Icons.lock), findsOneWidget);
   });
 
-  testWidgets('public new-note title uses public accent token', (tester) async {
+  testWidgets('public new-note title uses readable ink and public signal',
+      (tester) async {
     await _resetDependencies();
     await _pump(tester, const NewNote(isPrivate: false));
     await tester.pump();
@@ -381,7 +384,8 @@ void main() {
           matching: find.byType(Text),
         ))
         .single;
-    expect(publicTitle.style?.color, colors.accent);
+    expect(publicTitle.style?.color, colors.ink);
+    expect(find.text('Public note'), findsOneWidget);
   });
 
   testWidgets('private detail title uses private accent token', (tester) async {
