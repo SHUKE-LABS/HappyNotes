@@ -125,6 +125,13 @@ void main() {
     expect(find.byIcon(Icons.lock), findsOneWidget);
   });
 
+  testWidgets('uses readable ink for the editor AppBar title', (tester) async {
+    await pumpNewNote(tester, const NewNote(isPrivate: false));
+
+    final title = tester.widget<Text>(find.text('Public note'));
+    expect(title.style?.color, HappyColors.light.ink);
+  });
+
   testWidgets('uses the Chinese calendar order in dated title', (tester) async {
     await pumpNewNote(
       tester,

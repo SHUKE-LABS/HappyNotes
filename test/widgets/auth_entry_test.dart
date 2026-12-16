@@ -10,12 +10,12 @@ import 'package:happy_notes/screens/account/registration.dart';
 import 'package:happy_notes/screens/initial_page.dart';
 import 'package:happy_notes/screens/main_menu.dart';
 import 'package:happy_notes/services/apple_auth_service.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:happy_notes/widgets/sparrow.dart';
 import 'package:happy_notes/widgets/state_message.dart';
 import 'package:provider/provider.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../test_helpers/widget_test_harness.dart';
 

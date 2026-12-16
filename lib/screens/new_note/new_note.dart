@@ -272,9 +272,7 @@ class NewNoteState extends State<NewNote> {
                     return Text(
                       _getNoteTitle(context, noteModel),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: noteModel.isPrivate
-                                ? colors.privateAccent
-                                : colors.accent,
+                            color: colors.ink,
                           ),
                     );
                   },
