@@ -168,7 +168,7 @@ void main() {
     await tester.tap(find.text('M↓'));
     await tester.pump();
     await tester.enterText(find.byKey(_noteEditorKey), _markdownSample);
-    await tester.pump();
+    await tester.pumpAndSettle();
     _expectViewport(tester, profile.logicalViewport);
     await captureAppScreenshot(
       tester,
