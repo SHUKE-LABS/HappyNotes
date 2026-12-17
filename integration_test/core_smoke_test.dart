@@ -22,12 +22,9 @@ const _evidenceEnvironmentKey = 'HAPPYNOTES_E2E_EVIDENCE_DIR';
 const _loginUsernameKey = ValueKey<String>('e2e-login-username');
 const _loginPasswordKey = ValueKey<String>('e2e-login-password');
 const _loginSubmitKey = ValueKey<String>('e2e-login-submit');
-const _searchNavigationKey = ValueKey<String>('e2e-nav-search');
 const _newNoteEntryKey = ValueKey<String>('e2e-new-note-entry');
 const _noteEditorKey = ValueKey<String>('e2e-note-editor');
 const _noteSaveKey = ValueKey<String>('e2e-note-save');
-const _searchEntryKey = ValueKey<String>('e2e-search-entry');
-const _searchResultsKey = ValueKey<String>('e2e-search-results-page');
 
 const _uploadFixturePath = 'integration_test/fixtures/upload_smoke.png';
 const _uploadFixtureMd5 = '18609e09dd597923184b72ab83f2dddd';
@@ -87,16 +84,16 @@ void main() {
     await captureAppScreenshot(tester, evidenceDirectory, '03-image-uploaded');
 
     await tester.tap(find.byKey(_noteSaveKey));
-    await pumpUntilFound(tester, _noteListContent(noteContent),
+    await pumpUntilFound(tester, noteListContent(noteContent),
         timeout: const Duration(seconds: 60));
     await captureAppScreenshot(tester, evidenceDirectory, '04-note-created');
 
-    await _openSearchTab(tester);
-    await _searchUntilFound(tester, noteContent);
+    await openSearchTab(tester);
+    await searchUntilFound(tester, noteContent);
     await tester.pumpAndSettle();
     await captureAppScreenshot(tester, evidenceDirectory, '05-search-results');
 
-    final searchResultsPage = find.byKey(_searchResultsKey);
+    final searchResultsPage = find.byKey(e2eSearchResultsKey);
     final searchProvider = Provider.of<SearchProvider>(
       tester.element(searchResultsPage),
       listen: false,
@@ -109,10 +106,10 @@ void main() {
     expect(savedNote.content, contains(_uploadFixtureMd5));
     expect(savedNote.content, contains(imageMarkdown));
 
-    final searchResult = _searchResultText(noteContent);
+    final searchResult = searchResultText(noteContent);
     final noteItem = find.ancestor(
       of: searchResult,
-      matching: _noteListItems(),
+      matching: noteListItems(),
     );
     expect(noteItem, findsOneWidget);
     final slidable = find.ancestor(
@@ -129,7 +126,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final deleteAction = find.descendant(
-      of: find.byKey(_searchResultsKey),
+      of: find.byKey(e2eSearchResultsKey),
       matching: find.text('Delete'),
     );
     expect(deleteAction, findsOneWidget);
@@ -175,78 +172,4 @@ Future<String> _uploadFixture() async {
     );
   }
   return imageMarkdown!;
-}
-
-Future<void> _openSearchTab(WidgetTester tester) async {
-  final searchNavigation = find.byKey(_searchNavigationKey);
-  await pumpUntilFound(tester, searchNavigation);
-  expect(searchNavigation, findsOneWidget);
-  await tester.tap(searchNavigation);
-  await pumpUntilFound(tester, find.byKey(_searchEntryKey));
-}
-
-Future<void> _searchUntilFound(WidgetTester tester, String query) async {
-  final deadline = DateTime.now().add(const Duration(seconds: 90));
-  final searchEntry = find.byKey(_searchEntryKey);
-
-  while (DateTime.now().isBefore(deadline)) {
-    await tester.tap(searchEntry);
-    await tester.enterText(searchEntry, query);
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await pumpUntil(
-      tester,
-      () =>
-          find.byKey(_searchResultsKey).evaluate().isNotEmpty &&
-          (_searchResultText(query).evaluate().isNotEmpty ||
-              find
-                  .descendant(
-                    of: find.byKey(_searchResultsKey),
-                    matching: find.text('No notes found matching your query.'),
-                  )
-                  .evaluate()
-                  .isNotEmpty),
-      timeout: const Duration(seconds: 30),
-    );
-
-    if (_searchResultText(query).evaluate().isNotEmpty) {
-      return;
-    }
-
-    final searchResultsPage = find.byKey(_searchResultsKey);
-    Navigator.of(tester.element(searchResultsPage)).pop();
-    await pumpUntil(
-      tester,
-      () =>
-          searchResultsPage.evaluate().isEmpty &&
-          searchEntry.evaluate().isNotEmpty,
-      timeout: const Duration(seconds: 5),
-    );
-    await tester.ensureVisible(searchEntry);
-    await tester.pump();
-  }
-
-  throw TestFailure(
-      'Timed out waiting for the note to appear in search results');
-}
-
-Finder _searchResultText(String query) {
-  return find.descendant(
-    of: find.byKey(_searchResultsKey),
-    matching: _noteListContent(query),
-  );
-}
-
-Finder _noteListContent(String query) {
-  return find.descendant(
-    of: _noteListItems(),
-    matching: find.textContaining(query),
-  );
-}
-
-Finder _noteListItems() {
-  return find.byWidgetPredicate((widget) {
-    final key = widget.key;
-    return key is ValueKey<String> &&
-        key.value.startsWith('e2e-note-list-item-');
-  });
 }

@@ -13,6 +13,7 @@ const _usernameEnvironmentKey = 'LISTING_USERNAME';
 const _passwordEnvironmentKey = 'LISTING_PASSWORD';
 const _captureDateEnvironmentKey = 'LISTING_CAPTURE_DATE';
 const _evidenceEnvironmentKey = 'LISTING_CAPTURE_EVIDENCE_DIR';
+const _profileEnvironmentKey = 'LISTING_CAPTURE_PROFILE';
 
 const _loginUsernameKey = ValueKey<String>('e2e-login-username');
 const _loginPasswordKey = ValueKey<String>('e2e-login-password');
@@ -20,9 +21,36 @@ const _loginSubmitKey = ValueKey<String>('e2e-login-submit');
 const _newNoteEntryKey = ValueKey<String>('e2e-new-note-entry');
 const _noteEditorKey = ValueKey<String>('e2e-note-editor');
 
-const _logicalViewport = Size(440, 897);
-const _physicalViewport = Size(1320, 2691);
-const _pixelRatio = 3.0;
+class _ListingCaptureProfile {
+  final String name;
+  final Size logicalViewport;
+  final Size physicalViewport;
+  final double pixelRatio;
+
+  const _ListingCaptureProfile({
+    required this.name,
+    required this.logicalViewport,
+    required this.physicalViewport,
+    required this.pixelRatio,
+  });
+
+  String outputName(String scene) =>
+      name == 'iphone-6.9' ? '$scene.raw' : '$name-$scene';
+}
+
+const _iphoneProfile = _ListingCaptureProfile(
+  name: 'iphone-6.9',
+  logicalViewport: Size(440, 897),
+  physicalViewport: Size(1320, 2691),
+  pixelRatio: 3.0,
+);
+
+const _ipadProfile = _ListingCaptureProfile(
+  name: 'ipad-13',
+  logicalViewport: Size(1032, 1376),
+  physicalViewport: Size(2064, 2752),
+  pixelRatio: 2.0,
+);
 
 const _markdownSample = '''# A gentle Saturday
 
@@ -40,7 +68,7 @@ void main() {
   final evidencePath = Platform.environment[_evidenceEnvironmentKey];
   if (evidencePath == null || evidencePath.isEmpty) {
     testWidgets(
-      'listing capture is opt-in through tool/listings/run.sh',
+      'listing capture is opt-in through tool/listings/run.sh or run_ipad.sh',
       (tester) async {},
       skip: true,
     );
@@ -49,7 +77,9 @@ void main() {
 
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('capture listing scenes from the real Flutter UI', (tester) async {
+  testWidgets('capture listing scenes from the real Flutter UI',
+      (tester) async {
+    final profile = _captureProfile();
     final username = requiredEnvironment(_usernameEnvironmentKey);
     final password = requiredEnvironment(_passwordEnvironmentKey);
     final captureDate =
@@ -58,8 +88,8 @@ void main() {
     await evidenceDirectory.create(recursive: true);
 
     final view = tester.view;
-    view.physicalSize = _physicalViewport;
-    view.devicePixelRatio = _pixelRatio;
+    view.physicalSize = profile.physicalViewport;
+    view.devicePixelRatio = profile.pixelRatio;
     addTearDown(() {
       view.resetPhysicalSize();
       view.resetDevicePixelRatio();
@@ -98,12 +128,12 @@ void main() {
       find.textContaining('Golden-hour walk'),
       timeout: const Duration(seconds: 60),
     );
-    _expectViewport(tester);
+    _expectViewport(tester, profile.logicalViewport);
     await captureAppScreenshot(
       tester,
       evidenceDirectory,
-      'day-view.raw',
-      pixelRatio: _pixelRatio,
+      profile.outputName('day-view'),
+      pixelRatio: profile.pixelRatio,
     );
 
     await tester.tap(find.text('Add Memory'));
@@ -116,12 +146,12 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byKey(_noteEditorKey), _markdownSample);
     await tester.pump();
-    _expectViewport(tester);
+    _expectViewport(tester, profile.logicalViewport);
     await captureAppScreenshot(
       tester,
       evidenceDirectory,
-      'note-editor.raw',
-      pixelRatio: _pixelRatio,
+      profile.outputName('note-editor'),
+      pixelRatio: profile.pixelRatio,
     );
 
     await tester.pageBack();
@@ -143,31 +173,59 @@ void main() {
       find.byTooltip('Previous Day'),
       timeout: const Duration(seconds: 30),
     );
-    await pumpUntilFound(
-      tester,
-      find.byType(BottomNavigationBar),
-      timeout: const Duration(seconds: 30),
-    );
-    await tester.tap(find.text('Tags'));
+    final tagsNavigation = find.text('Tags');
+    await pumpUntilFound(tester, tagsNavigation,
+        timeout: const Duration(seconds: 30));
+    expect(tagsNavigation, findsOneWidget);
+    await tester.tap(tagsNavigation);
     await pumpUntilFound(
       tester,
       find.text('walks'),
       timeout: const Duration(seconds: 90),
     );
-    _expectViewport(tester);
+    _expectViewport(tester, profile.logicalViewport);
     await captureAppScreenshot(
       tester,
       evidenceDirectory,
-      'tags.raw',
-      pixelRatio: _pixelRatio,
+      profile.outputName('tags'),
+      pixelRatio: profile.pixelRatio,
     );
 
+    const searchQuery = 'Golden-hour walk';
+    await openSearchTab(tester);
+    await searchUntilFound(tester, searchQuery);
+    expect(
+      searchResultText(searchQuery),
+      findsAtLeastNWidgets(1),
+      reason: 'the listing search capture must show a real seeded result',
+    );
+    await tester.pumpAndSettle();
+    _expectViewport(tester, profile.logicalViewport);
+    await captureAppScreenshot(
+      tester,
+      evidenceDirectory,
+      profile.outputName('search'),
+      pixelRatio: profile.pixelRatio,
+    );
   });
 }
 
-void _expectViewport(WidgetTester tester) {
+_ListingCaptureProfile _captureProfile() {
+  switch (Platform.environment[_profileEnvironmentKey] ?? _iphoneProfile.name) {
+    case 'iphone-6.9':
+      return _iphoneProfile;
+    case 'ipad-13':
+      return _ipadProfile;
+    default:
+      throw StateError(
+        '$_profileEnvironmentKey must be iphone-6.9 or ipad-13',
+      );
+  }
+}
+
+void _expectViewport(WidgetTester tester, Size logicalViewport) {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(appBoundaryKey),
   );
-  expect(boundary.size, _logicalViewport);
+  expect(boundary.size, logicalViewport);
 }
