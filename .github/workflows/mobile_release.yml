@@ -179,7 +179,12 @@ jobs:
 
   ios:
     name: Build iOS IPA and upload to TestFlight
-    runs-on: xcode-27
+    runs-on: [self-hosted, macOS, ARM64, macmini]
+    env:
+      SIGNING_KEYCHAIN_PATH: ${{ runner.temp }}/happynotes-signing.keychain-db
+      SIGNING_KEYCHAIN_LIST_FILE: ${{ runner.temp }}/happynotes-original-keychains.txt
+      SIGNING_DEFAULT_KEYCHAIN_FILE: ${{ runner.temp }}/happynotes-original-default-keychain.txt
+      SIGNING_KEYCHAIN_STATE_MARKER: ${{ runner.temp }}/happynotes-signing-state-saved
 
     steps:
       - name: Validate release tag
@@ -203,17 +208,18 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
+      - name: Configure macmini tool paths
+        run: |
+          printf '%s\n' '/opt/homebrew/bin' >> "${GITHUB_PATH}"
+          command -v ruby
+          command -v pod
+
       - name: Fetch default branch release helpers
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: git fetch --no-tags origin "refs/heads/${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
 
-      - name: Select Xcode 27.2
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '27.2'
-
-      - name: Report selected Xcode and iOS SDK
+      - name: Report Apple toolchain and iOS SDK
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
@@ -267,6 +273,39 @@ jobs:
           flutter build ios --config-only --release \
             --build-name="${RELEASE_TAG#v}" \
             --build-number="${BUILD_NUMBER}"
+
+      - name: Prepare temporary signing keychain
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          security list-keychains -d user > "${SIGNING_KEYCHAIN_LIST_FILE}"
+          security default-keychain -d user > "${SIGNING_DEFAULT_KEYCHAIN_FILE}"
+
+          keychains=()
+          while IFS= read -r keychain; do
+            if [[ -n "${keychain}" ]]; then
+              keychains+=("${keychain}")
+            fi
+          done < <(sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p' "${SIGNING_KEYCHAIN_LIST_FILE}")
+
+          if ((${#keychains[@]} == 0)); then
+            echo 'no existing user keychains were found; refusing to alter the runner' >&2
+            exit 1
+          fi
+
+          if [[ -e "${SIGNING_KEYCHAIN_PATH}" ]]; then
+            echo "temporary signing keychain already exists: ${SIGNING_KEYCHAIN_PATH}" >&2
+            exit 1
+          fi
+
+          : > "${SIGNING_KEYCHAIN_STATE_MARKER}"
+          keychain_password="$(uuidgen)"
+          security create-keychain -p "${keychain_password}" "${SIGNING_KEYCHAIN_PATH}"
+          security set-keychain-settings -lut 21600 "${SIGNING_KEYCHAIN_PATH}"
+          security unlock-keychain -p "${keychain_password}" "${SIGNING_KEYCHAIN_PATH}"
+          security list-keychains -d user -s "${SIGNING_KEYCHAIN_PATH}" "${keychains[@]}"
+          security default-keychain -d user -s "${SIGNING_KEYCHAIN_PATH}"
 
       - name: Archive unsigned iOS app
         id: ios_archive
@@ -380,8 +419,110 @@ jobs:
             30 \
             "${GITHUB_STEP_SUMMARY}"
 
-      - name: Remove App Store Connect API key
+      - name: Remove temporary signing state
         if: ${{ always() }}
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-        run: rm -f "${RUNNER_TEMP}/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+        shell: bash
+        run: |
+          set +e
+          cleanup_status=0
+
+          restore_keychains=()
+          if [[ -f "${SIGNING_KEYCHAIN_STATE_MARKER}" ]]; then
+            while IFS= read -r keychain; do
+              if [[ -n "${keychain}" ]]; then
+                restore_keychains+=("${keychain}")
+              fi
+            done < <(sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p' "${SIGNING_KEYCHAIN_LIST_FILE}")
+
+            if ((${#restore_keychains[@]} > 0)); then
+              security list-keychains -d user -s "${restore_keychains[@]}" || cleanup_status=1
+            else
+              echo 'saved keychain list was empty; skipping keychain-list restore' >&2
+              cleanup_status=1
+            fi
+
+            original_default_keychain="$(sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p' "${SIGNING_DEFAULT_KEYCHAIN_FILE}" | sed -n '1p')"
+            if [[ -n "${original_default_keychain}" ]]; then
+              security default-keychain -d user -s "${original_default_keychain}" || cleanup_status=1
+            else
+              echo 'saved default keychain was empty; skipping default-keychain restore' >&2
+              cleanup_status=1
+            fi
+          else
+            echo 'original keychain state was not saved; skipping keychain restore'
+          fi
+
+          if [[ -f "${SIGNING_KEYCHAIN_STATE_MARKER}" && -e "${SIGNING_KEYCHAIN_PATH}" ]]; then
+            security delete-keychain "${SIGNING_KEYCHAIN_PATH}" || cleanup_status=1
+          fi
+
+          rm -f "${RUNNER_TEMP}/AuthKey_"*.p8
+          if [[ -n "${APP_STORE_CONNECT_KEY_ID:-}" ]]; then
+            app_store_key_name="AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+            app_store_key_paths=(
+              "${HOME}/private_keys/${app_store_key_name}"
+              "${HOME}/.private_keys/${app_store_key_name}"
+              "${HOME}/.appstoreconnect/private_keys/${app_store_key_name}"
+            )
+            for app_store_key_path in "${app_store_key_paths[@]}"; do
+              rm -f "${app_store_key_path}"
+            done
+            for app_store_key_path in "${app_store_key_paths[@]}"; do
+              if [[ -e "${app_store_key_path}" ]]; then
+                echo "App Store Connect key remains: ${app_store_key_path}" >&2
+                cleanup_status=1
+              fi
+            done
+          fi
+
+          rm -f "${GITHUB_WORKSPACE}/.env"
+          rm -rf "${GITHUB_WORKSPACE}/build/ios"
+          find "${GITHUB_WORKSPACE}" -type f \( \
+            -name '*.p8' -o \
+            -name '*.p12' -o \
+            -name '*.mobileprovision' \
+          \) -print -delete
+
+          remaining_workspace_secrets="$(find "${GITHUB_WORKSPACE}" -type f \( \
+            -name '*.p8' -o \
+            -name '*.p12' -o \
+            -name '*.mobileprovision' \
+          \) -print)"
+          if [[ -n "${remaining_workspace_secrets}" ]]; then
+            echo 'sensitive files remain in the workspace:' >&2
+            printf '%s\n' "${remaining_workspace_secrets}" >&2
+            cleanup_status=1
+          else
+            echo 'workspace sensitive-file check: clean'
+          fi
+
+          if [[ -e "${SIGNING_KEYCHAIN_PATH}" ]]; then
+            echo "temporary keychain remains: ${SIGNING_KEYCHAIN_PATH}" >&2
+            cleanup_status=1
+          else
+            echo 'temporary keychain check: removed'
+          fi
+
+          if [[ -f "${SIGNING_KEYCHAIN_STATE_MARKER}" ]]; then
+            restored_keychains="$(security list-keychains -d user 2>&1)"
+            security_list_status=$?
+            printf '%s\n' "${restored_keychains}"
+            if ((security_list_status != 0)); then
+              echo 'unable to inspect the restored user keychain search list' >&2
+              cleanup_status=1
+            elif [[ "${restored_keychains}" == *"${SIGNING_KEYCHAIN_PATH}"* ]]; then
+              echo 'temporary keychain remains in the user search list' >&2
+              cleanup_status=1
+            else
+              echo 'user keychain search-list check: restored'
+            fi
+          fi
+
+          rm -f \
+            "${SIGNING_KEYCHAIN_LIST_FILE}" \
+            "${SIGNING_DEFAULT_KEYCHAIN_FILE}" \
+            "${SIGNING_KEYCHAIN_STATE_MARKER}"
+
+          exit "${cleanup_status}"

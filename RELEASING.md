@@ -30,7 +30,11 @@ The iOS job uses automatic signing with the Team ID configured in the Xcode proj
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
-The job creates the archive without local code signing, then writes the `.p8` only to the runner's temporary directory for automatic App Store signing during export. It removes the key after the job and passes the same credentials to the TestFlight upload action. When the upload fails, the verdict step also reads the temporary key to query the matching App Store Connect `buildUploads` record.
+The iOS job runs on the self-hosted `[self-hosted, macOS, ARM64, macmini]` runner. That runner provides Xcode 27.3, Flutter 3.50.1, CocoaPods, and Homebrew Ruby; the workflow adds `/opt/homebrew/bin` to `PATH`, keeps `subosito/flutter-action` to select Flutter 3.50.x, and does not download or select an Apple toolchain image.
+
+Before signing, the job saves the runner user's keychain search list and default keychain in `RUNNER_TEMP`, creates a random-password keychain there, and makes it the default for the job. The archive is created without local code signing; the App Store signing export uses the temporary keychain and App Store Connect API key. The `.p8` is written to `RUNNER_TEMP` for export and the failed-upload verdict helper, while the upload action receives the secret contents directly.
+
+An `always()` cleanup restores the saved keychain state only when it was saved, deletes the temporary keychain, removes the `.p8` from `RUNNER_TEMP` and the App Store Connect action's known private-key directories, and removes `.env`, `build/ios`, and any `.p8`, `.p12`, or `.mobileprovision` files from the work directory. Xcode-managed provisioning profiles may live outside the work directory; the release check records `security list-keychains` output and the work-directory scan on issue #232.
 
 The Play upload commits the internal-track changes without sending them for review automatically. If Play Console shows changes waiting for review, the release owner must send them for review there.
 
