@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.25.10 … v2.25.8 (2026-12-18)
+## v2.25.11 … v2.25.8 (2026-12-18)
 
 ### Fixes
 - fix: precheck Pillow for listing capture (#235)
+- fix: initialize mobile release signing paths (#237)
 
 ### Other Changes
 - implement/issue 229 listing screenshots (#231)
