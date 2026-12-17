@@ -72,6 +72,7 @@ capture_date="$(jq -er '.captureDate' "$evidence_dir/seed.json")"
 api_base_url="${LISTING_API_BASE_URL:-https://staging-happynotes-api.dev.shukebeta.com}"
 img_base_url="${LISTING_IMG_BASE_URL:-https://staging-happynotes-img.dev.shukebeta.com}"
 uploader_base_url="${LISTING_UPLOADER_BASE_URL:-https://staging-happynotes-img-uploader.dev.shukebeta.com}"
+capture_define_file="$run_tmp_dir/listing-capture.env"
 
 cat >"$env_file" <<EOF
 API_BASE_URL=$api_base_url
@@ -85,6 +86,14 @@ EOF
 export LISTING_CAPTURE_DATE="$capture_date"
 export LISTING_CAPTURE_PROFILE="ipad-13"
 export LISTING_CAPTURE_EVIDENCE_DIR="$raw_dir"
+cat >"$capture_define_file" <<EOF
+LISTING_USERNAME=$LISTING_USERNAME
+LISTING_PASSWORD=$LISTING_PASSWORD
+LISTING_CAPTURE_DATE=$capture_date
+LISTING_CAPTURE_PROFILE=ipad-13
+LISTING_CAPTURE_EVIDENCE_DIR=$raw_dir
+LISTING_CAPTURE_USE_DRIVER=true
+EOF
 
 device_state="$(
   xcrun simctl list devices --json |
@@ -100,7 +109,11 @@ printf 'listing iPad capture: rendering 2064x2752 app-body scenes on %s\n' \
   "$simulator_name"
 runner_log="$evidence_dir/ipad-runner.log"
 set +e
-flutter test integration_test/listing_capture_test.dart -d "$simulator_udid" \
+flutter drive \
+  --driver=test_driver/listing_capture.dart \
+  --target=integration_test/listing_capture_test.dart \
+  -d "$simulator_udid" \
+  --dart-define-from-file="$capture_define_file" \
   >"$runner_log" 2>&1
 status=$?
 set -e

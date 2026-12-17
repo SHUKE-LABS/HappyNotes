@@ -33,7 +33,9 @@ no iOS system status bar; `compose_status_bar.py` creates the 1320x2868 final
 canvas from the committed clean `assets/iphone-6.9-status-bar.png` strip and
 the untouched Flutter body. The iPad profile renders a 1032x1376 logical
 app-body viewport at 2x, producing direct 2064x2752 PNGs without reusing the
-iPhone status-bar strip.
+iPhone status-bar strip. The macOS runner uses the official integration-test
+screenshot driver to return each native simulator capture to the host; it does
+not compose the iPhone strip onto iPad images.
 
 Both profiles capture day view, Markdown editor, tags, and a search result
 from the seeded account. Validate the committed set with:

@@ -4,11 +4,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
 
 const appBoundaryKey = ValueKey<String>('e2e-app-boundary');
 const e2eSearchNavigationKey = ValueKey<String>('e2e-nav-search');
 const e2eSearchEntryKey = ValueKey<String>('e2e-search-entry');
 const e2eSearchResultsKey = ValueKey<String>('e2e-search-results-page');
+const _useScreenshotDriver = bool.fromEnvironment(
+  'LISTING_CAPTURE_USE_DRIVER',
+);
 
 String requiredEnvironment(String key) {
   final value = Platform.environment[key];
@@ -62,6 +66,11 @@ Future<void> captureAppScreenshot(
   String name, {
   double pixelRatio = 1.0,
 }) async {
+  if (_useScreenshotDriver) {
+    await IntegrationTestWidgetsFlutterBinding.instance.takeScreenshot(name);
+    return;
+  }
+
   final boundaryFinder = find.byKey(appBoundaryKey);
   expect(boundaryFinder, findsOneWidget);
 

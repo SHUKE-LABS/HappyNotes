@@ -14,6 +14,14 @@ const _passwordEnvironmentKey = 'LISTING_PASSWORD';
 const _captureDateEnvironmentKey = 'LISTING_CAPTURE_DATE';
 const _evidenceEnvironmentKey = 'LISTING_CAPTURE_EVIDENCE_DIR';
 const _profileEnvironmentKey = 'LISTING_CAPTURE_PROFILE';
+const _useDriverEnvironmentKey = 'LISTING_CAPTURE_USE_DRIVER';
+
+const _definedUsername = String.fromEnvironment(_usernameEnvironmentKey);
+const _definedPassword = String.fromEnvironment(_passwordEnvironmentKey);
+const _definedCaptureDate = String.fromEnvironment(_captureDateEnvironmentKey);
+const _definedEvidencePath = String.fromEnvironment(_evidenceEnvironmentKey);
+const _definedProfile = String.fromEnvironment(_profileEnvironmentKey);
+const _definedUseDriver = bool.fromEnvironment(_useDriverEnvironmentKey);
 
 const _loginUsernameKey = ValueKey<String>('e2e-login-username');
 const _loginPasswordKey = ValueKey<String>('e2e-login-password');
@@ -65,8 +73,12 @@ const _markdownSample = '''# A gentle Saturday
 #journaling #weekend''';
 
 void main() {
-  final evidencePath = Platform.environment[_evidenceEnvironmentKey];
-  if (evidencePath == null || evidencePath.isEmpty) {
+  const useScreenshotDriver = _definedUseDriver;
+  final evidencePath = _captureValue(
+    _evidenceEnvironmentKey,
+    _definedEvidencePath,
+  );
+  if ((evidencePath == null || evidencePath.isEmpty) && !useScreenshotDriver) {
     testWidgets(
       'listing capture is opt-in through tool/listings/run.sh or run_ipad.sh',
       (tester) async {},
@@ -80,12 +92,22 @@ void main() {
   testWidgets('capture listing scenes from the real Flutter UI',
       (tester) async {
     final profile = _captureProfile();
-    final username = requiredEnvironment(_usernameEnvironmentKey);
-    final password = requiredEnvironment(_passwordEnvironmentKey);
-    final captureDate =
-        DateTime.parse(requiredEnvironment(_captureDateEnvironmentKey));
-    final evidenceDirectory = Directory(evidencePath);
-    await evidenceDirectory.create(recursive: true);
+    final username = _requiredCaptureValue(
+      _usernameEnvironmentKey,
+      _definedUsername,
+    );
+    final password = _requiredCaptureValue(
+      _passwordEnvironmentKey,
+      _definedPassword,
+    );
+    final captureDate = DateTime.parse(_requiredCaptureValue(
+      _captureDateEnvironmentKey,
+      _definedCaptureDate,
+    ));
+    final evidenceDirectory = Directory(evidencePath ?? '.');
+    if (!useScreenshotDriver) {
+      await evidenceDirectory.create(recursive: true);
+    }
 
     final view = tester.view;
     view.physicalSize = profile.physicalViewport;
@@ -211,7 +233,8 @@ void main() {
 }
 
 _ListingCaptureProfile _captureProfile() {
-  switch (Platform.environment[_profileEnvironmentKey] ?? _iphoneProfile.name) {
+  switch (_captureValue(_profileEnvironmentKey, _definedProfile) ??
+      _iphoneProfile.name) {
     case 'iphone-6.9':
       return _iphoneProfile;
     case 'ipad-13':
@@ -221,6 +244,22 @@ _ListingCaptureProfile _captureProfile() {
         '$_profileEnvironmentKey must be iphone-6.9 or ipad-13',
       );
   }
+}
+
+String? _captureValue(String key, String definedValue) {
+  final environmentValue = Platform.environment[key];
+  if (environmentValue != null && environmentValue.isNotEmpty) {
+    return environmentValue;
+  }
+  return definedValue.isEmpty ? null : definedValue;
+}
+
+String _requiredCaptureValue(String key, String definedValue) {
+  final value = _captureValue(key, definedValue);
+  if (value == null || value.trim().isEmpty) {
+    throw StateError('$key must be set by the capture runner');
+  }
+  return value;
 }
 
 void _expectViewport(WidgetTester tester, Size logicalViewport) {
