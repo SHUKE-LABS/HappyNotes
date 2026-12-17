@@ -15,10 +15,11 @@ export LISTING_EVIDENCE_DIR="$(mktemp -d)"
 tool/listings/run.sh
 ```
 
-`seed_capture_account.sh` is idempotent for this ticket: it deletes prior
-notes containing the private `listing-227` marker for that account, then
-creates six fictional notes on one Pacific/Auckland capture date. It writes
-only note IDs, tags, the date, and the Markdown note ID to `seed.json`.
+`seed_capture_account.sh` is idempotent for this ticket: it deletes all notes
+from the dedicated capture account before creating six fictional notes on one
+Pacific/Auckland capture date. Use this script only with that disposable
+staging account. It writes only note IDs, tags, the date, and the Markdown
+note ID to `seed.json`.
 
 The capture test sets a 440x897 logical app-body viewport and renders it at 3x,
 so the Flutter `RepaintBoundary` produces 1320x2691 body pixels. Linux has no

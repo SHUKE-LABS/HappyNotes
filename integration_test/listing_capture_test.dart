@@ -19,7 +19,6 @@ const _loginPasswordKey = ValueKey<String>('e2e-login-password');
 const _loginSubmitKey = ValueKey<String>('e2e-login-submit');
 const _newNoteEntryKey = ValueKey<String>('e2e-new-note-entry');
 const _noteEditorKey = ValueKey<String>('e2e-note-editor');
-const _noteSaveKey = ValueKey<String>('e2e-note-save');
 
 const _logicalViewport = Size(440, 897);
 const _physicalViewport = Size(1320, 2691);
@@ -35,7 +34,7 @@ const _markdownSample = '''# A gentle Saturday
 
 > Small rituals make a day feel like yours.
 
-#journaling #weekend #listing-227''';
+#journaling #weekend''';
 
 void main() {
   final evidencePath = Platform.environment[_evidenceEnvironmentKey];
@@ -125,13 +124,13 @@ void main() {
       pixelRatio: _pixelRatio,
     );
 
-    await tester.tap(find.byKey(_noteSaveKey));
+    await tester.pageBack();
     await pumpUntilFound(
       tester,
-      find.text('OK'),
+      find.text('Unsaved changes'),
       timeout: const Duration(seconds: 30),
     );
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('Yes'));
     await pumpUntilAbsent(
       tester,
       find.byKey(_noteEditorKey),
@@ -139,12 +138,17 @@ void main() {
     );
 
     await tester.pageBack();
+    await pumpUntilAbsent(
+      tester,
+      find.byTooltip('Previous Day'),
+      timeout: const Duration(seconds: 30),
+    );
     await pumpUntilFound(
       tester,
       find.byType(BottomNavigationBar),
       timeout: const Duration(seconds: 30),
     );
-    await tester.tap(find.byIcon(Icons.sell_outlined));
+    await tester.tap(find.text('Tags'));
     await pumpUntilFound(
       tester,
       find.text('walks'),

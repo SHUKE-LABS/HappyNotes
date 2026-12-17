@@ -9,7 +9,6 @@ email="${LISTING_EMAIL:-${username}@example.invalid}"
 capture_date="${LISTING_CAPTURE_DATE:-$(TZ=Pacific/Auckland date +%F)}"
 timezone="${LISTING_TIMEZONE:-Pacific/Auckland}"
 evidence_dir="${LISTING_EVIDENCE_DIR:-tool/listings/out}"
-marker="listing-227"
 
 mkdir -p -- "$evidence_dir"
 
@@ -49,20 +48,19 @@ if [[ -z "$token" ]]; then
 fi
 
 auth_header="Authorization: Bearer $token"
-latest_response="$(curl --silent --show-error --fail --retry 2 --connect-timeout 10 \
-  --max-time 30 "$api_base_url/Notes/MyLatest/100/1" \
-  -H "$auth_header")"
-
-while IFS= read -r note_id; do
-  [[ -n "$note_id" ]] || continue
-  curl --silent --show-error --fail --retry 2 --connect-timeout 10 \
-    --max-time 30 -X DELETE "$api_base_url/Note/Delete/$note_id" \
-    -H "$auth_header" >/dev/null
-done < <(
-  jq -r --arg marker "$marker" \
-    '.data.dataList[]? | select((.content // "") | contains($marker)) | .id' \
-    <<<"$latest_response"
-)
+while :; do
+  latest_response="$(curl --silent --show-error --fail --retry 2 \
+    --connect-timeout 10 --max-time 30 \
+    "$api_base_url/Notes/MyLatest/100/1" -H "$auth_header")"
+  existing_note_ids="$(jq -r '.data.dataList[]?.id' <<<"$latest_response")"
+  [[ -n "$existing_note_ids" ]] || break
+  while IFS= read -r note_id; do
+    [[ -n "$note_id" ]] || continue
+    curl --silent --show-error --fail --retry 2 --connect-timeout 10 \
+      --max-time 30 -X DELETE "$api_base_url/Note/Delete/$note_id" \
+      -H "$auth_header" >/dev/null
+  done <<<"$existing_note_ids"
+done
 
 declare -a note_ids=()
 declare -a tag_names=(
@@ -97,17 +95,17 @@ post_note() {
 }
 
 post_note '09:10:00' false \
-  $'Golden-hour walk\n\nThe harbour turned copper after the rain. I took the long way home and saved a few quiet minutes for myself.\n\n#walks #photography #'"$marker"
+  $'Golden-hour walk\n\nThe harbour turned copper after the rain. I took the long way home and saved a few quiet minutes for myself.\n\n#walks #photography'
 post_note '10:25:00' false \
-  $'Market flowers\n\nA bright bunch of ranunculus, a warm loaf, and a conversation with the florist about early summer colours.\n\n#garden #nature #'"$marker"
+  $'Market flowers\n\nA bright bunch of ranunculus, a warm loaf, and a conversation with the florist about early summer colours.\n\n#garden #nature'
 post_note '11:40:00' true \
-  $'# A gentle Saturday\n\n**Three small joys**\n\n- Coffee on the balcony\n- A chapter before lunch\n- Time to make plans slowly\n\n> Small rituals make a day feel like yours.\n\n#journaling #weekend #'"$marker"
+  $'# A gentle Saturday\n\n**Three small joys**\n\n- Coffee on the balcony\n- A chapter before lunch\n- Time to make plans slowly\n\n> Small rituals make a day feel like yours.\n\n#journaling #weekend'
 post_note '13:05:00' false \
-  $'Reading list\n\nI want to revisit the essay on attention, then make a note of the sentence that stays with me.\n\n#reading #ideas #'"$marker"
+  $'Reading list\n\nI want to revisit the essay on attention, then make a note of the sentence that stays with me.\n\n#reading #ideas'
 post_note '15:20:00' false \
-  $'Screen-free morning\n\nTomorrow: leave the phone charging in the hall, walk to the bakery, and write the first page by hand.\n\n#habits #wellbeing #'"$marker"
+  $'Screen-free morning\n\nTomorrow: leave the phone charging in the hall, walk to the bakery, and write the first page by hand.\n\n#habits #wellbeing'
 post_note '18:45:00' false \
-  $'Weeknight recipe\n\nRoasted tomatoes, lemon, basil, and enough leftovers for tomorrow. The simple version was the best version.\n\n#recipes #weeknight #'"$marker"
+  $'Weeknight recipe\n\nRoasted tomatoes, lemon, basil, and enough leftovers for tomorrow. The simple version was the best version.\n\n#recipes #weeknight'
 
 metadata_path="$evidence_dir/seed.json"
 note_ids_json="$(printf '%s\n' "${note_ids[@]}" | jq -R . | jq -s .)"
@@ -115,11 +113,10 @@ tags_json="$(printf '%s\n' "${tag_names[@]}" | jq -R . | jq -s .)"
 jq -n \
   --arg username "$username" \
   --arg capture_date "$capture_date" \
-  --arg marker "$marker" \
   --arg markdown_note_id "$markdown_note_id" \
   --argjson note_ids "$note_ids_json" \
   --argjson tags "$tags_json" \
-  '{username: $username, captureDate: $capture_date, marker: $marker,
+  '{username: $username, captureDate: $capture_date,
     noteIds: $note_ids, markdownNoteId: $markdown_note_id, tags: $tags}' \
   >"$metadata_path"
 

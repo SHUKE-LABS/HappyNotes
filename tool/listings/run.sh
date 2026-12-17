@@ -27,7 +27,7 @@ mkdir -p -- "$raw_dir"
 original_pub_cache="${PUB_CACHE:-${HOME:-}/.pub-cache}"
 original_cargo_home="${CARGO_HOME:-${HOME:-}/.cargo}"
 original_rustup_home="${RUSTUP_HOME:-${HOME:-}/.rustup}"
-run_tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/happynotes-listing-227-XXXXXX")"
+run_tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/happynotes-listing-XXXXXX")"
 mkdir -p -- "$run_tmp_dir/home" "$run_tmp_dir/xdg-data" \
   "$run_tmp_dir/xdg-config" "$run_tmp_dir/xdg-cache"
 cleanup() {
