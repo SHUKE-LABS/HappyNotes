@@ -150,6 +150,7 @@ void main() {
       find.textContaining('Golden-hour walk'),
       timeout: const Duration(seconds: 60),
     );
+    await tester.pumpAndSettle();
     _expectViewport(tester, profile.logicalViewport);
     await captureAppScreenshot(
       tester,

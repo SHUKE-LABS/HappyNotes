@@ -14,6 +14,8 @@ PROFILES = {
     "ipad-13": ("ipad-13", (2064, 2752)),
 }
 BLACK = (0, 0, 0, 255)
+CORNER_SIZE = 8
+CORNER_REFERENCE = (CORNER_SIZE, CORNER_SIZE)
 
 
 def parse_args() -> argparse.Namespace:
@@ -53,19 +55,30 @@ def validate_profile(input_dir: Path, profile: str) -> None:
                 )
             rgba = image.convert("RGBA")
             corner = rgba.getpixel((0, 0))
-            neighbour = rgba.getpixel((3, 0))
+            background = rgba.getpixel(CORNER_REFERENCE)
+            corner_pixels = [
+                rgba.getpixel((x, y))
+                for y in range(CORNER_SIZE)
+                for x in range(CORNER_SIZE)
+            ]
 
         if corner == BLACK:
             raise SystemExit(f"{path} has a black corner artefact: {corner}")
-        if corner != neighbour:
+        if background == BLACK:
             raise SystemExit(
-                f"{path} corner does not match neighbouring background: "
-                f"(0,0)={corner}, (3,0)={neighbour}"
+                f"{path} has a black corner background at "
+                f"{CORNER_REFERENCE}: {background}"
+            )
+        if any(pixel != background for pixel in corner_pixels):
+            raise SystemExit(
+                f"{path} corner is not a uniform {CORNER_SIZE}x{CORNER_SIZE} "
+                f"background: (0,0)={corner}, "
+                f"{CORNER_REFERENCE}={background}"
             )
 
         print(
             f"{path}: size={expected_size[0]}x{expected_size[1]} "
-            f"corner={corner} neighbour={neighbour}"
+            f"corner={corner} background@{CORNER_REFERENCE}={background}"
         )
 
 

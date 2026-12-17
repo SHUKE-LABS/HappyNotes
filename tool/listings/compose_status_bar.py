@@ -17,6 +17,9 @@ WIDTH = 1320
 HEIGHT = 2868
 STATUS_BAR_HEIGHT = 177
 RAW_HEIGHT = HEIGHT - STATUS_BAR_HEIGHT
+CORNER_SIZE = 8
+CORNER_REFERENCE = (CORNER_SIZE, CORNER_SIZE)
+BLACK = (0, 0, 0, 255)
 SCENES = {
     "day-view.raw.png": "iphone-6.9-day-view.png",
     "note-editor.raw.png": "iphone-6.9-note-editor.png",
@@ -42,11 +45,21 @@ def main() -> None:
             f"{WIDTH}x{STATUS_BAR_HEIGHT}, got {status_bar.size}"
         )
     corner = status_bar.getpixel((0, 0))
-    neighbour = status_bar.getpixel((3, 0))
-    if corner != neighbour:
+    background = status_bar.getpixel(CORNER_REFERENCE)
+    corner_pixels = [
+        status_bar.getpixel((x, y))
+        for y in range(CORNER_SIZE)
+        for x in range(CORNER_SIZE)
+    ]
+    if background == BLACK:
         raise SystemExit(
-            "status-bar source has a corner artefact: "
-            f"(0,0)={corner}, neighbouring background={neighbour}"
+            "status-bar source has a black corner background: "
+            f"{background} at {CORNER_REFERENCE}"
+        )
+    if any(pixel != background for pixel in corner_pixels):
+        raise SystemExit(
+            "status-bar source has a non-uniform corner: "
+            f"(0,0)={corner}, background={background} at {CORNER_REFERENCE}"
         )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)

@@ -37,6 +37,13 @@ iPhone status-bar strip. The macOS runner uses the official integration-test
 screenshot driver to return each native simulator capture to the host; it does
 not compose the iPhone strip onto iPad images.
 
+The iPad runner uses `rustc` from `PATH` when available. Otherwise it uses
+the `1.97.1` rustup toolchain, or the toolchain named by
+`LISTING_RUST_TOOLCHAIN`. The iPad runner passes the disposable
+`LISTING_PASSWORD` through `--dart-define-from-file`; Flutter writes that
+define into ignored build settings, so rotate the staging account if the
+capture host is shared.
+
 Both profiles capture day view, Markdown editor, tags, and a search result
 from the seeded account. Validate the committed set with:
 
@@ -46,7 +53,8 @@ python3 tool/listings/validate_screenshots.py \
 ```
 
 The validator prints each PNG header size and its `(0,0)` pixel beside the
-neighbouring background pixel, and requires exactly eight final files.
+background at `(8,8)`, requires the complete 8x8 corner to be uniform, and
+requires exactly eight final files.
 
 The runner refuses to overwrite an existing `.env`; use a clean dedicated
 checkout for the capture. Generated evidence belongs under

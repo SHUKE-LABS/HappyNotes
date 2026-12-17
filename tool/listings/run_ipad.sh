@@ -16,10 +16,14 @@ die() {
   exit 2
 }
 
-for command_name in curl flutter jq python3 xcrun mktemp grep rustup; do
+for command_name in curl flutter jq python3 xcrun mktemp grep; do
   command -v "$command_name" >/dev/null 2>&1 || \
     die "required command not found: $command_name"
 done
+
+if ! command -v rustc >/dev/null 2>&1; then
+  command -v rustup >/dev/null 2>&1 || die 'required command not found: rustup'
+fi
 
 [[ -n "${LISTING_USERNAME:-}" ]] || die 'LISTING_USERNAME is required'
 [[ -n "${LISTING_PASSWORD:-}" ]] || die 'LISTING_PASSWORD is required'
@@ -59,11 +63,15 @@ export XDG_CACHE_HOME="$run_tmp_dir/xdg-cache"
 export PUB_CACHE="$original_pub_cache"
 export CARGO_HOME="$original_cargo_home"
 export RUSTUP_HOME="$original_rustup_home"
-# The macmini keeps rustup's toolchains installed but does not expose their
+# The macmini may keep rustup's toolchains installed without exposing their
 # bin directory in its login PATH. Native iOS hooks need rustc on PATH when
-# cargo builds super_native_extensions.
-native_rust_bin="$(rustup run 1.97.1 rustc --print sysroot)/bin"
-export PATH="$native_rust_bin:$PATH"
+# cargo builds super_native_extensions. An existing rustc is respected;
+# otherwise LISTING_RUST_TOOLCHAIN selects the rustup toolchain.
+if ! command -v rustc >/dev/null 2>&1; then
+  rust_toolchain="${LISTING_RUST_TOOLCHAIN:-1.97.1}"
+  native_rust_bin="$(rustup run "$rust_toolchain" rustc --print sysroot)/bin"
+  export PATH="$native_rust_bin:$PATH"
+fi
 
 LISTING_EVIDENCE_DIR="$evidence_dir" \
   "$script_dir/seed_capture_account.sh"
