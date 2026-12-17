@@ -16,7 +16,7 @@ die() {
   exit 2
 }
 
-for command_name in curl flutter jq python3 rg xcrun mktemp; do
+for command_name in curl flutter jq python3 xcrun mktemp grep; do
   command -v "$command_name" >/dev/null 2>&1 || \
     die "required command not found: $command_name"
 done
@@ -100,7 +100,7 @@ flutter test integration_test/listing_capture_test.dart -d "$simulator_udid" \
 status=$?
 set -e
 if ((status != 0)); then
-  rg -n 'EXCEPTION|TestFailure|Failing tests|Error:' "$runner_log" | sed -E \
+  grep -En 'EXCEPTION|TestFailure|Failing tests|Error:' "$runner_log" | sed -E \
     -e 's/(password: )[[:alnum:]!@#$%^&*._-]+/\1[redacted]/g' \
     -e 's/("token"[[:space:]]*:[[:space:]]*")[^"]+/\1[redacted]/g' \
     -e 's/(token: )[[:alnum:]._-]+/\1[redacted]/g' | tail -n 40 >&2
