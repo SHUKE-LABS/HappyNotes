@@ -21,6 +21,10 @@ for command_name in curl flutter jq python3 xcrun mktemp grep; do
     die "required command not found: $command_name"
 done
 
+python3 -c 'import PIL' >/dev/null 2>&1 || \
+  die 'Pillow is required; install it with python3 -m pip install Pillow'
+original_python_user_base="${PYTHONUSERBASE:-$(python3 -c 'import site; print(site.getuserbase())')}"
+
 if ! command -v rustc >/dev/null 2>&1; then
   command -v rustup >/dev/null 2>&1 || die 'required command not found: rustup'
 fi
@@ -63,6 +67,7 @@ export XDG_CACHE_HOME="$run_tmp_dir/xdg-cache"
 export PUB_CACHE="$original_pub_cache"
 export CARGO_HOME="$original_cargo_home"
 export RUSTUP_HOME="$original_rustup_home"
+export PYTHONUSERBASE="$original_python_user_base"
 # The macmini may keep rustup's toolchains installed without exposing their
 # bin directory in its login PATH. Native iOS hooks need rustc on PATH when
 # cargo builds super_native_extensions. An existing rustc is respected;
