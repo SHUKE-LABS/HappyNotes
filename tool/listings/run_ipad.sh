@@ -16,7 +16,7 @@ die() {
   exit 2
 }
 
-for command_name in curl flutter jq python3 xcrun mktemp grep; do
+for command_name in curl flutter jq python3 xcrun mktemp grep rustup; do
   command -v "$command_name" >/dev/null 2>&1 || \
     die "required command not found: $command_name"
 done
@@ -59,6 +59,11 @@ export XDG_CACHE_HOME="$run_tmp_dir/xdg-cache"
 export PUB_CACHE="$original_pub_cache"
 export CARGO_HOME="$original_cargo_home"
 export RUSTUP_HOME="$original_rustup_home"
+# The macmini keeps rustup's toolchains installed but does not expose their
+# bin directory in its login PATH. Native iOS hooks need rustc on PATH when
+# cargo builds super_native_extensions.
+native_rust_bin="$(rustup run 1.97.1 rustc --print sysroot)/bin"
+export PATH="$native_rust_bin:$PATH"
 
 LISTING_EVIDENCE_DIR="$evidence_dir" \
   "$script_dir/seed_capture_account.sh"
