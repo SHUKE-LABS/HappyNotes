@@ -21,9 +21,9 @@ for command_name in curl flutter jq python3 xcrun mktemp grep; do
     die "required command not found: $command_name"
 done
 
-original_python_user_base="${PYTHONUSERBASE:-$(python3 -m site --user-base)}"
 python3 -c 'import PIL' >/dev/null 2>&1 || \
   die 'Pillow is required; install it with python3 -m pip install Pillow'
+original_python_user_base="${PYTHONUSERBASE:-$(python3 -c 'import site; print(site.getuserbase())')}"
 
 if ! command -v rustc >/dev/null 2>&1; then
   command -v rustup >/dev/null 2>&1 || die 'required command not found: rustup'
