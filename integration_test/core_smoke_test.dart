@@ -1,9 +1,7 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:happy_notes/app_config.dart';
@@ -14,13 +12,13 @@ import 'package:happy_notes/services/image_service.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
+import 'test_helpers/capture_helpers.dart';
 
 const _stateEnvironmentKey = 'HAPPYNOTES_E2E_STATE';
 const _usernameEnvironmentKey = 'E2E_SEED_USERNAME';
 const _passwordEnvironmentKey = 'E2E_SEED_PASSWORD';
 const _evidenceEnvironmentKey = 'HAPPYNOTES_E2E_EVIDENCE_DIR';
 
-const _appBoundaryKey = ValueKey<String>('e2e-app-boundary');
 const _loginUsernameKey = ValueKey<String>('e2e-login-username');
 const _loginPasswordKey = ValueKey<String>('e2e-login-password');
 const _loginSubmitKey = ValueKey<String>('e2e-login-submit');
@@ -52,30 +50,30 @@ void main() {
     expect(File(stateFile).existsSync(), isTrue,
         reason: 'API e2e state file is missing');
 
-    final username = _requiredEnvironment(_usernameEnvironmentKey);
-    final password = _requiredEnvironment(_passwordEnvironmentKey);
+    final username = requiredEnvironment(_usernameEnvironmentKey);
+    final password = requiredEnvironment(_passwordEnvironmentKey);
     final evidenceDirectory = Directory(
-      '${_requiredEnvironment(_evidenceEnvironmentKey)}/app',
+      '${requiredEnvironment(_evidenceEnvironmentKey)}/app',
     );
     await evidenceDirectory.create(recursive: true);
 
     final noteContent = 'e2eui${DateTime.now().toUtc().microsecondsSinceEpoch}';
 
     app.main();
-    await _pumpUntilFound(tester, find.byKey(_loginUsernameKey));
-    await _captureScreenshot(tester, evidenceDirectory, '01-login');
+    await pumpUntilFound(tester, find.byKey(_loginUsernameKey));
+    await captureAppScreenshot(tester, evidenceDirectory, '01-login');
 
     await tester.enterText(find.byKey(_loginUsernameKey), username);
     await tester.enterText(find.byKey(_loginPasswordKey), password);
     await tester.tap(find.byKey(_loginSubmitKey));
-    await _pumpUntilFound(tester, find.byKey(_newNoteEntryKey),
+    await pumpUntilFound(tester, find.byKey(_newNoteEntryKey),
         timeout: const Duration(seconds: 60));
 
     await tester.tap(find.byKey(_newNoteEntryKey));
-    await _pumpUntilFound(tester, find.byKey(_noteEditorKey));
+    await pumpUntilFound(tester, find.byKey(_noteEditorKey));
     await tester.enterText(find.byKey(_noteEditorKey), noteContent);
     await tester.pump();
-    await _captureScreenshot(tester, evidenceDirectory, '02-note-editor');
+    await captureAppScreenshot(tester, evidenceDirectory, '02-note-editor');
 
     final imageMarkdown = await _uploadFixture();
     expect(imageMarkdown, startsWith('![image]('));
@@ -86,17 +84,17 @@ void main() {
       '$noteContent\n\n$imageMarkdown',
     );
     await tester.pump();
-    await _captureScreenshot(tester, evidenceDirectory, '03-image-uploaded');
+    await captureAppScreenshot(tester, evidenceDirectory, '03-image-uploaded');
 
     await tester.tap(find.byKey(_noteSaveKey));
-    await _pumpUntilFound(tester, _noteListContent(noteContent),
+    await pumpUntilFound(tester, _noteListContent(noteContent),
         timeout: const Duration(seconds: 60));
-    await _captureScreenshot(tester, evidenceDirectory, '04-note-created');
+    await captureAppScreenshot(tester, evidenceDirectory, '04-note-created');
 
     await _openSearchTab(tester);
     await _searchUntilFound(tester, noteContent);
     await tester.pumpAndSettle();
-    await _captureScreenshot(tester, evidenceDirectory, '05-search-results');
+    await captureAppScreenshot(tester, evidenceDirectory, '05-search-results');
 
     final searchResultsPage = find.byKey(_searchResultsKey);
     final searchProvider = Provider.of<SearchProvider>(
@@ -136,14 +134,14 @@ void main() {
     );
     expect(deleteAction, findsOneWidget);
     await tester.tap(deleteAction);
-    await _pumpUntilFound(
+    await pumpUntilFound(
       tester,
       find.text('Note deleted successfully.'),
       timeout: const Duration(seconds: 60),
     );
-    await _pumpUntilAbsent(tester, searchResult,
+    await pumpUntilAbsent(tester, searchResult,
         timeout: const Duration(seconds: 30));
-    await _captureScreenshot(tester, evidenceDirectory, '06-note-deleted');
+    await captureAppScreenshot(tester, evidenceDirectory, '06-note-deleted');
   });
 }
 
@@ -179,20 +177,12 @@ Future<String> _uploadFixture() async {
   return imageMarkdown!;
 }
 
-String _requiredEnvironment(String key) {
-  final value = Platform.environment[key];
-  if (value == null || value.trim().isEmpty) {
-    throw StateError('$key must be set by tool/e2e/run.sh');
-  }
-  return value;
-}
-
 Future<void> _openSearchTab(WidgetTester tester) async {
   final searchNavigation = find.byKey(_searchNavigationKey);
-  await _pumpUntilFound(tester, searchNavigation);
+  await pumpUntilFound(tester, searchNavigation);
   expect(searchNavigation, findsOneWidget);
   await tester.tap(searchNavigation);
-  await _pumpUntilFound(tester, find.byKey(_searchEntryKey));
+  await pumpUntilFound(tester, find.byKey(_searchEntryKey));
 }
 
 Future<void> _searchUntilFound(WidgetTester tester, String query) async {
@@ -203,7 +193,7 @@ Future<void> _searchUntilFound(WidgetTester tester, String query) async {
     await tester.tap(searchEntry);
     await tester.enterText(searchEntry, query);
     await tester.testTextInput.receiveAction(TextInputAction.search);
-    await _pumpUntil(
+    await pumpUntil(
       tester,
       () =>
           find.byKey(_searchResultsKey).evaluate().isNotEmpty &&
@@ -224,7 +214,7 @@ Future<void> _searchUntilFound(WidgetTester tester, String query) async {
 
     final searchResultsPage = find.byKey(_searchResultsKey);
     Navigator.of(tester.element(searchResultsPage)).pop();
-    await _pumpUntil(
+    await pumpUntil(
       tester,
       () =>
           searchResultsPage.evaluate().isEmpty &&
@@ -259,67 +249,4 @@ Finder _noteListItems() {
     return key is ValueKey<String> &&
         key.value.startsWith('e2e-note-list-item-');
   });
-}
-
-Future<void> _pumpUntilFound(
-  WidgetTester tester,
-  Finder finder, {
-  Duration timeout = const Duration(seconds: 30),
-}) async {
-  await _pumpUntil(
-    tester,
-    () => finder.evaluate().isNotEmpty,
-    timeout: timeout,
-  );
-}
-
-Future<void> _pumpUntilAbsent(
-  WidgetTester tester,
-  Finder finder, {
-  Duration timeout = const Duration(seconds: 30),
-}) async {
-  await _pumpUntil(
-    tester,
-    () => finder.evaluate().isEmpty,
-    timeout: timeout,
-  );
-}
-
-Future<void> _pumpUntil(
-  WidgetTester tester,
-  bool Function() condition, {
-  required Duration timeout,
-}) async {
-  final deadline = DateTime.now().add(timeout);
-  while (!condition()) {
-    if (!DateTime.now().isBefore(deadline)) {
-      throw TestFailure('Timed out waiting for the expected UI state');
-    }
-    await tester.pump(const Duration(milliseconds: 250));
-  }
-}
-
-Future<void> _captureScreenshot(
-  WidgetTester tester,
-  Directory evidenceDirectory,
-  String name,
-) async {
-  final boundaryFinder = find.byKey(_appBoundaryKey);
-  expect(boundaryFinder, findsOneWidget);
-
-  final boundary = tester.renderObject<RenderRepaintBoundary>(boundaryFinder);
-  final image = await boundary.toImage(pixelRatio: 1.0);
-  try {
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) {
-      throw StateError('Could not encode screenshot $name');
-    }
-
-    final file = File('${evidenceDirectory.path}/$name.png');
-    await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
-    expect(file.existsSync(), isTrue,
-        reason: 'Screenshot was not written: ${file.path}');
-  } finally {
-    image.dispose();
-  }
 }

@@ -37,6 +37,8 @@ api/
 /build/
 lib/generated/
 tool/e2e/out/
+tool/listings/out/
+__pycache__/
 
 # Symbolication related
 app.*.symbols
