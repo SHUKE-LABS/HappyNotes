@@ -210,6 +210,7 @@ jobs:
 
       - name: Configure macmini tool paths
         run: |
+          export PATH="/opt/homebrew/bin:${PATH}"
           printf '%s\n' '/opt/homebrew/bin' >> "${GITHUB_PATH}"
           command -v ruby
           command -v pod
