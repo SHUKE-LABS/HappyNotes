@@ -65,6 +65,7 @@ ENV_NAME=staging
 EOF
 
 export LISTING_CAPTURE_DATE="$capture_date"
+export LISTING_CAPTURE_PROFILE="iphone-6.9"
 export LISTING_CAPTURE_EVIDENCE_DIR="$raw_dir"
 
 printf 'listing capture: rendering real Flutter screens for %s\n' "$capture_date"
@@ -84,8 +85,12 @@ if ((status != 0)); then
 fi
 
 python3 "$script_dir/compose_status_bar.py" \
-  --reference "$repo_root/listings/screenshots/iphone-6.9-day-view.png" \
+  --status-bar-source "$script_dir/assets/iphone-6.9-status-bar.png" \
   --input-dir "$raw_dir" \
   --output-dir "$repo_root/listings/screenshots"
+
+python3 "$script_dir/validate_screenshots.py" \
+  --profile iphone-6.9 \
+  --input-dir "$repo_root/listings/screenshots"
 
 printf 'listing capture: evidence=%s\n' "$evidence_dir"
