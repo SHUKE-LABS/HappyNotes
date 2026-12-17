@@ -180,13 +180,18 @@ jobs:
   ios:
     name: Build iOS IPA and upload to TestFlight
     runs-on: [self-hosted, macOS, ARM64, macmini]
-    env:
-      SIGNING_KEYCHAIN_PATH: ${{ runner.temp }}/happynotes-signing.keychain-db
-      SIGNING_KEYCHAIN_LIST_FILE: ${{ runner.temp }}/happynotes-original-keychains.txt
-      SIGNING_DEFAULT_KEYCHAIN_FILE: ${{ runner.temp }}/happynotes-original-default-keychain.txt
-      SIGNING_KEYCHAIN_STATE_MARKER: ${{ runner.temp }}/happynotes-signing-state-saved
 
     steps:
+      - name: Configure temporary signing paths
+        shell: bash
+        run: |
+          {
+            printf 'SIGNING_KEYCHAIN_PATH=%s\n' "${RUNNER_TEMP}/happynotes-signing.keychain-db"
+            printf 'SIGNING_KEYCHAIN_LIST_FILE=%s\n' "${RUNNER_TEMP}/happynotes-original-keychains.txt"
+            printf 'SIGNING_DEFAULT_KEYCHAIN_FILE=%s\n' "${RUNNER_TEMP}/happynotes-original-default-keychain.txt"
+            printf 'SIGNING_KEYCHAIN_STATE_MARKER=%s\n' "${RUNNER_TEMP}/happynotes-signing-state-saved"
+          } >> "${GITHUB_ENV}"
+
       - name: Validate release tag
         env:
           RELEASE_TAG: ${{ inputs.tag }}
