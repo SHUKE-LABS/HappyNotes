@@ -21,6 +21,16 @@ Run `tool/listings/run.sh` on Linux for the iPhone set. Run
 it selects `iPad Pro 13-inch (M5)` by default, or accepts
 `LISTING_IPAD_SIMULATOR_NAME`/`LISTING_IPAD_SIMULATOR_UDID`.
 
+Both runners require Pillow in the `python3` environment used for the capture.
+Install it before running either script:
+
+```bash
+python3 -m pip install Pillow
+```
+
+The runners check the import before seeding or building and preserve Python's
+user-site location while using a temporary `HOME`.
+
 `seed_capture_account.sh` is idempotent for this ticket: it deletes all notes
 from the dedicated capture account before creating six fictional notes on one
 Pacific/Auckland capture date. Use this script only with that disposable

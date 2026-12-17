@@ -18,6 +18,10 @@ for command_name in curl flutter jq python3 rg xvfb-run; do
     die "required command not found: $command_name"
 done
 
+original_python_user_base="${PYTHONUSERBASE:-$(python3 -m site --user-base)}"
+python3 -c 'import PIL' >/dev/null 2>&1 || \
+  die 'Pillow is required; install it with python3 -m pip install Pillow'
+
 [[ -n "${LISTING_USERNAME:-}" ]] || die 'LISTING_USERNAME is required'
 [[ -n "${LISTING_PASSWORD:-}" ]] || die 'LISTING_PASSWORD is required'
 [[ ! -e "$env_file" && ! -L "$env_file" ]] || \
@@ -46,6 +50,7 @@ export XDG_CACHE_HOME="$run_tmp_dir/xdg-cache"
 export PUB_CACHE="$original_pub_cache"
 export CARGO_HOME="$original_cargo_home"
 export RUSTUP_HOME="$original_rustup_home"
+export PYTHONUSERBASE="$original_python_user_base"
 
 LISTING_EVIDENCE_DIR="$evidence_dir" \
   "$script_dir/seed_capture_account.sh"
