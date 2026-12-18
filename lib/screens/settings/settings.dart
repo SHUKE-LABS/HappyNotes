@@ -19,6 +19,7 @@ import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/providers/locale_provider.dart';
+import 'package:happy_notes/providers/theme_mode_provider.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
@@ -185,6 +186,7 @@ class SettingsState extends State<Settings> {
     final l10n = context.l10n;
     final colors = happyColors(context);
     final localeProvider = context.watch<LocaleProvider?>();
+    final themeModeProvider = context.watch<ThemeModeProvider?>();
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.settings),
@@ -266,6 +268,11 @@ class SettingsState extends State<Settings> {
                 l10n: l10n,
                 colors: colors,
                 localeProvider: localeProvider,
+              ),
+              _themeModeSetting(
+                l10n: l10n,
+                colors: colors,
+                themeModeProvider: themeModeProvider,
               ),
               _timezoneSetting(l10n: l10n, colors: colors),
               ListTile(
@@ -548,6 +555,86 @@ class SettingsState extends State<Settings> {
           leading: Icon(Icons.schedule, color: colors.accent),
           title: Text(l10n.timezone),
           trailing: SizedBox(width: 245, child: dropdown),
+        );
+      },
+    );
+  }
+
+  Widget _themeModeSetting({
+    required AppLocalizations l10n,
+    required HappyColors colors,
+    required ThemeModeProvider? themeModeProvider,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final themeMode = themeModeProvider?.themeMode ?? ThemeMode.system;
+        final dropdown = DropdownButton<ThemeMode>(
+          value: themeMode,
+          isExpanded: constraints.maxWidth < 480,
+          underline: const SizedBox.shrink(),
+          iconEnabledColor: colors.accent,
+          items: [
+            DropdownMenuItem(
+              value: ThemeMode.system,
+              child: Text(l10n.systemTheme),
+            ),
+            DropdownMenuItem(
+              value: ThemeMode.light,
+              child: Text(l10n.lightTheme),
+            ),
+            DropdownMenuItem(
+              value: ThemeMode.dark,
+              child: Text(l10n.darkTheme),
+            ),
+          ],
+          onChanged: themeModeProvider == null
+              ? null
+              : (mode) async {
+                  if (mode != null) {
+                    await themeModeProvider.changeThemeMode(mode);
+                  }
+                },
+        );
+        final subtitle = switch (themeMode) {
+          ThemeMode.light => l10n.lightTheme,
+          ThemeMode.dark => l10n.darkTheme,
+          ThemeMode.system => l10n.systemTheme,
+        };
+
+        if (constraints.maxWidth < 480) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.palette_outlined, color: colors.accent),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.theme),
+                          Text(subtitle),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                dropdown,
+              ],
+            ),
+          );
+        }
+
+        return ListTile(
+          leading: Icon(Icons.palette_outlined, color: colors.accent),
+          title: Text(l10n.theme),
+          subtitle: Text(subtitle),
+          trailing: dropdown,
         );
       },
     );

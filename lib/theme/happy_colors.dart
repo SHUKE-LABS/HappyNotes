@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Semantic colors for the HappyNotes light theme.
+/// Semantic colors for the HappyNotes light and dark themes.
 ///
 /// Keeping these values separate from Material's color roles makes the
-/// private/public distinction explicit and leaves room for a dark palette to
-/// be added without changing widget-level meaning.
+/// private/public distinction explicit across both palettes without changing
+/// widget-level meaning.
 @immutable
 class HappyColors extends ThemeExtension<HappyColors> {
   const HappyColors({
@@ -49,6 +49,28 @@ class HappyColors extends ThemeExtension<HappyColors> {
     codeForeground: Color(0xFF5D6271),
     disabled: Color(0xFF8B90A0),
     disabledBackground: Color(0xFFE7E9F0),
+  );
+
+  static const HappyColors dark = HappyColors(
+    background: Color(0xFF15171E),
+    surface: Color(0xFF1D2029),
+    card: Color(0xFF222632),
+    ink: Color(0xFFE9EAF0),
+    muted: Color(0xFFA0A5B5),
+    line: Color(0xFF323644),
+    tagBackground: Color(0xFF292D38),
+    accent: Color(0xFFFF8A5C),
+    accentSoft: Color(0xFF3E2A22),
+    privateAccent: Color(0xFF8EA7FF),
+    privateSoft: Color(0xFF262D46),
+    warn: Color(0xFFF0A050),
+    warnBackground: Color(0xFF3A2D1B),
+    danger: Color(0xFFFF8073),
+    successBackground: Color(0xFF1F3B2D),
+    codeBackground: Color(0xFF272B36),
+    codeForeground: Color(0xFFC5C9D6),
+    disabled: Color(0xFF737889),
+    disabledBackground: Color(0xFF2B2F3A),
   );
 
   final Color background;

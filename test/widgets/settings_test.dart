@@ -14,6 +14,7 @@ import 'package:happy_notes/entities/user_settings.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/providers/locale_provider.dart';
+import 'package:happy_notes/providers/theme_mode_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
@@ -27,11 +28,14 @@ import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/services/subscription_service.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
+import 'package:happy_notes/theme/happy_colors.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:happy_notes/utils/token_utils.dart';
 import 'package:happy_notes/widgets/entitlement_status_card.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test_helpers/seq_logger_setup.dart';
 
@@ -252,6 +256,7 @@ Widget _settingsHarness({
   AccountApi? accountApi,
   EntitlementProvider? entitlementProvider,
   LocaleProvider? localeProvider,
+  ThemeModeProvider? themeModeProvider,
   TrashProvider? trashProvider,
   ProfileController? profileController,
 }) {
@@ -266,14 +271,27 @@ Widget _settingsHarness({
         ),
       if (localeProvider != null)
         ChangeNotifierProvider<LocaleProvider>.value(value: localeProvider),
+      if (themeModeProvider != null)
+        ChangeNotifierProvider<ThemeModeProvider>.value(
+          value: themeModeProvider,
+        ),
       if (trashProvider != null)
         ChangeNotifierProvider<TrashProvider>.value(value: trashProvider),
     ],
-    child: MaterialApp(
-      home: Settings(
-        accountApi: accountApi,
-        profileController: profileController,
-      ),
+    child: Builder(
+      builder: (context) {
+        final themeModeProvider = context.watch<ThemeModeProvider?>();
+        final themeMode = themeModeProvider?.themeMode ?? ThemeMode.system;
+        return MaterialApp(
+          theme: HappyTheme.light(),
+          darkTheme: HappyTheme.dark(),
+          themeMode: themeMode,
+          home: Settings(
+            accountApi: accountApi,
+            profileController: profileController,
+          ),
+        );
+      },
     ),
   );
 }
@@ -487,6 +505,7 @@ void main() {
       final entries = <Finder>[
         find.text('Page Size'),
         find.text('App Language'),
+        find.text('Theme'),
         find.text('Timezone'),
         find.text('Markdown'),
         find.text('Private by default'),
@@ -568,6 +587,39 @@ void main() {
       await tester.tap(find.text('System language').last);
       await tester.pumpAndSettle();
       expect(localeProvider.resetCalls, 1);
+    });
+
+    testWidgets('applies the selected theme mode to the app theme',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final themeModeProvider = ThemeModeProvider();
+      await themeModeProvider.initialize();
+
+      await tester.pumpWidget(
+        _settingsHarness(themeModeProvider: themeModeProvider),
+      );
+      await tester.pumpAndSettle();
+
+      expect(themeModeProvider.themeMode, ThemeMode.system);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.system,
+      );
+      final settingsContext = tester.element(find.byType(Settings));
+      expect(Theme.of(settingsContext).brightness, Brightness.light);
+
+      await tester.tap(find.byType(DropdownButton<ThemeMode>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark').last);
+      await tester.pumpAndSettle();
+
+      expect(themeModeProvider.themeMode, ThemeMode.dark);
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+        ThemeMode.dark,
+      );
+      expect(Theme.of(settingsContext).brightness, Brightness.dark);
+      expect(HappyColors.of(settingsContext), HappyColors.dark);
     });
 
     testWidgets('opens the plan card and trash bin pages', (tester) async {
