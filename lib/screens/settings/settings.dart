@@ -31,12 +31,14 @@ import '../components/timezone_dropdown_item.dart';
 import '../trash_bin/trash_bin_page.dart';
 import '../../screens/subscription/subscription_paywall.dart';
 import '../../widgets/entitlement_status_card.dart';
+import '../../widgets/store_badges.dart';
 
 typedef SettingsUrlLauncher = Future<bool> Function(
     String url, LaunchMode mode);
 
 class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
+  final bool isWeb;
   final SettingsUrlLauncher? urlLauncher;
   final ProfileController? profileController;
   final AccountApi? accountApi;
@@ -44,6 +46,7 @@ class Settings extends StatefulWidget {
   const Settings({
     super.key,
     this.onLogout,
+    this.isWeb = kIsWeb,
     this.urlLauncher,
     this.profileController,
     this.accountApi,
@@ -386,6 +389,13 @@ class SettingsState extends State<Settings> {
           ),
           _settingsCard(
             children: [
+              if (widget.isWeb && StoreBadges.hasConfiguredUrl)
+                ListTile(
+                  leading: Icon(Icons.download_outlined, color: colors.accent),
+                  title: Text(l10n.getTheApp),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _showGetAppSheet(context),
+                ),
               ListTile(
                 leading: Icon(Icons.delete_outline, color: colors.accent),
                 title: Text(l10n.trashBin),
@@ -670,6 +680,49 @@ class SettingsState extends State<Settings> {
                 onTap: () => _launchEmail(context),
               ),
               const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showGetAppSheet(BuildContext context) {
+    final colors = happyColors(context);
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: HappyTheme.sheetRadius),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.line,
+                  borderRadius: HappyTheme.compactRadius,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                sheetContext.l10n.getTheApp,
+                style: Theme.of(sheetContext).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 16),
+              StoreBadges(
+                isWeb: widget.isWeb,
+                showBoth: true,
+                onOpen: (url, label) => _launchService(
+                  sheetContext,
+                  label,
+                  url,
+                  LaunchMode.externalApplication,
+                ),
+              ),
+              const SizedBox(height: 12),
             ],
           ),
         ),

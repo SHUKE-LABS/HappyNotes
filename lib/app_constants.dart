@@ -20,4 +20,6 @@ class AppConstants {
   static const String envName = 'envName';
   static const String subscriptionProductId = 'subscriptionProductId';
   static const String subscriptionBasePlanId = 'subscriptionBasePlanId';
+  static const String googlePlayUrl = 'googlePlayUrl';
+  static const String appStoreUrl = 'appStoreUrl';
 }

@@ -292,6 +292,7 @@ void main() {
   group('Settings widget', () {
     setUp(() async {
       setupSeqLoggerForTesting();
+      AppConfig.clearConfigOverrides();
       await GetIt.instance.reset();
       di.init();
       PackageInfo.setMockInitialValues(
@@ -327,6 +328,7 @@ void main() {
 
     tearDown(() async {
       UserSession().userSettings = null;
+      AppConfig.clearConfigOverrides();
       await GetIt.instance.reset();
     });
 
@@ -788,6 +790,92 @@ void main() {
 
       expect(find.textContaining('Could not launch Telegram'), findsOneWidget);
       expect(find.text('Telegram Support'), findsOneWidget);
+    });
+
+    testWidgets('shows the web app entry and launches both store badges',
+        (tester) async {
+      AppConfig.setConfigValues({
+        AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+        AppConstants.appStoreUrl: 'https://apps.example/happynotes',
+      });
+      final launchedUrls = <String>[];
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: MaterialApp(
+            home: Settings(
+              isWeb: true,
+              urlLauncher: (url, mode) async {
+                launchedUrls.add(url);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Get the app'),
+        500,
+        scrollable: find.byType(Scrollable),
+      );
+      await tester.tap(find.text('Get the app'));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('Google Play'), findsOneWidget);
+      expect(find.bySemanticsLabel('App Store'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Google Play'));
+      await tester.pumpAndSettle();
+      expect(launchedUrls, ['https://play.example/happynotes']);
+
+      await tester.scrollUntilVisible(
+        find.text('Get the app'),
+        500,
+        scrollable: find.byType(Scrollable),
+      );
+      await tester.tap(find.text('Get the app'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('App Store'));
+      await tester.pumpAndSettle();
+
+      expect(
+        launchedUrls,
+        [
+          'https://play.example/happynotes',
+          'https://apps.example/happynotes',
+        ],
+      );
+    });
+
+    testWidgets('hides the app entry without URLs or on native builds',
+        (tester) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: const MaterialApp(home: Settings(isWeb: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Get the app'), findsNothing);
+      expect(find.textContaining('unavailable'), findsNothing);
+
+      AppConfig.setConfigValues({
+        AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+        AppConstants.appStoreUrl: 'https://apps.example/happynotes',
+      });
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: StubAuthProvider(),
+          child: const MaterialApp(home: Settings(isWeb: false)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Get the app'), findsNothing);
     });
 
     testWidgets('logs out without showing a confirmation dialog',

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
+import 'package:happy_notes/app_config.dart';
+import 'package:happy_notes/app_constants.dart';
 import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/entities/entitlement_status.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
@@ -144,6 +146,9 @@ Future<void> _pumpMobilePaywall(
 }
 
 void main() {
+  setUp(AppConfig.clearConfigOverrides);
+  tearDown(AppConfig.clearConfigOverrides);
+
   testWidgets('web paywall shows only the in-app purchase message',
       (tester) async {
     await tester.pumpWidget(
@@ -159,6 +164,88 @@ void main() {
     expect(find.textContaining('Renews automatically'), findsNothing);
     expect(find.text('Terms of Use'), findsNothing);
     expect(find.text('Privacy Policy'), findsNothing);
+    expect(find.text('Store links are not available yet.'), findsNothing);
+  });
+
+  testWidgets('web paywall selects the platform store badge', (tester) async {
+    AppConfig.setConfigValues({
+      AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+      AppConstants.appStoreUrl: 'https://apps.example/happynotes',
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SubscriptionPaywall(
+          isWeb: true,
+          platform: TargetPlatform.android,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Google Play'), findsOneWidget);
+    expect(find.bySemanticsLabel('App Store'), findsNothing);
+    expect(
+      find.text('Subscriptions are purchased in the Happy Notes app.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('web paywall selects App Store for iOS web visitors',
+      (tester) async {
+    AppConfig.setConfigValues({
+      AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+      AppConstants.appStoreUrl: 'https://apps.example/happynotes',
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SubscriptionPaywall(
+          isWeb: true,
+          platform: TargetPlatform.iOS,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Google Play'), findsNothing);
+    expect(find.bySemanticsLabel('App Store'), findsOneWidget);
+  });
+
+  testWidgets('desktop web paywall shows both configured store badges',
+      (tester) async {
+    AppConfig.setConfigValues({
+      AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+      AppConstants.appStoreUrl: 'https://apps.example/happynotes',
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SubscriptionPaywall(
+          isWeb: true,
+          platform: TargetPlatform.macOS,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Google Play'), findsOneWidget);
+    expect(find.bySemanticsLabel('App Store'), findsOneWidget);
+  });
+
+  testWidgets('native paywall suppresses store badges', (tester) async {
+    AppConfig.setConfigValues({
+      AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+      AppConstants.appStoreUrl: 'https://apps.example/happynotes',
+    });
+
+    await tester.pumpWidget(
+      const MaterialApp(home: SubscriptionPaywall(isWeb: false)),
+    );
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Google Play'), findsNothing);
+    expect(find.bySemanticsLabel('App Store'), findsNothing);
   });
 
   testWidgets('mobile paywall reports unavailable stores without a provider',
