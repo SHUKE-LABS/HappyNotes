@@ -196,7 +196,6 @@ jobs:
         run: |
           export PATH="/opt/homebrew/bin:${PATH}"
           printf '%s\n' '/opt/homebrew/bin' >> "${GITHUB_PATH}"
-          command -v gh
           command -v ruby
           command -v pod
 
@@ -210,7 +209,9 @@ jobs:
             exit 1
           fi
 
-          if ! gh api --silent "repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+          if ! curl -fsS -o /dev/null \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/git/ref/tags/${RELEASE_TAG}"; then
             echo "tag does not exist: ${RELEASE_TAG}" >&2
             exit 1
           fi
