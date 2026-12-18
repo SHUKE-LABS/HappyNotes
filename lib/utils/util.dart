@@ -16,7 +16,7 @@ class Util {
       ScaffoldMessengerState scaffoldMessengerState, String errorMessage) {
     scaffoldMessengerState.showSnackBar(SnackBar(
       content: Text(errorMessage),
-      backgroundColor: HappyTheme.warn,
+      backgroundColor: HappyColors.of(scaffoldMessengerState.context).warn,
     ));
   }
 
@@ -44,14 +44,14 @@ class Util {
       ScaffoldMessengerState scaffoldMessengerState, String message) {
     scaffoldMessengerState.showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: HappyTheme.ink,
+      backgroundColor: HappyColors.of(scaffoldMessengerState.context).ink,
     ));
   }
 
   static void showSaveSuccess(
       ScaffoldMessengerState scaffoldMessengerState, String message,
       {HappyColors? colors}) {
-    final palette = colors ?? HappyColors.light;
+    final palette = colors ?? HappyColors.of(scaffoldMessengerState.context);
     scaffoldMessengerState.showSnackBar(
       SnackBar(
         content: Row(

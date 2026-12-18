@@ -320,7 +320,7 @@ void main() {
 
     await tester.tap(languageDropdown);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('跟随系统'));
+    await tester.tap(find.text('跟随系统').last);
     await tester.pumpAndSettle();
 
     expect(localeProvider.isAutoDetectMode, isTrue);

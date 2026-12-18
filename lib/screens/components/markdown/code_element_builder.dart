@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_selectionarea/flutter_markdown.dart';
 import 'package:markdown/markdown.dart' as md;
-import '../../../theme/happy_theme.dart';
 
 class CodeElementBuilder extends MarkdownElementBuilder {
   final Color codeColor;
 
-  CodeElementBuilder({Color? codeColor})
-      : codeColor = codeColor ?? HappyTheme.codeForeground;
+  CodeElementBuilder({required this.codeColor});
 
   bool _isMultipleLine(md.Element element) {
     return element.attributes['class'] != null ||

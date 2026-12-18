@@ -83,6 +83,7 @@ This feature is currently only available on Web, maybe later it will be opened t
 - **Settings**:
   - Adjust page size.
   - Set your timezone.
+  - Choose the app theme (system, light, or dark).
   - Enable Markdown support.
   - Set default note visibility (private notes by default).
 

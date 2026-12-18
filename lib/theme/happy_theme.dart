@@ -2,14 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'happy_colors.dart';
 
-/// Shared geometry and the light Material theme for HappyNotes.
+/// Shared geometry and Material themes for HappyNotes.
 class HappyTheme {
   HappyTheme._();
-
-  static Color get ink => HappyColors.light.ink;
-  static Color get line => HappyColors.light.line;
-  static Color get warn => HappyColors.light.warn;
-  static Color get codeForeground => HappyColors.light.codeForeground;
 
   static const cardRadius = BorderRadius.all(Radius.circular(18));
   static const dialogRadius = BorderRadius.all(Radius.circular(24));
@@ -20,49 +15,40 @@ class HappyTheme {
   static const sheetRadius = BorderRadius.vertical(top: Radius.circular(24));
 
   static ThemeData light({String? bodyFontFamily}) {
-    const colors = HappyColors.light;
+    return _build(
+      colors: HappyColors.light,
+      brightness: Brightness.light,
+      bodyFontFamily: bodyFontFamily,
+    );
+  }
+
+  static ThemeData dark({String? bodyFontFamily}) {
+    return _build(
+      colors: HappyColors.dark,
+      brightness: Brightness.dark,
+      bodyFontFamily: bodyFontFamily,
+    );
+  }
+
+  static ThemeData _build({
+    required HappyColors colors,
+    required Brightness brightness,
+    String? bodyFontFamily,
+  }) {
     final bodyFamily = bodyFontFamily == null || bodyFontFamily.isEmpty
         ? 'Nunito'
         : bodyFontFamily;
-    final textTheme = _textTheme(bodyFamily);
-    final colorScheme = ColorScheme.light(
-      primary: colors.accent,
-      onPrimary: colors.surface,
-      primaryContainer: colors.accentSoft,
-      onPrimaryContainer: colors.ink,
-      secondary: colors.privateAccent,
-      onSecondary: colors.surface,
-      secondaryContainer: colors.privateSoft,
-      onSecondaryContainer: colors.ink,
-      tertiary: colors.warn,
-      onTertiary: colors.surface,
-      tertiaryContainer: colors.warnBackground,
-      onTertiaryContainer: colors.ink,
-      error: colors.danger,
-      onError: colors.surface,
-      errorContainer: colors.warnBackground,
-      onErrorContainer: colors.ink,
-      surface: colors.surface,
-      onSurface: colors.ink,
-      onSurfaceVariant: colors.muted,
-      outline: colors.line,
-      outlineVariant: colors.line,
-      surfaceTint: colors.accent,
-      inverseSurface: colors.ink,
-      onInverseSurface: colors.surface,
-      inversePrimary: colors.accentSoft,
-      scrim: colors.ink.withValues(alpha: 0.32),
-      shadow: colors.ink.withValues(alpha: 0.05),
-    );
+    final textTheme = _textTheme(bodyFamily, colors);
+    final colorScheme = _colorScheme(colors, brightness);
 
     return ThemeData(
-      brightness: Brightness.light,
+      brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colors.background,
       canvasColor: colors.background,
       fontFamily: bodyFamily,
       textTheme: textTheme,
-      extensions: const <ThemeExtension<dynamic>>[colors],
+      extensions: <ThemeExtension<dynamic>>[colors],
       appBarTheme: AppBarTheme(
         backgroundColor: colors.background,
         foregroundColor: colors.ink,
@@ -168,7 +154,39 @@ class HappyTheme {
     );
   }
 
-  static TextTheme _textTheme(String bodyFamily) {
+  static ColorScheme _colorScheme(HappyColors colors, Brightness brightness) {
+    return ColorScheme.light(
+      primary: colors.accent,
+      onPrimary: colors.surface,
+      primaryContainer: colors.accentSoft,
+      onPrimaryContainer: colors.ink,
+      secondary: colors.privateAccent,
+      onSecondary: colors.surface,
+      secondaryContainer: colors.privateSoft,
+      onSecondaryContainer: colors.ink,
+      tertiary: colors.warn,
+      onTertiary: colors.surface,
+      tertiaryContainer: colors.warnBackground,
+      onTertiaryContainer: colors.ink,
+      error: colors.danger,
+      onError: colors.surface,
+      errorContainer: colors.warnBackground,
+      onErrorContainer: colors.ink,
+      surface: colors.surface,
+      onSurface: colors.ink,
+      onSurfaceVariant: colors.muted,
+      outline: colors.line,
+      outlineVariant: colors.line,
+      surfaceTint: colors.accent,
+      inverseSurface: colors.ink,
+      onInverseSurface: colors.surface,
+      inversePrimary: colors.accentSoft,
+      scrim: colors.ink.withValues(alpha: 0.32),
+      shadow: colors.ink.withValues(alpha: 0.05),
+    ).copyWith(brightness: brightness);
+  }
+
+  static TextTheme _textTheme(String bodyFamily, HappyColors colors) {
     const titleFamily = 'Baloo 2';
     const codeFamily = 'Space Mono';
     return TextTheme(
@@ -188,30 +206,30 @@ class HappyTheme {
         fontFamily: titleFamily,
         fontSize: 15,
         fontWeight: FontWeight.w800,
-        color: HappyColors.light.ink,
+        color: colors.ink,
       ),
       bodyLarge: TextStyle(
         fontFamily: bodyFamily,
         fontSize: 16,
         height: 1.55,
-        color: HappyColors.light.ink,
+        color: colors.ink,
       ),
       bodyMedium: TextStyle(
         fontFamily: bodyFamily,
         fontSize: 14,
         height: 1.55,
-        color: HappyColors.light.ink,
+        color: colors.ink,
       ),
       bodySmall: TextStyle(
         fontFamily: bodyFamily,
         fontSize: 12,
         height: 1.55,
-        color: HappyColors.light.muted,
+        color: colors.muted,
       ),
       labelLarge: TextStyle(
         fontFamily: bodyFamily,
         fontWeight: FontWeight.w700,
-        color: HappyColors.light.ink,
+        color: colors.ink,
       ),
       labelSmall: const TextStyle(
         fontFamily: codeFamily,

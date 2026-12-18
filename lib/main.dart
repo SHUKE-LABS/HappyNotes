@@ -15,6 +15,7 @@ import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/app_state_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/providers/locale_provider.dart';
+import 'package:happy_notes/providers/theme_mode_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/initial_page.dart';
 import 'package:happy_notes/screens/main_menu.dart';
@@ -47,6 +48,8 @@ void main() async {
   // user does not briefly see the English fallback UI.
   final localeProvider = LocaleProvider();
   await localeProvider.initialize();
+  final themeModeProvider = ThemeModeProvider();
+  await themeModeProvider.initialize();
 
   // Load environment variables
   await dotenv.load(
@@ -74,6 +77,9 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider<LocaleProvider>(create: (_) => localeProvider),
+        ChangeNotifierProvider<ThemeModeProvider>(
+          create: (_) => themeModeProvider,
+        ),
         // Create individual providers first
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider<EntitlementProvider>(
@@ -266,6 +272,7 @@ class HappyNotesState extends State<HappyNotesApp> {
   @override
   Widget build(BuildContext context) {
     final localeProvider = context.watch<LocaleProvider?>();
+    final themeModeProvider = context.watch<ThemeModeProvider?>();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
@@ -279,6 +286,8 @@ class HappyNotesState extends State<HappyNotesApp> {
       supportedLocales: LocaleProvider.supportedLocales,
       onGenerateTitle: (context) => context.l10n.appTitle,
       theme: HappyTheme.light(bodyFontFamily: AppConfig.fontFamily),
+      darkTheme: HappyTheme.dark(bodyFontFamily: AppConfig.fontFamily),
+      themeMode: themeModeProvider?.themeMode ?? ThemeMode.system,
       // Show main menu if already logged in, otherwise show login page
       home: widget.home ?? const InitialPage(),
       onGenerateRoute: generatePublicNoteRoute,
