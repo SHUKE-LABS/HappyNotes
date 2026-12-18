@@ -196,8 +196,53 @@ jobs:
         run: |
           export PATH="/opt/homebrew/bin:${PATH}"
           printf '%s\n' '/opt/homebrew/bin' >> "${GITHUB_PATH}"
+
+          rustup_proxy_candidates=()
+          if command -v brew >/dev/null 2>&1; then
+            rustup_prefix="$(brew --prefix rustup 2>/dev/null || true)"
+            if [[ -n "${rustup_prefix}" ]]; then
+              rustup_proxy_candidates+=("${rustup_prefix}/bin")
+            fi
+          fi
+          rustup_proxy_candidates+=("${HOME}/.cargo/bin")
+
+          rustup_proxy_dir=''
+          for candidate in "${rustup_proxy_candidates[@]}"; do
+            if [[ -x "${candidate}/rustc" && -x "${candidate}/cargo" ]]; then
+              rustup_proxy_dir="${candidate}"
+              break
+            fi
+          done
+
+          if [[ -z "${rustup_proxy_dir}" ]]; then
+            echo 'could not find rustup proxy directory; checked:' >&2
+            printf '  %s\n' "${rustup_proxy_candidates[@]}" >&2
+            exit 1
+          fi
+
+          export PATH="${rustup_proxy_dir}:${PATH}"
+          printf '%s\n' "${rustup_proxy_dir}" >> "${GITHUB_PATH}"
           command -v ruby
           command -v pod
+          command -v rustup
+          command -v rustc
+          command -v cargo
+
+      - name: Verify Rust toolchain for native assets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          command -v rustup
+          rustup --version
+          rustup toolchain install 1.97.1 --profile minimal --target aarch64-apple-ios
+          rustup toolchain list
+          rustup target list --installed --toolchain 1.97.1
+          rustup run 1.97.1 sh -c '
+            command -v rustc
+            rustc -vV
+            cargo -vV
+          '
 
       - name: Validate release tag
         env:
