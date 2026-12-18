@@ -2,7 +2,10 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.25.18 (2026-12-19)
+## v2.26.0 … v2.25.18 (2026-12-19)
+
+### Features
+- feat(web): add store-gated native app entry (#247)
 
 ### Other Changes
 - fix/issue 244 ios paste dyld (#245)
