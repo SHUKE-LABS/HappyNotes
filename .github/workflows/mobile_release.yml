@@ -329,7 +329,17 @@ jobs:
           set -euo pipefail
           report="${IOS_DIAGNOSTIC_DIR}/native-extension-provenance.txt"
           pub_cache="${PUB_CACHE:-${HOME}/.pub-cache}"
-          native_hook="$(find "${pub_cache}" -path '*/super_native_extensions-*/hook/build.dart' -type f -print -quit)"
+          # A git dependency is cached one directory deeper than a hosted
+          # package: git/<name>-<revision>/<path>/hook/build.dart. Prefer it
+          # so the report describes the code that the override actually uses.
+          native_hook="$(find "${pub_cache}/git" \
+            -path '*/super_native_extensions-*/super_native_extensions/hook/build.dart' \
+            -type f -print -quit 2>/dev/null || true)"
+          if [[ -z "${native_hook}" ]]; then
+            native_hook="$(find "${pub_cache}" \
+              -path '*/super_native_extensions-*/hook/build.dart' \
+              -type f -print -quit 2>/dev/null || true)"
+          fi
           {
             echo 'Resolved Flutter packages:'
             flutter pub deps --style=compact | grep -E 'super_clipboard|super_native_extensions|native_toolchain_rust' || true
