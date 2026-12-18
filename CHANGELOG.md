@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.25.13 … v2.25.8 (2026-12-18)
+## v2.25.14 … v2.25.8 (2026-12-18)
 
 ### Fixes
 - fix: precheck Pillow for listing capture (#235)
 - fix: initialize mobile release signing paths (#237)
 - fix(ci): configure macmini tools before tag validation (#238)
 - fix(ci): avoid gh dependency in macmini tag validation (#239)
+- fix(ci): tolerate missing default keychain on macmini (#240)
 
 ### Other Changes
 - implement/issue 229 listing screenshots (#231)
