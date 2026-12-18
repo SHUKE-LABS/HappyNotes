@@ -330,6 +330,7 @@ jobs:
           archive-path: build/ios/archive/Runner.xcarchive
           build-number: ${{ steps.release_version.outputs.build_number }}
           disable-automatic-package-resolution: false
+          output-formatter: ''
           build-settings: |
             CODE_SIGNING_ALLOWED=NO
             CODE_SIGNING_REQUIRED=NO
