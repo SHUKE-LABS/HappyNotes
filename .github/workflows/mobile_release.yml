@@ -188,7 +188,7 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, macmini]
     env:
       DIAGNOSE_ONLY: ${{ inputs.diagnose_only }}
-      IOS_DIAGNOSTIC_DIR: ${{ runner.temp }}/happynotes-ios-diagnostics
+      IOS_DIAGNOSTIC_DIR: .ios-diagnostics
 
     steps:
       - name: Configure temporary signing paths
@@ -633,7 +633,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ios-native-extension-diagnostics-${{ github.run_id }}
-          path: ${{ runner.temp }}/happynotes-ios-diagnostics
+          path: .ios-diagnostics
           if-no-files-found: warn
           retention-days: 14
 
@@ -731,6 +731,7 @@ jobs:
           fi
 
           rm -f "${GITHUB_WORKSPACE}/.env"
+          rm -rf "${GITHUB_WORKSPACE}/.ios-diagnostics"
           rm -rf "${GITHUB_WORKSPACE}/build/ios"
           find "${GITHUB_WORKSPACE}" -type f \( \
             -name '*.p8' -o \
