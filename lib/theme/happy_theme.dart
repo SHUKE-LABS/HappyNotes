@@ -39,65 +39,7 @@ class HappyTheme {
         ? 'Nunito'
         : bodyFontFamily;
     final textTheme = _textTheme(bodyFamily, colors);
-    final colorScheme = brightness == Brightness.dark
-        ? ColorScheme.dark(
-            primary: colors.accent,
-            onPrimary: colors.surface,
-            primaryContainer: colors.accentSoft,
-            onPrimaryContainer: colors.ink,
-            secondary: colors.privateAccent,
-            onSecondary: colors.surface,
-            secondaryContainer: colors.privateSoft,
-            onSecondaryContainer: colors.ink,
-            tertiary: colors.warn,
-            onTertiary: colors.surface,
-            tertiaryContainer: colors.warnBackground,
-            onTertiaryContainer: colors.ink,
-            error: colors.danger,
-            onError: colors.surface,
-            errorContainer: colors.warnBackground,
-            onErrorContainer: colors.ink,
-            surface: colors.surface,
-            onSurface: colors.ink,
-            onSurfaceVariant: colors.muted,
-            outline: colors.line,
-            outlineVariant: colors.line,
-            surfaceTint: colors.accent,
-            inverseSurface: colors.ink,
-            onInverseSurface: colors.surface,
-            inversePrimary: colors.accentSoft,
-            scrim: colors.ink.withValues(alpha: 0.32),
-            shadow: colors.ink.withValues(alpha: 0.05),
-          )
-        : ColorScheme.light(
-            primary: colors.accent,
-            onPrimary: colors.surface,
-            primaryContainer: colors.accentSoft,
-            onPrimaryContainer: colors.ink,
-            secondary: colors.privateAccent,
-            onSecondary: colors.surface,
-            secondaryContainer: colors.privateSoft,
-            onSecondaryContainer: colors.ink,
-            tertiary: colors.warn,
-            onTertiary: colors.surface,
-            tertiaryContainer: colors.warnBackground,
-            onTertiaryContainer: colors.ink,
-            error: colors.danger,
-            onError: colors.surface,
-            errorContainer: colors.warnBackground,
-            onErrorContainer: colors.ink,
-            surface: colors.surface,
-            onSurface: colors.ink,
-            onSurfaceVariant: colors.muted,
-            outline: colors.line,
-            outlineVariant: colors.line,
-            surfaceTint: colors.accent,
-            inverseSurface: colors.ink,
-            onInverseSurface: colors.surface,
-            inversePrimary: colors.accentSoft,
-            scrim: colors.ink.withValues(alpha: 0.32),
-            shadow: colors.ink.withValues(alpha: 0.05),
-          );
+    final colorScheme = _colorScheme(colors, brightness);
 
     return ThemeData(
       brightness: brightness,
@@ -210,6 +152,38 @@ class HappyTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(color: colors.accent),
       useMaterial3: true,
     );
+  }
+
+  static ColorScheme _colorScheme(HappyColors colors, Brightness brightness) {
+    return ColorScheme.light(
+      primary: colors.accent,
+      onPrimary: colors.surface,
+      primaryContainer: colors.accentSoft,
+      onPrimaryContainer: colors.ink,
+      secondary: colors.privateAccent,
+      onSecondary: colors.surface,
+      secondaryContainer: colors.privateSoft,
+      onSecondaryContainer: colors.ink,
+      tertiary: colors.warn,
+      onTertiary: colors.surface,
+      tertiaryContainer: colors.warnBackground,
+      onTertiaryContainer: colors.ink,
+      error: colors.danger,
+      onError: colors.surface,
+      errorContainer: colors.warnBackground,
+      onErrorContainer: colors.ink,
+      surface: colors.surface,
+      onSurface: colors.ink,
+      onSurfaceVariant: colors.muted,
+      outline: colors.line,
+      outlineVariant: colors.line,
+      surfaceTint: colors.accent,
+      inverseSurface: colors.ink,
+      onInverseSurface: colors.surface,
+      inversePrimary: colors.accentSoft,
+      scrim: colors.ink.withValues(alpha: 0.32),
+      shadow: colors.ink.withValues(alpha: 0.05),
+    ).copyWith(brightness: brightness);
   }
 
   static TextTheme _textTheme(String bodyFamily, HappyColors colors) {

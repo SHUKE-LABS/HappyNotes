@@ -565,78 +565,45 @@ class SettingsState extends State<Settings> {
     required HappyColors colors,
     required ThemeModeProvider? themeModeProvider,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final themeMode = themeModeProvider?.themeMode ?? ThemeMode.system;
-        final dropdown = DropdownButton<ThemeMode>(
-          value: themeMode,
-          isExpanded: constraints.maxWidth < 480,
-          underline: const SizedBox.shrink(),
-          iconEnabledColor: colors.accent,
-          items: [
-            DropdownMenuItem(
-              value: ThemeMode.system,
-              child: Text(l10n.systemTheme),
-            ),
-            DropdownMenuItem(
-              value: ThemeMode.light,
-              child: Text(l10n.lightTheme),
-            ),
-            DropdownMenuItem(
-              value: ThemeMode.dark,
-              child: Text(l10n.darkTheme),
-            ),
-          ],
-          onChanged: themeModeProvider == null
-              ? null
-              : (mode) async {
-                  if (mode != null) {
-                    await themeModeProvider.changeThemeMode(mode);
-                  }
-                },
-        );
-        final subtitle = switch (themeMode) {
-          ThemeMode.light => l10n.lightTheme,
-          ThemeMode.dark => l10n.darkTheme,
-          ThemeMode.system => l10n.systemTheme,
-        };
+    final themeMode = themeModeProvider?.themeMode ?? ThemeMode.system;
+    final subtitle = switch (themeMode) {
+      ThemeMode.light => l10n.lightTheme,
+      ThemeMode.dark => l10n.darkTheme,
+      ThemeMode.system => l10n.systemTheme,
+    };
 
-        if (constraints.maxWidth < 480) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.palette_outlined, color: colors.accent),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.theme),
-                          Text(subtitle),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                dropdown,
-              ],
-            ),
-          );
-        }
-
-        return ListTile(
-          leading: Icon(Icons.palette_outlined, color: colors.accent),
-          title: Text(l10n.theme),
-          subtitle: Text(subtitle),
-          trailing: dropdown,
-        );
-      },
+    return _dropdownSetting(
+      colors: colors,
+      icon: Icons.palette_outlined,
+      title: l10n.theme,
+      subtitle: subtitle,
+      dropdownBuilder: (isNarrow) => DropdownButton<ThemeMode>(
+        value: themeMode,
+        isExpanded: isNarrow,
+        underline: const SizedBox.shrink(),
+        iconEnabledColor: colors.accent,
+        items: [
+          DropdownMenuItem(
+            value: ThemeMode.system,
+            child: Text(l10n.systemTheme),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.light,
+            child: Text(l10n.lightTheme),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.dark,
+            child: Text(l10n.darkTheme),
+          ),
+        ],
+        onChanged: themeModeProvider == null
+            ? null
+            : (mode) async {
+                if (mode != null) {
+                  await themeModeProvider.changeThemeMode(mode);
+                }
+              },
+      ),
     );
   }
 
@@ -645,45 +612,63 @@ class SettingsState extends State<Settings> {
     required HappyColors colors,
     required LocaleProvider? localeProvider,
   }) {
+    final subtitle = localeProvider?.isAutoDetectMode ?? true
+        ? l10n.systemLanguage
+        : localeProvider?.locale.languageCode == 'zh'
+            ? l10n.simplifiedChinese
+            : l10n.english;
+
+    return _dropdownSetting(
+      colors: colors,
+      icon: Icons.language,
+      title: l10n.appLanguage,
+      subtitle: subtitle,
+      dropdownBuilder: (isNarrow) => DropdownButton<Locale>(
+        value: localeProvider?.isAutoDetectMode ?? true
+            ? const Locale('system')
+            : localeProvider?.locale ?? const Locale('en'),
+        isExpanded: isNarrow,
+        underline: const SizedBox.shrink(),
+        iconEnabledColor: colors.accent,
+        items: [
+          DropdownMenuItem(
+            value: const Locale('system'),
+            child: Text(l10n.systemLanguage),
+          ),
+          DropdownMenuItem(
+            value: const Locale('en'),
+            child: Text(l10n.english),
+          ),
+          DropdownMenuItem(
+            value: const Locale('zh'),
+            child: Text(l10n.simplifiedChinese),
+          ),
+        ],
+        onChanged: (locale) async {
+          if (locale == null) return;
+          if (locale.languageCode == 'system') {
+            await localeProvider?.resetToSystemLocale();
+          } else {
+            await localeProvider?.changeLocale(locale);
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _dropdownSetting({
+    required HappyColors colors,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Widget Function(bool isNarrow) dropdownBuilder,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final dropdown = DropdownButton<Locale>(
-          value: localeProvider?.isAutoDetectMode ?? true
-              ? const Locale('system')
-              : localeProvider?.locale ?? const Locale('en'),
-          isExpanded: constraints.maxWidth < 480,
-          underline: const SizedBox.shrink(),
-          iconEnabledColor: colors.accent,
-          items: [
-            DropdownMenuItem(
-              value: const Locale('system'),
-              child: Text(l10n.systemLanguage),
-            ),
-            DropdownMenuItem(
-              value: const Locale('en'),
-              child: Text(l10n.english),
-            ),
-            DropdownMenuItem(
-              value: const Locale('zh'),
-              child: Text(l10n.simplifiedChinese),
-            ),
-          ],
-          onChanged: (locale) async {
-            if (locale == null) return;
-            if (locale.languageCode == 'system') {
-              await localeProvider?.resetToSystemLocale();
-            } else {
-              await localeProvider?.changeLocale(locale);
-            }
-          },
-        );
-        final subtitle = localeProvider?.isAutoDetectMode ?? true
-            ? l10n.systemLanguage
-            : localeProvider?.locale.languageCode == 'zh'
-                ? l10n.simplifiedChinese
-                : l10n.english;
+        final isNarrow = constraints.maxWidth < 480;
+        final dropdown = dropdownBuilder(isNarrow);
 
-        if (constraints.maxWidth < 480) {
+        if (isNarrow) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(
@@ -692,13 +677,13 @@ class SettingsState extends State<Settings> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.language, color: colors.accent),
+                    Icon(icon, color: colors.accent),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(l10n.appLanguage),
+                          Text(title),
                           Text(subtitle),
                         ],
                       ),
@@ -713,8 +698,8 @@ class SettingsState extends State<Settings> {
         }
 
         return ListTile(
-          leading: Icon(Icons.language, color: colors.accent),
-          title: Text(l10n.appLanguage),
+          leading: Icon(icon, color: colors.accent),
+          title: Text(title),
           subtitle: Text(subtitle),
           trailing: dropdown,
         );

@@ -31,4 +31,38 @@ void main() {
     expect(theme.brightness, Brightness.dark);
     expect(theme.extension<HappyColors>(), same(colors));
   });
+
+  test('light theme keeps its existing color scheme mapping', () {
+    const colors = HappyColors.light;
+    final theme = HappyTheme.light();
+    final scheme = theme.colorScheme;
+
+    expect(theme.brightness, Brightness.light);
+    expect(scheme.brightness, Brightness.light);
+    expect(scheme.primary, colors.accent);
+    expect(scheme.onPrimary, colors.surface);
+    expect(scheme.primaryContainer, colors.accentSoft);
+    expect(scheme.onPrimaryContainer, colors.ink);
+    expect(scheme.secondary, colors.privateAccent);
+    expect(scheme.onSecondary, colors.surface);
+    expect(scheme.secondaryContainer, colors.privateSoft);
+    expect(scheme.onSecondaryContainer, colors.ink);
+    expect(scheme.tertiary, colors.warn);
+    expect(scheme.onTertiary, colors.surface);
+    expect(scheme.tertiaryContainer, colors.warnBackground);
+    expect(scheme.onTertiaryContainer, colors.ink);
+    expect(scheme.error, colors.danger);
+    expect(scheme.onError, colors.surface);
+    expect(scheme.errorContainer, colors.warnBackground);
+    expect(scheme.onErrorContainer, colors.ink);
+    expect(scheme.surface, colors.surface);
+    expect(scheme.onSurface, colors.ink);
+    expect(scheme.onSurfaceVariant, colors.muted);
+    expect(scheme.outline, colors.line);
+    expect(scheme.outlineVariant, colors.line);
+    expect(scheme.surfaceTint, colors.accent);
+    expect(scheme.inverseSurface, colors.ink);
+    expect(scheme.onInverseSurface, colors.surface);
+    expect(scheme.inversePrimary, colors.accentSoft);
+  });
 }
