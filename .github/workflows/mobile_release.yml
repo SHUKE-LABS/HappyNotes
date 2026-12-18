@@ -11,12 +11,18 @@ on:
         description: Optional plain-text notes to append to the GitHub Release
         required: false
         type: string
+      diagnose_only:
+        description: Build and inspect iOS artifacts without Play, TestFlight, or GitHub Release uploads
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 jobs:
   android:
+    if: ${{ !inputs.diagnose_only }}
     name: Build Android APK
     runs-on: ubuntu-latest
 
@@ -180,6 +186,9 @@ jobs:
   ios:
     name: Build iOS IPA and upload to TestFlight
     runs-on: [self-hosted, macOS, ARM64, macmini]
+    env:
+      DIAGNOSE_ONLY: ${{ inputs.diagnose_only }}
+      IOS_DIAGNOSTIC_DIR: ios-diagnostics
 
     steps:
       - name: Configure temporary signing paths
@@ -232,17 +241,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "${IOS_DIAGNOSTIC_DIR}"
 
-          command -v rustup
-          rustup --version
-          rustup toolchain install 1.97.1 --profile minimal --target aarch64-apple-ios
-          rustup toolchain list
-          rustup target list --installed --toolchain 1.97.1
-          rustup run 1.97.1 sh -c '
-            command -v rustc
-            rustc -vV
-            cargo -vV
-          '
+          {
+            command -v rustup
+            rustup --version
+            rustup toolchain install 1.99.0 --profile minimal --target aarch64-apple-ios
+            rustup toolchain list
+            rustup target list --installed --toolchain 1.99.0
+            rustup run 1.99.0 sh -c '
+              command -v rustc
+              rustc -vV
+              cargo -vV
+            '
+          } 2>&1 | tee "${IOS_DIAGNOSTIC_DIR}/rust-toolchain.txt"
 
       - name: Validate release tag
         env:
@@ -261,11 +273,29 @@ jobs:
             exit 1
           fi
 
-      - name: Check out release tag
+      - name: Check out release source
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: ${{ inputs.diagnose_only && github.sha || inputs.tag }}
           fetch-depth: 0
+
+      - name: Record iOS source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "${IOS_DIAGNOSTIC_DIR}"
+          checked_out_sha="$(git rev-parse HEAD)"
+          {
+            printf 'diagnose_only=%s\n' "${DIAGNOSE_ONLY}"
+            printf 'workflow_sha=%s\n' "${GITHUB_SHA}"
+            printf 'checked_out_sha=%s\n' "${checked_out_sha}"
+            printf 'release_tag=%s\n' "${{ inputs.tag }}"
+          } | tee "${IOS_DIAGNOSTIC_DIR}/source.txt" >> "${GITHUB_STEP_SUMMARY}"
+
+          if [[ "${DIAGNOSE_ONLY}" == 'true' && "${checked_out_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "diagnostic checkout mismatch: expected ${GITHUB_SHA}, got ${checked_out_sha}" >&2
+            exit 1
+          fi
 
       - name: Fetch default branch release helpers
         env:
@@ -273,9 +303,13 @@ jobs:
         run: git fetch --no-tags origin "refs/heads/${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
 
       - name: Report Apple toolchain and iOS SDK
+        shell: bash
         run: |
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
+          set -euo pipefail
+          {
+            xcodebuild -version
+            xcrun --sdk iphoneos --show-sdk-version
+          } 2>&1 | tee "${IOS_DIAGNOSTIC_DIR}/apple-toolchain.txt"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -288,6 +322,53 @@ jobs:
 
       - name: Install Flutter dependencies
         run: flutter pub get
+
+      - name: Record native extension build provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="${IOS_DIAGNOSTIC_DIR}/native-extension-provenance.txt"
+          pub_cache="${PUB_CACHE:-${HOME}/.pub-cache}"
+          # A git dependency is cached one directory deeper than a hosted
+          # package: git/<name>-<revision>/<path>/hook/build.dart. Prefer it
+          # so the report describes the code that the override actually uses.
+          native_hook="$(find "${pub_cache}/git" \
+            -path '*/super_native_extensions-*/super_native_extensions/hook/build.dart' \
+            -type f -print -quit 2>/dev/null || true)"
+          if [[ -z "${native_hook}" ]]; then
+            native_hook="$(find "${pub_cache}" \
+              -path '*/super_native_extensions-*/hook/build.dart' \
+              -type f -print -quit 2>/dev/null || true)"
+          fi
+          {
+            echo 'Resolved Flutter packages:'
+            flutter pub deps --style=compact | grep -E 'super_clipboard|super_native_extensions|native_toolchain_rust' || true
+            echo
+            echo 'Pinned lock entries:'
+            awk '
+              /^  super_clipboard:/ { in_entry=1 }
+              in_entry { print }
+              in_entry && /^  sync_http:/ { in_entry=0 }
+            ' pubspec.lock
+            echo
+            if [[ -n "${native_hook}" ]]; then
+              native_root="${native_hook%/hook/build.dart}"
+              echo "native package root: ${native_root}"
+              echo 'native hook:'
+              sed -n '1,120p' "${native_hook}"
+              echo 'Rust manifests:'
+              find "${native_root}" -maxdepth 3 -type f \( \
+                -name 'Cargo.toml' -o -name 'rust-toolchain.toml' \
+              \) -print -exec sed -n '1,120p' {} \;
+              if grep -q 'RustBuilder' "${native_hook}"; then
+                echo 'native build provenance: RustBuilder source build'
+              else
+                echo 'native build provenance: hook does not expose RustBuilder; inspect build log'
+              fi
+            else
+              echo "super_native_extensions hook not found under ${pub_cache}"
+            fi
+          } | tee "${report}"
 
       - name: Prepare production environment
         env:
@@ -440,8 +521,135 @@ jobs:
           }
           printf 'ipa-path=%s\n' "${ipa_path}" >> "${GITHUB_OUTPUT}"
 
+      - name: Inspect iOS native extension Mach-O
+        id: inspect_ios_native_extension
+        shell: bash
+        env:
+          ARCHIVE_PATH: ${{ steps.ios_archive.outputs.archive-path }}
+          IPA_PATH: ${{ steps.ios_export.outputs.ipa-path }}
+        run: |
+          set -euo pipefail
+
+          archive_framework="${ARCHIVE_PATH}/Products/Applications/Runner.app/Frameworks/super_native_extensions_native.framework/super_native_extensions_native"
+          ipa_extract="${RUNNER_TEMP}/happynotes-ios-ipa"
+          rm -rf "${ipa_extract}"
+          mkdir -p "${ipa_extract}"
+          unzip -q "${IPA_PATH}" -d "${ipa_extract}"
+          ipa_framework="$(find "${ipa_extract}/Payload" -type f \
+            -path '*/super_native_extensions_native.framework/super_native_extensions_native' \
+            -print -quit)"
+
+          inspect_binary() {
+            local stage="$1"
+            local binary="$2"
+            local report_dir="${IOS_DIAGNOSTIC_DIR}/${stage}"
+            local otool_report="${report_dir}/otool-l.txt"
+            local dyld_report="${report_dir}/dyld-info.txt"
+            local error_line=''
+
+            mkdir -p "${report_dir}"
+            cp "${binary}" "${report_dir}/super_native_extensions_native"
+            {
+              printf 'stage=%s\n' "${stage}"
+              printf 'framework_path=%s\n' "${binary}"
+              shasum -a 256 "${binary}"
+            } | tee "${report_dir}/metadata.txt"
+
+            if ! otool -l "${binary}" > "${otool_report}" 2>&1; then
+              error_line="$(tail -n 1 "${otool_report}" || true)"
+              {
+                echo "Mach-O inspection failed at ${stage} (otool)."
+                echo "framework path: ${binary}"
+                echo "dyld error: ${error_line:-otool returned a parse error}"
+              } | tee -a "${GITHUB_STEP_SUMMARY}" >&2
+              cat "${otool_report}" >&2
+              return 1
+            fi
+
+            if ! xcrun dyld_info -arch arm64 -dependents "${binary}" > "${dyld_report}" 2>&1; then
+              error_line="$(grep -Ei 'mis[- ]aligned LINKEDIT|misaligned LINKEDIT|malformed|invalid|error:' "${dyld_report}" | head -n 1 || true)"
+              error_line="${error_line:-$(tail -n 1 "${dyld_report}" || true)}"
+              {
+                echo "Mach-O inspection failed at ${stage} (dyld_info)."
+                echo "framework path: ${binary}"
+                echo "dyld error: ${error_line:-dyld_info returned a parse error}"
+              } | tee -a "${GITHUB_STEP_SUMMARY}" >&2
+              cat "${dyld_report}" >&2
+              return 1
+            fi
+
+            if grep -Eiq 'mis[- ]aligned LINKEDIT|misaligned LINKEDIT|malformed|invalid.*(Mach-O|LINKEDIT)|error:' \
+              "${dyld_report}" "${otool_report}"; then
+              error_line="$(grep -Ei 'mis[- ]aligned LINKEDIT|misaligned LINKEDIT|malformed|invalid.*(Mach-O|LINKEDIT)|error:' \
+                "${dyld_report}" "${otool_report}" | head -n 1 || true)"
+              {
+                echo "Mach-O inspection failed at ${stage} (invalid dyld output)."
+                echo "framework path: ${binary}"
+                echo "dyld error: ${error_line}"
+              } | tee -a "${GITHUB_STEP_SUMMARY}" >&2
+              return 1
+            fi
+
+            {
+              echo "Mach-O inspection passed at ${stage}."
+              echo "framework path: ${binary}"
+              echo 'Relevant otool load-command fields:'
+              grep -E '__LINKEDIT|LC_SYMTAB|LC_DYSYMTAB|LC_CODE_SIGNATURE|fileoff|filesize|symoff|stroff|strsize|dataoff|datasize|align' \
+                "${otool_report}" || true
+              echo 'dyld_info:'
+              sed -n '1,120p' "${dyld_report}"
+            } | tee -a "${GITHUB_STEP_SUMMARY}"
+          }
+
+          inspection_status=0
+          if [[ -f "${archive_framework}" ]]; then
+            inspect_binary archive "${archive_framework}" || inspection_status=1
+          else
+            {
+              echo 'Mach-O inspection failed at archive (framework not found).'
+              echo "framework path: ${archive_framework}"
+              echo 'dyld error: archived super_native_extensions_native binary is missing'
+            } | tee -a "${GITHUB_STEP_SUMMARY}" >&2
+            inspection_status=1
+          fi
+
+          if [[ -n "${ipa_framework}" ]]; then
+            inspect_binary export "${ipa_framework}" || inspection_status=1
+          else
+            {
+              echo 'Mach-O inspection failed at export (framework not found).'
+              echo "framework path: ${ipa_extract}/Payload/*/Frameworks/super_native_extensions_native.framework/super_native_extensions_native"
+              echo 'dyld error: exported IPA does not contain super_native_extensions_native'
+            } | tee -a "${GITHUB_STEP_SUMMARY}" >&2
+            inspection_status=1
+          fi
+
+          if [[ -f "${IOS_DIAGNOSTIC_DIR}/archive/super_native_extensions_native" && \
+            -f "${IOS_DIAGNOSTIC_DIR}/export/super_native_extensions_native" ]]; then
+            if cmp -s \
+              "${IOS_DIAGNOSTIC_DIR}/archive/super_native_extensions_native" \
+              "${IOS_DIAGNOSTIC_DIR}/export/super_native_extensions_native"; then
+              echo 'archive/export native binary comparison: identical' | tee -a "${GITHUB_STEP_SUMMARY}"
+            else
+              echo 'archive/export native binary comparison: differs (inspect hashes and load commands above; signing may change bytes)' \
+                | tee -a "${GITHUB_STEP_SUMMARY}"
+            fi
+          fi
+
+          exit "${inspection_status}"
+
+      - name: Upload iOS native diagnostics
+        if: ${{ always() && inputs.diagnose_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-native-extension-diagnostics-${{ github.run_id }}
+          path: ios-diagnostics
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload iOS IPA to TestFlight
         id: upload_testflight
+        if: ${{ !inputs.diagnose_only }}
         uses: apple-actions/upload-testflight-build@v5
         with:
           app-path: ${{ steps.ios_export.outputs.ipa-path }}
@@ -452,7 +660,7 @@ jobs:
           wait-for-processing: 'true'
 
       - name: Report App Store Connect upload verdict
-        if: ${{ failure() && steps.upload_testflight.outcome == 'failure' }}
+        if: ${{ !inputs.diagnose_only && failure() && steps.upload_testflight.outcome == 'failure' }}
         continue-on-error: true
         env:
           APP_BUNDLE_ID: com.shukebeta.happynotes
@@ -533,6 +741,7 @@ jobs:
           fi
 
           rm -f "${GITHUB_WORKSPACE}/.env"
+          rm -rf "${GITHUB_WORKSPACE}/ios-diagnostics"
           rm -rf "${GITHUB_WORKSPACE}/build/ios"
           find "${GITHUB_WORKSPACE}" -type f \( \
             -name '*.p8' -o \

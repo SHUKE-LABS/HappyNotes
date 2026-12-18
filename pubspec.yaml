@@ -87,6 +87,16 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^2.0.0
 
+dependency_overrides:
+  # Rust 1.97.1 emits Apple release dylibs with a 4-byte-aligned LINKEDIT
+  # string pool, which dyld on iOS 27 rejects. Pin the upstream fix until it
+  # is published in a super_native_extensions release.
+  super_native_extensions:
+    git:
+      url: https://github.com/kammcs/super_native_extensions.git
+      ref: 9bd49451b02479a8742263f09e62f4876ed83e2e
+      path: super_native_extensions
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 

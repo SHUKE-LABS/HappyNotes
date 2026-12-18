@@ -73,7 +73,7 @@ export PYTHONUSERBASE="$original_python_user_base"
 # cargo builds super_native_extensions. An existing rustc is respected;
 # otherwise LISTING_RUST_TOOLCHAIN selects the rustup toolchain.
 if ! command -v rustc >/dev/null 2>&1; then
-  rust_toolchain="${LISTING_RUST_TOOLCHAIN:-1.97.1}"
+  rust_toolchain="${LISTING_RUST_TOOLCHAIN:-1.99.0}"
   native_rust_bin="$(rustup run "$rust_toolchain" rustc --print sysroot)/bin"
   export PATH="$native_rust_bin:$PATH"
 fi

@@ -50,20 +50,23 @@ Verifies that the application builds correctly for Android:
 - ✅ Runs only after tests pass successfully
 
 ### 3. Mobile Store Release (`mobile_release.yml`)
-This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for a release tag, uploads the AAB to the Google Play internal track and the IPA to TestFlight, and publishes the APK to GitHub Releases. It does not run tests or promote beyond the store testing channels.
+This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for a release tag, uploads the AAB to the Google Play internal track and the IPA to TestFlight, and publishes the APK to GitHub Releases. It does not run tests or promote beyond the store testing channels. A diagnostic dispatch can build and inspect the iOS archive/IPA without publishing to any store or creating a GitHub Release.
 
 **Inputs:**
 - `tag` (required): a tag matching `vX.Y.Z`; after a workflow/project change, use a new tag created after that change.
 - `release_notes` (optional): plain-text notes appended to the GitHub Release body and used as Play's `en-US` "What's new" text, truncated to 500 characters.
+- `diagnose_only` (optional boolean): skip Android, Play, TestFlight, and GitHub Release uploads; build the iOS artifacts from the dispatched commit and upload Mach-O diagnostics as an Actions artifact.
 
 **Steps:**
 - ✅ Validate the tag before checkout or Flutter setup
-- ✅ Check out the requested tag and prepare the production environment
+- ✅ Check out the requested tag (normal release) or the dispatched commit (diagnostic mode), then prepare the production environment
 - ✅ Decode the existing release keystore without printing signing properties
 - ✅ Build an APK and AAB with `versionName` from the tag and `versionCode` equal to `github.run_number + 100`
 - ✅ Upload the AAB to `com.shukebeta.happynotes` on the Play internal track using `PLAY_SERVICE_ACCOUNT_JSON`
-- ✅ On the self-hosted `[self-hosted, macOS, ARM64, macmini]` runner, add `/opt/homebrew/bin` for the preinstalled CocoaPods/Homebrew Ruby and dynamically expose the Homebrew or rustup-init proxy directory for Rust, keep `subosito/flutter-action` for Flutter 3.50.x, report the runner-provided Xcode and iOS SDK, preflight the plugin-pinned Rust `1.97.1`/`aarch64-apple-ios` toolchain through Cargo's `rustc` lookup, configure Flutter's iOS release version, resolve Swift packages, archive without local signing, export with automatic App Store signing, and verify the archive version/build number
+- ✅ On the self-hosted `[self-hosted, macOS, ARM64, macmini]` runner, add `/opt/homebrew/bin` for the preinstalled CocoaPods/Homebrew Ruby and dynamically expose the Homebrew or rustup-init proxy directory for Rust, keep `subosito/flutter-action` for Flutter 3.50.x, report the runner-provided Xcode and iOS SDK, preflight the override-pinned Rust `1.99.0`/`aarch64-apple-ios` toolchain through Cargo's `rustc` lookup, configure Flutter's iOS release version, resolve Swift packages, archive without local signing, export with automatic App Store signing, and verify the archive version/build number
+- ✅ Inspect `super_native_extensions_native` from both the archive and exported IPA with `otool -l` and `xcrun dyld_info`; fail with the framework path, stage, and dyld error when the Mach-O is malformed, and retain the reports and binaries in diagnostic mode
 - ✅ Upload the iOS IPA to TestFlight using the App Store Connect API key
+- ✅ In `diagnose_only` mode, skip Android, Play, TestFlight, and GitHub Release uploads; retain the iOS archive/export and upload the native-extension diagnostics artifact instead
 - ✅ When the iOS upload fails, query the matching `buildUploads` record and add its state and ITMS codes to the job summary
 - ✅ Isolate automatic signing in a temporary keychain, restore the runner's saved keychain state when available, and remove temporary keys, generated release files, and sensitive work-directory files on every exit path
 - ✅ Create or update the tag's GitHub Release with the APK and the relevant `CHANGELOG.md` sections
@@ -73,7 +76,7 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
-The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with a temporary keychain and the API key. The `.p8` file is created in the runner's temporary directory, also read by the failed-upload verdict step, and removed from temporary and known action-managed private-key locations after the job. The cleanup restores the saved user keychain list, resetting it to empty when the runner started with no user keychains, and restores a saved default only when one existed; on a runner with no initial default keychain, it skips default restoration and prints the final `security default-keychain` output without claiming that a default was restored. It also removes `.env`, `build/ios`, and sensitive signing-file extensions from the persistent work directory. The two platform jobs have no dependency edge, so either can fail without skipping the other.
+The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with a temporary keychain and the API key. The `.p8` file is created in the runner's temporary directory, also read by the failed-upload verdict step, and removed from temporary and known action-managed private-key locations after the job. The cleanup restores the saved user keychain list, resetting it to empty when the runner started with no user keychains, and restores a saved default only when one existed; on a runner with no initial default keychain, it skips default restoration and prints the final `security default-keychain` output without claiming that a default was restored. It also removes `.env`, `build/ios`, and sensitive signing-file extensions from the persistent work directory. In diagnostic mode, the workflow still performs the existing signing/export preparation but does not publish the IPA; it checks out `github.sha` so before/after runs can record the exact source revision. Each diagnostic dispatch consumes a `github.run_number`, so it may leave a harmless gap in the next store build number. The two platform jobs have no dependency edge in normal release mode, so either can fail without skipping the other.
 
 After this workflow change merges, let the Version workflow create a new tag before the first iOS dispatch; older tags do not contain the iOS signing/export settings. Dispatch the same tag again, rather than re-running a completed workflow run, when a new store build number is needed. A new dispatch updates the existing GitHub Release and does not create a second release. Keep the filename `.github/workflows/mobile_release.yml`: its run number is part of the mobile build-number policy in `RELEASING.md`.
 
