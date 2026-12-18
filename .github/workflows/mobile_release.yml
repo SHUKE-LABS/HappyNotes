@@ -192,6 +192,14 @@ jobs:
             printf 'SIGNING_KEYCHAIN_STATE_MARKER=%s\n' "${RUNNER_TEMP}/happynotes-signing-state-saved"
           } >> "${GITHUB_ENV}"
 
+      - name: Configure macmini tool paths
+        run: |
+          export PATH="/opt/homebrew/bin:${PATH}"
+          printf '%s\n' '/opt/homebrew/bin' >> "${GITHUB_PATH}"
+          command -v gh
+          command -v ruby
+          command -v pod
+
       - name: Validate release tag
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -212,13 +220,6 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
-
-      - name: Configure macmini tool paths
-        run: |
-          export PATH="/opt/homebrew/bin:${PATH}"
-          printf '%s\n' '/opt/homebrew/bin' >> "${GITHUB_PATH}"
-          command -v ruby
-          command -v pod
 
       - name: Fetch default branch release helpers
         env:
