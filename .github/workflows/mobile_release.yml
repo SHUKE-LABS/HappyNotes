@@ -246,10 +246,10 @@ jobs:
           {
             command -v rustup
             rustup --version
-            rustup toolchain install 1.97.1 --profile minimal --target aarch64-apple-ios
+            rustup toolchain install 1.99.0 --profile minimal --target aarch64-apple-ios
             rustup toolchain list
-            rustup target list --installed --toolchain 1.97.1
-            rustup run 1.97.1 sh -c '
+            rustup target list --installed --toolchain 1.99.0
+            rustup run 1.99.0 sh -c '
               command -v rustc
               rustc -vV
               cargo -vV

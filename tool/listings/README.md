@@ -48,7 +48,7 @@ screenshot driver to return each native simulator capture to the host; it does
 not compose the iPhone strip onto iPad images.
 
 The iPad runner uses `rustc` from `PATH` when available. Otherwise it uses
-the `1.97.1` rustup toolchain, or the toolchain named by
+the `1.99.0` rustup toolchain, or the toolchain named by
 `LISTING_RUST_TOOLCHAIN`. The iPad runner passes the disposable
 `LISTING_PASSWORD` through `--dart-define-from-file`; Flutter writes that
 define into ignored build settings, so rotate the staging account if the
