@@ -556,7 +556,7 @@ jobs:
               return 1
             fi
 
-            if ! xcrun dyld_info -arch arm64 -info "${binary}" > "${dyld_report}" 2>&1; then
+            if ! xcrun dyld_info -arch arm64 -dependents "${binary}" > "${dyld_report}" 2>&1; then
               error_line="$(grep -Ei 'mis[- ]aligned LINKEDIT|misaligned LINKEDIT|malformed|invalid|error:' "${dyld_report}" | head -n 1 || true)"
               error_line="${error_line:-$(tail -n 1 "${dyld_report}" || true)}"
               {
