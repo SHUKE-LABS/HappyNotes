@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.25.18 (2026-12-19)
+
+### Other Changes
+- fix/issue 244 ios paste dyld (#245)
+
 ## v2.25.17 … v2.25.8 (2026-12-18)
 
 ### Fixes
