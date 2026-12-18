@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.25.15 … v2.25.8 (2026-12-18)
+## v2.25.16 … v2.25.8 (2026-12-18)
 
 ### Fixes
 - fix: precheck Pillow for listing capture (#235)
@@ -11,6 +11,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix(ci): avoid gh dependency in macmini tag validation (#239)
 - fix(ci): tolerate missing default keychain on macmini (#240)
 - fix(ci): support empty macmini keychain list (#241)
+- fix(ci): avoid missing xcbeautify on macmini (#242)
 
 ### Other Changes
 - implement/issue 229 listing screenshots (#231)
