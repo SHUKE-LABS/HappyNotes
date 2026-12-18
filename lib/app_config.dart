@@ -122,6 +122,22 @@ class AppConfig {
     return _env['SUBSCRIPTION_BASE_PLAN_ID'] ?? '';
   }
 
+  /// Optional public URL for the Happy Notes Google Play listing. An empty
+  /// value keeps the web app's Google Play badge hidden.
+  static String get googlePlayUrl {
+    final override = _overrides[AppConstants.googlePlayUrl];
+    if (override != null) return override.trim();
+    return (_env['GOOGLE_PLAY_URL'] ?? '').trim();
+  }
+
+  /// Optional public URL for the Happy Notes App Store listing. An empty value
+  /// keeps the web app's App Store badge hidden.
+  static String get appStoreUrl {
+    final override = _overrides[AppConstants.appStoreUrl];
+    if (override != null) return override.trim();
+    return (_env['APP_STORE_URL'] ?? '').trim();
+  }
+
   /// Name of the running environment ('staging' / 'beta' / 'production').
   /// Defaults to 'production' so local dev env files that predate this field
   /// (development/mbp15/zhw) don't show a non-production indicator.
@@ -244,6 +260,8 @@ class AppConfig {
     AppConstants.googleIosClientId: () => googleIosClientId,
     AppConstants.subscriptionProductId: () => subscriptionProductId,
     AppConstants.subscriptionBasePlanId: () => subscriptionBasePlanId,
+    AppConstants.googlePlayUrl: () => googlePlayUrl,
+    AppConstants.appStoreUrl: () => appStoreUrl,
     AppConstants.envName: () => envName,
   };
 

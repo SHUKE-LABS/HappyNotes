@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +9,7 @@ import '../../l10n/localizations.dart';
 import '../../providers/entitlement_provider.dart';
 import '../../services/legal_link_launcher.dart';
 import '../../widgets/entitlement_status_card.dart';
+import '../../widgets/store_badges.dart';
 
 String _localizedSubscriptionPeriod(
   AppLocalizations l10n,
@@ -32,11 +34,13 @@ String _localizedSubscriptionPeriod(
 
 class SubscriptionPaywall extends StatelessWidget {
   final bool isWeb;
+  final TargetPlatform? platform;
   final LegalLinkLauncher? legalLinkLauncher;
 
   const SubscriptionPaywall({
     super.key,
     this.isWeb = kIsWeb,
+    this.platform,
     this.legalLinkLauncher,
   });
 
@@ -61,9 +65,14 @@ class SubscriptionPaywall extends StatelessWidget {
                   },
           ),
           const SizedBox(height: 16),
-          if (isWeb)
-            Text(l10n.subscriptionsPurchasedInApp)
-          else
+          if (isWeb) ...[
+            Text(l10n.subscriptionsPurchasedInApp),
+            StoreBadges(
+              isWeb: isWeb,
+              platform: platform ?? defaultTargetPlatform,
+              urlLauncher: legalLinkLauncher,
+            ),
+          ] else
             _MobilePurchaseContent(
               provider: provider,
               legalLinkLauncher: legalLinkLauncher,
