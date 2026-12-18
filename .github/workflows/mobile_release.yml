@@ -288,7 +288,10 @@ jobs:
           set -euo pipefail
 
           security list-keychains -d user > "${SIGNING_KEYCHAIN_LIST_FILE}"
-          security default-keychain -d user > "${SIGNING_DEFAULT_KEYCHAIN_FILE}"
+          if ! security default-keychain -d user > "${SIGNING_DEFAULT_KEYCHAIN_FILE}"; then
+            : > "${SIGNING_DEFAULT_KEYCHAIN_FILE}"
+            echo 'no user default keychain found; continuing without default-keychain restore'
+          fi
 
           keychains=()
           while IFS= read -r keychain; do
@@ -456,7 +459,6 @@ jobs:
               security default-keychain -d user -s "${original_default_keychain}" || cleanup_status=1
             else
               echo 'saved default keychain was empty; skipping default-keychain restore' >&2
-              cleanup_status=1
             fi
           else
             echo 'original keychain state was not saved; skipping keychain restore'
@@ -527,6 +529,9 @@ jobs:
               echo 'user keychain search-list check: restored'
             fi
           fi
+
+          echo 'final user default-keychain state:'
+          security default-keychain -d user 2>&1 || true
 
           rm -f \
             "${SIGNING_KEYCHAIN_LIST_FILE}" \

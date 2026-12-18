@@ -65,7 +65,7 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - ✅ On the self-hosted `[self-hosted, macOS, ARM64, macmini]` runner, add `/opt/homebrew/bin` for the preinstalled CocoaPods/Homebrew Ruby, keep `subosito/flutter-action` for Flutter 3.50.x, report the runner-provided Xcode and iOS SDK, configure Flutter's iOS release version, resolve Swift packages, archive without local signing, export with automatic App Store signing, and verify the archive version/build number
 - ✅ Upload the iOS IPA to TestFlight using the App Store Connect API key
 - ✅ When the iOS upload fails, query the matching `buildUploads` record and add its state and ITMS codes to the job summary
-- ✅ Isolate automatic signing in a temporary keychain, restore the runner's original keychain state, and remove temporary keys, generated release files, and sensitive work-directory files on every exit path
+- ✅ Isolate automatic signing in a temporary keychain, restore the runner's saved keychain state when available, and remove temporary keys, generated release files, and sensitive work-directory files on every exit path
 - ✅ Create or update the tag's GitHub Release with the APK and the relevant `CHANGELOG.md` sections
 
 **iOS secrets:**
@@ -73,7 +73,7 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
-The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with a temporary keychain and the API key. The `.p8` file is created in the runner's temporary directory, also read by the failed-upload verdict step, and removed from temporary and known action-managed private-key locations after the job. The cleanup restores the original user keychain list/default and removes `.env`, `build/ios`, and sensitive signing-file extensions from the persistent work directory. The two platform jobs have no dependency edge, so either can fail without skipping the other.
+The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with a temporary keychain and the API key. The `.p8` file is created in the runner's temporary directory, also read by the failed-upload verdict step, and removed from temporary and known action-managed private-key locations after the job. The cleanup restores the saved user keychain list and restores a saved default only when one existed; on a runner with no initial default keychain, it skips default restoration and prints the final `security default-keychain` output without claiming that a default was restored. It also removes `.env`, `build/ios`, and sensitive signing-file extensions from the persistent work directory. The two platform jobs have no dependency edge, so either can fail without skipping the other.
 
 After this workflow change merges, let the Version workflow create a new tag before the first iOS dispatch; older tags do not contain the iOS signing/export settings. Dispatch the same tag again, rather than re-running a completed workflow run, when a new store build number is needed. A new dispatch updates the existing GitHub Release and does not create a second release. Keep the filename `.github/workflows/mobile_release.yml`: its run number is part of the mobile build-number policy in `RELEASING.md`.
 
