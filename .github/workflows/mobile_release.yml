@@ -530,6 +530,9 @@ jobs:
             fi
           fi
 
+          echo 'final user default-keychain state:'
+          security default-keychain -d user 2>&1 || true
+
           rm -f \
             "${SIGNING_KEYCHAIN_LIST_FILE}" \
             "${SIGNING_DEFAULT_KEYCHAIN_FILE}" \
