@@ -301,8 +301,7 @@ jobs:
           done < <(sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p' "${SIGNING_KEYCHAIN_LIST_FILE}")
 
           if ((${#keychains[@]} == 0)); then
-            echo 'no existing user keychains were found; refusing to alter the runner' >&2
-            exit 1
+            echo 'no existing user keychains were found; using the temporary keychain only'
           fi
 
           if [[ -e "${SIGNING_KEYCHAIN_PATH}" ]]; then
@@ -450,8 +449,8 @@ jobs:
             if ((${#restore_keychains[@]} > 0)); then
               security list-keychains -d user -s "${restore_keychains[@]}" || cleanup_status=1
             else
-              echo 'saved keychain list was empty; skipping keychain-list restore' >&2
-              cleanup_status=1
+              security list-keychains -d user -s || cleanup_status=1
+              echo 'saved keychain list was empty; restored an empty keychain list'
             fi
 
             original_default_keychain="$(sed -n 's/^[[:space:]]*"\(.*\)"$/\1/p' "${SIGNING_DEFAULT_KEYCHAIN_FILE}" | sed -n '1p')"
