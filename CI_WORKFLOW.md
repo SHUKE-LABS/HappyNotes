@@ -4,7 +4,7 @@
 
 Release versioning and store-release policy are documented in [RELEASING.md](RELEASING.md).
 
-This project includes a comprehensive CI/CD workflow that automatically runs tests whenever code is pushed to GitHub. The workflow is configured in `.github/workflows/ci.yml` and provides automated testing, code analysis, and build verification.
+This project includes a comprehensive CI/CD workflow that automatically runs tests whenever code is pushed to GitHub. The workflow is configured in `.github/workflows/ci.yml` and provides automated testing, code analysis, and build verification. Mobile store releases are checked by the separate `.github/workflows/mobile_release_gate.yml` schedule.
 
 ## Workflow Triggers
 
@@ -50,7 +50,7 @@ Verifies that the application builds correctly for Android:
 - ✅ Runs only after tests pass successfully
 
 ### 3. Mobile Store Release (`mobile_release.yml`)
-This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for a release tag, uploads the AAB to the Google Play internal track and the IPA to TestFlight, and publishes the APK to GitHub Releases. It does not run tests or promote beyond the store testing channels. A diagnostic dispatch can build and inspect the iOS archive/IPA without publishing to any store or creating a GitHub Release.
+This workflow can be dispatched manually or by the release gate. It builds signed Android APK/AAB and iOS IPA artifacts for a release tag, uploads the AAB to the Google Play internal track and the IPA to TestFlight, and publishes the APK to GitHub Releases. It does not run tests or promote beyond the store testing channels. A diagnostic dispatch can build and inspect the iOS archive/IPA without publishing to any store or creating a GitHub Release.
 
 **Inputs:**
 - `tag` (required): a tag matching `vX.Y.Z`; after a workflow/project change, use a new tag created after that change.
@@ -77,6 +77,9 @@ This workflow is manual, builds signed Android APK/AAB and iOS IPA artifacts for
 - `APP_STORE_CONNECT_API_KEY_P8` (the API key's `.p8` contents)
 
 The iOS job uses Team ID `9KE8FSF9Z8` from the Xcode project. It deliberately skips local signing while creating the archive, then uses automatic App Store signing during export with a temporary keychain and the API key. The `.p8` file is created in the runner's temporary directory, also read by the failed-upload verdict step, and removed from temporary and known action-managed private-key locations after the job. The cleanup restores the saved user keychain list, resetting it to empty when the runner started with no user keychains, and restores a saved default only when one existed; on a runner with no initial default keychain, it skips default restoration and prints the final `security default-keychain` output without claiming that a default was restored. It also removes `.env`, `build/ios`, and sensitive signing-file extensions from the persistent work directory. In diagnostic mode, the workflow still performs the existing signing/export preparation but does not publish the IPA; it checks out `github.sha` so before/after runs can record the exact source revision. Each diagnostic dispatch consumes a `github.run_number`, so it may leave a harmless gap in the next store build number. The two platform jobs have no dependency edge in normal release mode, so either can fail without skipping the other.
+
+### Mobile Store Release Gate (`mobile_release_gate.yml`)
+The gate runs daily at 14:00 UTC and also supports manual dispatch. It compares the newest `vX.Y.Z` tag with the newest successful non-diagnostic mobile release run, ignores changes limited to `.github/`, `docs/`, Markdown, or `CHANGELOG*`, and skips while another mobile release is queued or running. A skip writes `no new tag`, `docs-only change`, or `release already running` to the Actions job summary. If the last successful store tag is unknown, the gate dispatches one release so a legacy run without a tagged name cannot hide an unbuilt app change.
 
 After this workflow change merges, let the Version workflow create a new tag before the first iOS dispatch; older tags do not contain the iOS signing/export settings. Dispatch the same tag again, rather than re-running a completed workflow run, when a new store build number is needed. A new dispatch updates the existing GitHub Release and does not create a second release. Keep the filename `.github/workflows/mobile_release.yml`: its run number is part of the mobile build-number policy in `RELEASING.md`.
 

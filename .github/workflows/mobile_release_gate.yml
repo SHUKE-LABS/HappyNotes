@@ -1,0 +1,99 @@
+name: Mobile Store Release Gate
+
+on:
+  schedule:
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: mobile-release-gate
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Dispatch an unbuilt mobile release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check release state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          write_summary() {
+            local message="$1"
+            echo "${message}"
+            echo "${message}" >> "${GITHUB_STEP_SUMMARY}"
+          }
+
+          mapfile -t release_tags < <(
+            git tag --list 'v*' --sort=-v:refname |
+              grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true
+          )
+          if (( ${#release_tags[@]} == 0 )); then
+            echo "No vX.Y.Z release tag found" >&2
+            exit 1
+          fi
+          latest_tag="${release_tags[0]}"
+
+          last_built_tag="$(
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/mobile_release.yml/runs?per_page=100&status=success" |
+              jq -r '
+                map(.workflow_runs[])
+                | map(select(.display_title | test("^Mobile Store Release v[0-9]+\\.[0-9]+\\.[0-9]+$")))
+                | if length == 0
+                  then ""
+                  else sort_by(.created_at) | last | .display_title
+                    | capture("(?<tag>v[0-9]+\\.[0-9]+\\.[0-9]+)$").tag
+                  end
+              '
+          )"
+
+          if [[ -n "${last_built_tag}" ]] && ! git rev-parse --verify --quiet "refs/tags/${last_built_tag}^{commit}" >/dev/null; then
+            last_built_tag=""
+          fi
+
+          if [[ -n "${last_built_tag}" && "${last_built_tag}" == "${latest_tag}" ]]; then
+            write_summary "no new tag"
+            exit 0
+          fi
+
+          active_release="$(
+            gh api --paginate --slurp \
+              "repos/${GITHUB_REPOSITORY}/actions/workflows/mobile_release.yml/runs?per_page=100" |
+              jq -r '[map(.workflow_runs[])[] | select(.status == "queued" or .status == "in_progress") | .id] | first // empty'
+          )"
+          if [[ -n "${active_release}" ]]; then
+            write_summary "release already running"
+            exit 0
+          fi
+
+          if [[ -n "${last_built_tag}" ]]; then
+            has_shipping_changes=false
+            while IFS= read -r changed_file; do
+              case "${changed_file}" in
+                .github/*|docs/*|*.md|CHANGELOG*|*/CHANGELOG*) ;;
+                *) has_shipping_changes=true; break ;;
+              esac
+            done < <(git diff --name-only "${last_built_tag}" "${latest_tag}")
+
+            if [[ "${has_shipping_changes}" != true ]]; then
+              write_summary "docs-only change"
+              exit 0
+            fi
+          fi
+
+          gh workflow run mobile_release.yml -f "tag=${latest_tag}"
+          write_summary "dispatched mobile release for ${latest_tag}"
