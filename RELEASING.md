@@ -19,7 +19,7 @@ Do not rename `.github/workflows/mobile_release.yml`: renaming the workflow file
 Web remains continuous as described in [#47](https://github.com/SHUKE-LABS/HappyNotes/issues/47). Mobile releases use a chosen version tag:
 
 1. After a mobile release workflow change, let the Version workflow create a new `vX.Y.Z` tag. Older tags do not contain later workflow/project settings.
-2. Dispatch `.github/workflows/mobile_release.yml` with the selected tag.
+2. The Mobile Store Release Gate checks daily at 14:00 UTC and dispatches `.github/workflows/mobile_release.yml` for the selected tag when it has not been built, the tag-to-tag diff contains shipping changes, and no mobile release is already running. Docs-only changes are skipped. A manual dispatch remains available for an urgent same-day build.
 3. The workflow builds the signed Android APK/AAB and iOS IPA with the shared version/build identity. It uploads the AAB to the Google Play **internal** track and the IPA to TestFlight for `com.shukebeta.happynotes`.
 4. The workflow creates or updates the tag's GitHub Release with the APK. `release_notes`, when supplied, are used as the Play `en-US` "What's new" text after truncation to 500 characters and are also included in the GitHub Release body.
 5. Author-test the signed APK, internal-track build, and TestFlight build before promoting them.
@@ -44,7 +44,7 @@ The upload action uses `status: completed`. If the first post-merge dispatch is 
 
 Do not re-run a completed platform job after its store upload has succeeded: a re-run keeps the same `github.run_number`, so a store may reject the duplicate build number. Because the Android Play upload runs before its GitHub Release step, a failed Play upload does not publish an APK-only release. The iOS job is independent, so an iOS failure does not block the Android job or its GitHub Release; a failed iOS upload also reports its `buildUploads` state and ITMS codes in the job summary. If iOS fails before uploading, re-run only the failed iOS job; it keeps the shared build number and is safe because no iOS build with that number was uploaded. If upload state is uncertain, dispatch the same tag as a new workflow run instead; it receives a new build number and updates the existing GitHub Release in place.
 
-Target a cadence of at most once every two weeks, or sooner when enough user-visible changes have accumulated.
+The gate checks every day, but dispatches only for a new tag with shipping changes. Promotion beyond the internal/TestFlight channels remains manual.
 
 ## Hotfixes
 

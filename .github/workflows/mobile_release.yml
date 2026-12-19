@@ -1,4 +1,5 @@
 name: Mobile Store Release
+run-name: Mobile Store Release ${{ inputs.tag }}${{ inputs.diagnose_only && ' (diagnose)' || '' }}
 
 on:
   workflow_dispatch:
