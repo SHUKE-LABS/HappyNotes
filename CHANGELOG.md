@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.27.1 (2026-12-20)
+
+### Other Changes
+- ci: add scheduled mobile release gate (#250)
+
 ## v2.27.0 … v2.25.18 (2026-12-19)
 
 ### Features
