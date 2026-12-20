@@ -1,0 +1,18 @@
+[
+  {
+    "id": "weibo-1",
+    "created_at": "Mon May 02 10:11:46 +0800 2011",
+    "raw_text": "<p>晨光 <a href=\"https://example.com/weibo\">微博链接</a></p>"
+  },
+  {
+    "id": "weibo-repost",
+    "created_at": "Tue May 03 10:11:46 +0800 2011",
+    "raw_text": "<p>转发微博</p>"
+  },
+  {
+    "id": "weibo-2",
+    "created_at": "Wed May 04 10:11:46 +0800 2011",
+    "raw_text": "<p>摘要</p>",
+    "longtext": "<p>完整内容 <a href=\"https://example.com/long\">长文链接</a></p>"
+  }
+]
