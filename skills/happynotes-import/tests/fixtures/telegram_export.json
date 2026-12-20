@@ -1,0 +1,38 @@
+{
+  "name": "Saved Messages",
+  "type": "personal_chat",
+  "id": 777,
+  "messages": [
+    {
+      "id": 1,
+      "type": "message",
+      "date": "2020-01-01T08:00:00",
+      "date_unixtime": "1577836800",
+      "text": [
+        {"type": "plain", "text": "一条消息，"},
+        {"type": "text_link", "text": "带链接", "href": "https://example.com/telegram"}
+      ]
+    },
+    {
+      "id": 2,
+      "type": "message",
+      "date": "2020-01-02T12:34:56Z",
+      "text": [
+        {"type": "plain", "text": "Visit "},
+        {"type": "link", "text": "https://example.com"}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "service",
+      "date": "2020-01-03T00:00:00Z",
+      "text": "A service event"
+    },
+    {
+      "id": 4,
+      "type": "message",
+      "date": "2020-01-04T00:00:00Z",
+      "text": ""
+    }
+  ]
+}

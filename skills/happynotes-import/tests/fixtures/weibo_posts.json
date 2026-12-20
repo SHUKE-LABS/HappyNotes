@@ -1,0 +1,21 @@
+[
+  {
+    "id": "weibo-1",
+    "created_at": "Mon May 02 10:11:46 +0800 2011",
+    "text": "<p>晨光 <span class=\"url-icon\"><img alt=\"[哈哈]\"></span> <a href=\"https://weibo.cn/sinaurl?u=https%3A%2F%2Fexample.com%2Fweibo\">微博链接</a></p>",
+    "raw_text": "晨光 [哈哈] 微博链接"
+  },
+  {
+    "id": "weibo-repost",
+    "created_at": "Tue May 03 10:11:46 +0800 2011",
+    "text": "<p>转发微博</p>",
+    "raw_text": "转发微博"
+  },
+  {
+    "id": "weibo-2",
+    "created_at": "Wed May 04 10:11:46 +0800 2011",
+    "text": "<p>摘要</p>",
+    "raw_text": "摘要",
+    "longtext": "<p>完整内容 <a href=\"https://example.com/long\">长文链接</a></p>"
+  }
+]
