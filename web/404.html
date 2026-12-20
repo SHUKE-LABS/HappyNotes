@@ -13,6 +13,12 @@
         return;
       }
 
+      const importMatch = pathname.match(/^\/import\/?$/);
+      if (importMatch) {
+        window.location.replace('/#/import');
+        return;
+      }
+
       const match = pathname.match(/^\/(?:#\/)?note\/([0-9]+)$/);
       if (match) {
         window.location.replace('/#/note/' + match[1]);
