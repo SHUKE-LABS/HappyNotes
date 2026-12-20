@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.28.0 … v2.27.1 (2026-12-20)
+## v2.29.0 … v2.27.1 (2026-12-20)
 
 ### Features
 - feat: add generic archive import skill (#253)
+- feat: add web history import page (#254)
 
 ### Other Changes
 - ci: add scheduled mobile release gate (#250)
