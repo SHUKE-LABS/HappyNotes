@@ -3,6 +3,7 @@ import 'package:happy_notes/apis/client_version_policy_api.dart';
 import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/apis/ember_user_account_api.dart';
 import 'package:happy_notes/apis/file_uploader_api.dart';
+import 'package:happy_notes/apis/note_import_api.dart';
 import 'package:happy_notes/apis/user_settings_api.dart';
 import 'package:happy_notes/screens/new_note/new_note_controller.dart';
 import 'package:happy_notes/screens/settings/ember_sync_settings_controller.dart';
@@ -28,6 +29,7 @@ import 'package:happy_notes/services/note_tag_service.dart';
 import 'package:happy_notes/services/draft_service.dart';
 import 'package:happy_notes/services/ember_user_account_service.dart';
 import 'package:happy_notes/services/notes_services.dart';
+import 'package:happy_notes/services/note_import_service.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/services/telegram_settings_service.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
@@ -63,6 +65,7 @@ void _registerApis() {
   locator.registerLazySingleton(() => MastodonApplicationApi());
   locator.registerLazySingleton(() => MastodonUserAccountApi());
   locator.registerLazySingleton(() => FanfouUserAccountApi());
+  locator.registerLazySingleton(() => NoteImportApi());
 }
 
 void _registerServices() {
@@ -104,6 +107,8 @@ void _registerServices() {
       () => FanfouUserAccountService(fanfouUserAccountApi: locator()));
   locator.registerLazySingleton(
       () => FanfouService(fanfouUserAccountService: locator()));
+  locator
+      .registerLazySingleton(() => NoteImportService(noteImportApi: locator()));
 
   // Note: NoteUpdateCoordinator will be registered later in main.dart
   // after AppStateProvider is created, due to circular dependency

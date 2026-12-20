@@ -37,6 +37,10 @@ for (const pathname of [
   assert.equal(redirectFor(pathname), '/#/note/35609', pathname);
 }
 
+for (const pathname of ['/import', '/import/']) {
+  assert.equal(redirectFor(pathname), '/#/import', pathname);
+}
+
 for (const id of ['35600', '0', '0012']) {
   assert.equal(redirectFor(`/note/${id}`), `/#/note/${id}`);
 }
@@ -46,6 +50,7 @@ for (const pathname of [
   '/note/',
   '/note/not-a-number',
   '/note/42/extra',
+  '/import/extra',
   '/%23/note/abc',
   '/%E0%A4%A/note/1',
   '/other',

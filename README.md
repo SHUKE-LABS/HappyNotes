@@ -55,6 +55,10 @@ Legacy `/note/{id}` links are handled by the GitHub Pages `404.html` compatibili
 
 Private, soft-deleted, malformed, and nonexistent IDs all show the same not-found state. The public endpoint never exposes private note content or account controls.
 
+### Importing Fanfou or Mastodon history
+
+On the web build, signed-in users can open `https://happynotes.shukebeta.com/import` to import history from a linked Fanfou or Mastodon account. Imported notes start private, photos are re-hosted, and the page shows resumable imported/skipped/failed progress. The import does not post notes back to its source account. Link the source account in the app first; the import page is not part of native builds.
+
 ### Supports uploading or pasting images
 
 - Currently, you need to enable Markdown support in the note editing interface to upload images. Just tap the Markdown switch below the edit box to turn this feature on/off. You can also turn Markdown support on/off in Settings -> Markdown.

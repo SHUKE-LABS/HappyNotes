@@ -31,7 +31,7 @@ import 'dart:io' show Platform;
 
 import 'app_config.dart';
 import 'utils/client_platform.dart';
-import 'utils/public_note_route.dart';
+import 'utils/app_route.dart';
 import 'utils/popup_route_observer.dart';
 import 'utils/timezone_helper.dart';
 import 'l10n/localizations.dart';
@@ -290,7 +290,7 @@ class HappyNotesState extends State<HappyNotesApp> {
       themeMode: themeModeProvider?.themeMode ?? ThemeMode.system,
       // Show main menu if already logged in, otherwise show login page
       home: widget.home ?? const InitialPage(),
-      onGenerateRoute: generatePublicNoteRoute,
+      onGenerateRoute: generateAppRoute,
       navigatorObservers: [UserSession.routeObserver, popupRouteObserver],
     );
   }
