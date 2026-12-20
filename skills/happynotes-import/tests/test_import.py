@@ -32,7 +32,10 @@ class ImporterTests(unittest.TestCase):
             notes[0].published_at.astimezone(timezone.utc),
             datetime(2011, 5, 2, 2, 11, 46, tzinfo=timezone.utc),
         )
-        self.assertIn("[微博链接](<https://example.com/weibo>)", notes[0].content)
+        self.assertEqual(
+            notes[0].content,
+            "晨光 [哈哈] [微博链接](<https://example.com/weibo>)",
+        )
         self.assertEqual(notes[1].content, "完整内容 [长文链接](<https://example.com/long>)")
 
     def test_telegram_uses_date_unixtime_and_restores_links(self) -> None:

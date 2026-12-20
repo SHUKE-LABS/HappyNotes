@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping, Sequence
+from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
 
@@ -74,6 +75,15 @@ def markdown_link(label: str, href: str) -> str:
     return f"[{label}](<{href}>)"
 
 
+def _restore_weibo_href(href: str) -> str:
+    parsed = urlparse(href)
+    if parsed.hostname in {"weibo.cn", "www.weibo.cn", "m.weibo.cn"} and parsed.path == "/sinaurl":
+        target = parse_qs(parsed.query).get("u", [""])[0]
+        if target.startswith(("http://", "https://")):
+            return target
+    return href
+
+
 class _WeiboHtmlParser(HTMLParser):
     _BLOCK_TAGS = {"div", "li", "p", "tr"}
 
@@ -88,6 +98,10 @@ class _WeiboHtmlParser(HTMLParser):
             self.parts.append("\n")
         elif tag in self._BLOCK_TAGS:
             self.parts.append("\n")
+        elif tag == "img":
+            alt = dict(attrs).get("alt") or ""
+            if alt:
+                self.parts.append(alt)
         elif tag == "a":
             href = dict(attrs).get("href") or ""
             self._links.append((len(self.parts), href))
@@ -98,8 +112,9 @@ class _WeiboHtmlParser(HTMLParser):
             start, href = self._links.pop()
             label = "".join(self.parts[start:])
             del self.parts[start:]
-            if href.startswith(("http://", "https://")):
-                self.parts.append(markdown_link(label, href))
+            restored_href = _restore_weibo_href(href)
+            if restored_href.startswith(("http://", "https://")):
+                self.parts.append(markdown_link(label, restored_href))
             else:
                 self.parts.append(label)
         elif tag in self._BLOCK_TAGS:

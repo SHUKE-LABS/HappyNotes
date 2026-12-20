@@ -67,7 +67,9 @@ def _post_text(post: Mapping[str, Any]) -> str:
     elif longtext:
         return render_weibo_text(longtext)
 
-    for key in ("raw_text", "text", "content"):
+    # m.weibo.cn keeps the HTML anchors in `text`; `raw_text` is the plain
+    # display copy and must only be the fallback.
+    for key in ("text", "raw_text", "content"):
         if post.get(key):
             return render_weibo_text(post[key])
     return ""

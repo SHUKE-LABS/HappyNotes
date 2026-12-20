@@ -13,7 +13,24 @@ keeps a local state file so a successful rerun does not duplicate notes.
 
 ## 中文
 
-### 1. 准备
+### 1. 下载固定版本并检查 Python
+
+无需 Git，也不要直接 clone 未固定版本的 `master`。请用浏览器下载并用系统自带
+工具解压固定版本：
+
+`https://github.com/SHUKE-LABS/HappyNotes/archive/refs/tags/happynotes-import-v1.0.0.zip`
+
+解压后的目录是 `HappyNotes-happynotes-import-v1.0.0/`。检查 Python 版本至少为
+3.9：
+
+```sh
+python3 --version
+# Windows PowerShell 使用：py -3 --version
+```
+
+后续命令都在这个解压目录中运行；不要改用未固定的分支。
+
+### 2. 准备
 
 先在 Telegram Desktop 导出所需聊天记录；或者使用
 `Konano/weibo_archive` 备份自己的微博。不要把微博 Cookie 导入本工具。
@@ -28,9 +45,9 @@ keeps a local state file so a successful rerun does not duplicate notes.
 `chmod 600 ~/.config/happynotes-import/credentials.json`）。不要把密码、Cookie
 或 Token 粘贴到任何 AI 对话，也不要把凭据文件提交到 Git。
 
-### 2. 先预览，再导入
+### 3. 先预览，再导入
 
-在仓库根目录运行（默认连接生产 API）：
+在 `HappyNotes-happynotes-import-v1.0.0/` 根目录运行（默认连接生产 API）：
 
 ```sh
 python3 skills/happynotes-import/upload.py weibo /你的路径/posts.json \
@@ -46,7 +63,7 @@ python3 skills/happynotes-import/upload.py telegram /你的路径/result.json \
 如果确实使用另一套 HappyNotes 部署，可设置 `--base-url URL`，或设置
 `HAPPYNOTES_API_BASE_URL`；不要把凭据放进 URL。
 
-### 3. 交给任意可运行本机命令的 Agent
+### 4. 交给任意可运行本机命令的 Agent
 
 把下面这一段发给你信任的 Agent；它会先读取固定版本的说明，再在你的电脑上
 询问路径、执行预览并等待确认：
@@ -55,7 +72,26 @@ python3 skills/happynotes-import/upload.py telegram /你的路径/result.json \
 
 ## English
 
-### Prepare
+### 1. Download the pinned tool and check Python
+
+Git is not required, and you should not clone an unpinned `master`. Download
+this tag in a browser and extract it with the operating system's built-in
+archive tool:
+
+`https://github.com/SHUKE-LABS/HappyNotes/archive/refs/tags/happynotes-import-v1.0.0.zip`
+
+The extracted directory is `HappyNotes-happynotes-import-v1.0.0/`. Check that
+Python is at least 3.9:
+
+```sh
+python3 --version
+# Windows PowerShell: py -3 --version
+```
+
+Run the commands below from that extracted directory; do not switch to an
+unpinned branch.
+
+### 2. Prepare
 
 Export the desired chat from Telegram Desktop, or use `Konano/weibo_archive` to
 archive your own Weibo posts. Do not give this tool a Weibo cookie.
@@ -70,9 +106,9 @@ Keep it in a user-chosen directory with restrictive permissions (for example,
 `chmod 600 ~/.config/happynotes-import/credentials.json` on Unix/macOS). Never
 paste a password, cookie, or token into an AI chat, and never commit this file.
 
-### Preview, then upload
+### 3. Preview, then upload
 
-From the repository root, preview the export first:
+From the `HappyNotes-happynotes-import-v1.0.0/` directory, preview the export first:
 
 ```sh
 python3 skills/happynotes-import/upload.py weibo /path/to/posts.json \
@@ -90,7 +126,7 @@ log in, upload, or write state.
 Override the API with `--base-url URL` or `HAPPYNOTES_API_BASE_URL` only when a
 different deployment is intentional.
 
-### Any-agent prompt
+### 4. Any-agent prompt
 
 Paste this prompt into an agent that can run local commands:
 

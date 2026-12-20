@@ -17,9 +17,9 @@
       "id": 2,
       "type": "message",
       "date": "2020-01-02T12:34:56Z",
-      "text": "Visit https://example.com",
-      "text_entities": [
-        {"type": "link", "offset": 6, "length": 19}
+      "text": [
+        {"type": "plain", "text": "Visit "},
+        {"type": "link", "text": "https://example.com"}
       ]
     },
     {

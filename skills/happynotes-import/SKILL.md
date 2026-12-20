@@ -24,6 +24,17 @@ what each command will do before running it.
   and do not delete it when retrying. It prevents successful notes from being
   posted again.
 
+## Get the pinned tool
+
+1. Check for Python 3.9 or newer (`python3 --version`; on Windows PowerShell,
+   use `py -3 --version`). Do not use an older Python.
+2. Download the pinned ZIP in a browser or with any ordinary HTTP downloader:
+   `https://github.com/SHUKE-LABS/HappyNotes/archive/refs/tags/happynotes-import-v1.0.0.zip`.
+   Extract it with the operating system's built-in archive tool; Git is not
+   required. Work from the extracted
+   `HappyNotes-happynotes-import-v1.0.0/` directory, never from an unpinned
+   `master` checkout.
+
 ## Procedure
 
 1. For Weibo, ask the reader to export with `Konano/weibo_archive`, then use
@@ -32,7 +43,7 @@ what each command will do before running it.
 2. Ask the reader to create a local credentials file such as
    `~/.config/happynotes-import/credentials.json` with `username` and
    `password`, and to restrict its permissions. Never display that file.
-3. From the repository root, preview the selected export:
+3. From the extracted release directory, preview the selected export:
 
    ```sh
    python3 skills/happynotes-import/upload.py weibo /path/to/posts.json \

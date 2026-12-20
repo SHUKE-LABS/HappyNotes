@@ -75,7 +75,9 @@ class HappyNotesClient:
                 close = getattr(response, "close", None)
                 if close is not None:
                     close()
-        except (HTTPError, URLError, OSError):
+        except HTTPError as error:
+            raise ApiError(f"HappyNotes request failed with HTTP {error.code}")
+        except (URLError, OSError):
             raise ApiError("HappyNotes request failed")
         try:
             decoded = json.loads(body.decode("utf-8"))
