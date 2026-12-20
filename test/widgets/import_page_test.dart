@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
+import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/apis/fanfou_user_account_api.dart';
 import 'package:happy_notes/apis/mastodon_user_account_api.dart';
 import 'package:happy_notes/apis/note_import_api.dart';
@@ -14,11 +16,15 @@ import 'package:happy_notes/services/note_import_service.dart';
 import 'package:provider/provider.dart';
 
 class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
+  _FakeAuthProvider({this.authenticated = true});
+
+  bool authenticated;
+
   @override
   String? get token => 'test-token';
 
   @override
-  bool get isAuthenticated => true;
+  bool get isAuthenticated => authenticated;
 
   @override
   bool get isLoading => false;
@@ -71,9 +77,13 @@ class _FakeFanfouUserAccountService extends FanfouUserAccountService {
       : super(fanfouUserAccountApi: FanfouUserAccountApi());
 
   final List<FanfouUserAccount> accounts;
+  int getAllCalls = 0;
 
   @override
-  Future<List<FanfouUserAccount>> getAll() async => accounts;
+  Future<List<FanfouUserAccount>> getAll() async {
+    getAllCalls++;
+    return accounts;
+  }
 }
 
 class _FakeMastodonUserAccountService extends MastodonUserAccountService {
@@ -81,18 +91,28 @@ class _FakeMastodonUserAccountService extends MastodonUserAccountService {
       : super(mastodonUserAccountApi: MastodonUserAccountApi());
 
   final List<MastodonUserAccount> accounts;
+  int getAllCalls = 0;
 
   @override
-  Future<List<MastodonUserAccount>> getAll() async => accounts;
+  Future<List<MastodonUserAccount>> getAll() async {
+    getAllCalls++;
+    return accounts;
+  }
 }
 
 class _FakeNoteImportService extends NoteImportService {
-  _FakeNoteImportService({this.progress, this.progressError, this.started})
-      : super(noteImportApi: NoteImportApi());
+  _FakeNoteImportService({
+    this.progress,
+    this.progressError,
+    this.started,
+    this.progressSequence,
+  }) : super(noteImportApi: NoteImportApi());
 
   NoteImportProgress? progress;
   final Object? progressError;
   final NoteImportProgress? started;
+  final List<NoteImportProgress?>? progressSequence;
+  int _progressSequenceIndex = 0;
   int getProgressCalls = 0;
   int startCalls = 0;
   NoteImportSource? lastSource;
@@ -105,6 +125,13 @@ class _FakeNoteImportService extends NoteImportService {
   }) async {
     getProgressCalls++;
     if (progressError != null) throw progressError!;
+    if (progressSequence != null && progressSequence!.isNotEmpty) {
+      final index = _progressSequenceIndex < progressSequence!.length
+          ? _progressSequenceIndex
+          : progressSequence!.length - 1;
+      _progressSequenceIndex++;
+      return progressSequence![index];
+    }
     return progress;
   }
 
@@ -153,19 +180,27 @@ Widget _app({
   required _FakeNoteImportService importService,
   List<FanfouUserAccount>? fanfouAccounts,
   List<MastodonUserAccount>? mastodonAccounts,
+  FanfouUserAccountService? fanfouUserAccountService,
+  MastodonUserAccountService? mastodonUserAccountService,
+  AuthProvider? authProvider,
+  Duration pollInterval = const Duration(hours: 1),
 }) {
+  final effectiveFanfouService = fanfouUserAccountService ??
+      _FakeFanfouUserAccountService(
+        fanfouAccounts ?? <FanfouUserAccount>[_fanfouAccount()],
+      );
+  final effectiveMastodonService = mastodonUserAccountService ??
+      _FakeMastodonUserAccountService(
+        mastodonAccounts ?? const <MastodonUserAccount>[],
+      );
   return ChangeNotifierProvider<AuthProvider>.value(
-    value: _FakeAuthProvider(),
+    value: authProvider ?? _FakeAuthProvider(),
     child: MaterialApp(
       home: ImportPage(
-        fanfouUserAccountService: _FakeFanfouUserAccountService(
-          fanfouAccounts ?? <FanfouUserAccount>[_fanfouAccount()],
-        ),
-        mastodonUserAccountService: _FakeMastodonUserAccountService(
-          mastodonAccounts ?? const <MastodonUserAccount>[],
-        ),
+        fanfouUserAccountService: effectiveFanfouService,
+        mastodonUserAccountService: effectiveMastodonService,
         noteImportService: importService,
-        pollInterval: const Duration(hours: 1),
+        pollInterval: pollInterval,
       ),
     ),
   );
@@ -223,6 +258,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('import-start-1:42')));
     await tester.pumpAndSettle();
     expect(find.text('Import history?'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('Photos are re-hosted'),
+      ),
+      findsOneWidget,
+    );
     expect(service.startCalls, 0);
 
     await tester.tap(find.text('Cancel'));
@@ -236,6 +278,42 @@ void main() {
     expect(service.lastSource, NoteImportSource.fanfou);
     expect(service.lastAccountId, 42);
     expect(find.text('Importing'), findsOneWidget);
+  });
+
+  testWidgets('shows login first and loads accounts after signing in',
+      (tester) async {
+    di.init();
+    addTearDown(() async => GetIt.instance.reset());
+    final authProvider = _FakeAuthProvider(authenticated: false);
+    final fanfouService = _FakeFanfouUserAccountService(
+      <FanfouUserAccount>[_fanfouAccount()],
+    );
+    final mastodonService = _FakeMastodonUserAccountService(
+      const <MastodonUserAccount>[],
+    );
+
+    await tester.pumpWidget(
+      _app(
+        importService: _FakeNoteImportService(),
+        fanfouUserAccountService: fanfouService,
+        mastodonUserAccountService: mastodonService,
+        authProvider: authProvider,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('e2e-login-username')),
+        findsOneWidget);
+    expect(fanfouService.getAllCalls, 0);
+    expect(mastodonService.getAllCalls, 0);
+
+    authProvider.authenticated = true;
+    authProvider.notifyListeners();
+    await tester.pumpAndSettle();
+
+    expect(find.text('happy-user'), findsOneWidget);
+    expect(fanfouService.getAllCalls, 1);
+    expect(mastodonService.getAllCalls, 1);
   });
 
   testWidgets('renders progress states and counts from a resumed job',
@@ -269,6 +347,35 @@ void main() {
     await tester.pumpWidget(_app(importService: service));
     await tester.pumpAndSettle();
     expect(find.text('Done'), findsOneWidget);
+  });
+
+  testWidgets('polls an active job until it completes and then stops',
+      (tester) async {
+    final service = _FakeNoteImportService(
+      progressSequence: <NoteImportProgress?>[
+        _makeProgress(NoteImportJobState.running),
+        _makeProgress(NoteImportJobState.completed),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(
+        importService: service,
+        pollInterval: const Duration(milliseconds: 10),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Importing'), findsOneWidget);
+    expect(service.getProgressCalls, 1);
+
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.pump();
+    expect(find.text('Done'), findsOneWidget);
+    expect(service.getProgressCalls, 2);
+
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(service.getProgressCalls, 2);
   });
 
   testWidgets('renders the final error state', (tester) async {

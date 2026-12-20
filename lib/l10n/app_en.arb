@@ -568,7 +568,7 @@
   ,"importAgain": "Import again"
   ,"confirm": "Confirm"
   ,"confirmImportTitle": "Import history?"
-  ,"confirmImportMessage": "This will import new posts from the selected account. Imported notes are private, and the import will not post anything back to the source account."
+  ,"confirmImportMessage": "This will import new posts from the selected account. Imported notes are private. Photos are re-hosted and readable by anyone holding the link. The import will not post anything back to the source account."
   ,"importPending": "Queued"
   ,"importRunning": "Importing"
   ,"importCompleted": "Done"

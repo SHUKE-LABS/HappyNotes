@@ -513,7 +513,7 @@
   ,"importAgain": "再次导入"
   ,"confirm": "确认"
   ,"confirmImportTitle": "导入历史？"
-  ,"confirmImportMessage": "这会从所选账号导入新内容。导入的笔记是私密的，也不会向来源账号发布内容。"
+  ,"confirmImportMessage": "这会从所选账号导入新内容。导入的笔记是私密的。照片会重新托管，持有链接的人都可以读取；导入不会向来源账号发布内容。"
   ,"importPending": "排队中"
   ,"importRunning": "导入中"
   ,"importCompleted": "已完成"
