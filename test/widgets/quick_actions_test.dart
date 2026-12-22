@@ -193,6 +193,15 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.byType(MainMenu), findsOneWidget);
+
+    await authProvider.logout();
+    await tester.pumpAndSettle();
+    expect(find.byType(NewNote), findsNothing);
+
+    authProvider.setSession(authenticated: true);
+    await tester.pumpAndSettle();
+    expect(find.byType(NewNote), findsNothing);
+    expect(find.byType(MainMenu), findsOneWidget);
   });
 
   testWidgets('does not bypass signed-out authentication', (tester) async {
