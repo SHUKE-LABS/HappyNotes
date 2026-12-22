@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:happy_notes/main.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/screens/account/login.dart';
 import 'package:happy_notes/screens/account/registration.dart';
@@ -449,16 +450,35 @@ void main() {
       (tester) async {
     final authProvider = _FakeAuthProvider(registerResult: true);
     await tester.pumpWidget(
-      _app(const Registration(title: 'Registration'), authProvider),
+      buildWidgetTestHarness(
+        ChangeNotifierProvider<AuthProvider>.value(
+          value: authProvider,
+          child: HappyNotesApp(home: const InitialPage()),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).at(0), 'user');
-    await tester.enterText(
-        find.byType(TextFormField).at(1), 'user@example.com');
-    await tester.enterText(find.byType(TextFormField).at(2), 'password');
-    await tester.tap(find.text('Register'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(Registration), findsOneWidget);
+
+    final registrationFields = find.descendant(
+      of: find.byType(Registration),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(registrationFields.at(0), 'user');
+    await tester.enterText(registrationFields.at(1), 'user@example.com');
+    await tester.enterText(registrationFields.at(2), 'password');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Registration),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(MainMenu), findsOneWidget);
     expect(find.text('Registration successful'), findsOneWidget);

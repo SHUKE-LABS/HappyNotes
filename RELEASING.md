@@ -46,6 +46,28 @@ Do not re-run a completed platform job after its store upload has succeeded: a r
 
 The gate checks every day, but dispatches only for a new tag with shipping changes. Promotion beyond the internal/TestFlight channels remains manual.
 
+## iOS Home Screen quick action smoke check
+
+After installing the signed iOS build on the release test iPhone, launch once
+and sign in so the `记笔记` / `Take Note` Home Screen action is registered. Record
+the build number and iOS version with the result.
+
+1. Terminate HappyNotes, long-press its Home Screen icon, choose `记笔记` / `Take
+   Note`, and verify that one new-note editor is visible without another tap.
+2. Leave a draft in the editor, invoke the same Home Screen action again, and
+   verify that the editor and draft remain single and unchanged. Press Back and
+   confirm discard if prompted; verify that the existing Notes view remains and
+   a normal launch or resume does not reopen the editor.
+3. Background HappyNotes without terminating it, invoke the Home Screen action,
+   and verify the editor opens once without an extra tap.
+4. Press Back and verify no duplicate Home screen appears in the navigation
+   stack.
+
+The Flutter widget tests simulate the registered callback to prove navigation,
+authentication gating, and duplicate handling. They do not prove iOS shortcut
+registration or native terminated/background delivery; this smoke check is the
+native evidence required before issue #255 can close.
+
 ## Hotfixes
 
 Hotfixes are trunk-only: fix the issue on `master`, let the Version workflow create the next tag, and ship that tag. Do not create release branches.
