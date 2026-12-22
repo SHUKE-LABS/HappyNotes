@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.29.1 (2026-12-22)
+
+### Fixes
+- fix: route quick action to new note editor (#256)
+
 ## v2.29.0 … v2.27.1 (2026-12-20)
 
 ### Features
