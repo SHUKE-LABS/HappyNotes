@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/util.dart';
-import '../main_menu.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
@@ -81,10 +80,7 @@ class _RegistrationState extends State<Registration> {
 
       if (success && mounted) {
         Util.showInfo(scaffoldMessenger, l10n.registrationSuccessful);
-        navigator.pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const MainMenu()),
-          (route) => false,
-        );
+        navigator.popUntil((route) => route.isFirst);
       } else if (mounted) {
         // Error is stored in authProvider.error.
         final errorMessage = authProvider.error ?? l10n.registrationFailed;

@@ -149,12 +149,14 @@ void main() async {
 class HappyNotesApp extends StatefulWidget {
   final ClientVersionUpdateService? clientVersionUpdateService;
   final String? clientPlatformOverride;
+  final QuickActions? quickActionsOverride;
   final Widget? home;
 
   const HappyNotesApp({
     super.key,
     this.clientVersionUpdateService,
     this.clientPlatformOverride,
+    this.quickActionsOverride,
     this.home,
   });
 
@@ -166,6 +168,8 @@ class HappyNotesState extends State<HappyNotesApp> {
   QuickActions? quickActions;
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<MainMenuState> mainMenuKey = GlobalKey<MainMenuState>();
+  bool _takeNotePending = false;
+  Route<void>? _takeNoteRoute;
 
   @override
   void dispose() {
@@ -223,10 +227,59 @@ class HappyNotesState extends State<HappyNotesApp> {
     return !kIsWeb && (Platform.isAndroid || Platform.isIOS);
   }
 
-  void initializeQuickActions() {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+  void _onAuthenticatedShellReady() {
+    _tryOpenPendingTakeNote();
+  }
 
-    quickActions = const QuickActions();
+  void _handleQuickAction(String shortcutType) {
+    if (shortcutType != 'takeNote') return;
+
+    _takeNotePending = true;
+    _tryOpenPendingTakeNote();
+  }
+
+  void _tryOpenPendingTakeNote() {
+    if (!mounted || !_takeNotePending) return;
+
+    final activeRoute = _takeNoteRoute;
+    if (activeRoute != null) {
+      if (activeRoute.isActive) {
+        // A repeated native delivery must not replace or stack the editor.
+        _takeNotePending = false;
+        return;
+      }
+      _takeNoteRoute = null;
+    }
+
+    final mainMenu = mainMenuKey.currentState;
+    final navigator = navigatorKey.currentState;
+    if (mainMenu == null || navigator == null) return;
+
+    _takeNotePending = false;
+    mainMenu.switchToPage(indexNotes);
+
+    final route = MaterialPageRoute<void>(
+      builder: (context) =>
+          NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
+    );
+    _takeNoteRoute = route;
+    unawaited(
+      navigator.push<void>(route).whenComplete(() {
+        if (identical(_takeNoteRoute, route)) {
+          _takeNoteRoute = null;
+        }
+      }),
+    );
+  }
+
+  void initializeQuickActions() {
+    final configuredQuickActions = widget.quickActionsOverride;
+    if (configuredQuickActions == null &&
+        (kIsWeb || !(Platform.isAndroid || Platform.isIOS))) {
+      return;
+    }
+
+    quickActions = configuredQuickActions ?? const QuickActions();
     final localizations =
         localizationsOf(navigatorKey.currentContext ?? context);
     quickActions!.setShortcutItems([
@@ -237,36 +290,7 @@ class HappyNotesState extends State<HappyNotesApp> {
       ),
     ]);
 
-    quickActions!.initialize((String shortcutType) async {
-      if (shortcutType == 'takeNote') {
-        if (mainMenuKey.currentState != null) {
-          // MainMenu is already in the widget tree - navigate to NewNote screen
-          mainMenuKey.currentState?.switchToPage(indexNotes);
-          navigatorKey.currentState?.push(
-            MaterialPageRoute(
-              builder: (context) =>
-                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
-            ),
-          );
-        } else {
-          // MainMenu is not in the widget tree, push it then navigate to NewNote
-          await navigatorKey.currentState?.pushReplacement(
-            MaterialPageRoute(
-              builder: (context) => MainMenu(
-                key: mainMenuKey,
-                initialPageIndex: indexNotes,
-              ),
-            ),
-          );
-          navigatorKey.currentState?.push(
-            MaterialPageRoute(
-              builder: (context) =>
-                  NewNote(isPrivate: AppConfig.privateNoteOnlyIsEnabled),
-            ),
-          );
-        }
-      }
-    });
+    quickActions!.initialize(_handleQuickAction);
   }
 
   @override
@@ -289,7 +313,11 @@ class HappyNotesState extends State<HappyNotesApp> {
       darkTheme: HappyTheme.dark(bodyFontFamily: AppConfig.fontFamily),
       themeMode: themeModeProvider?.themeMode ?? ThemeMode.system,
       // Show main menu if already logged in, otherwise show login page
-      home: widget.home ?? const InitialPage(),
+      home: widget.home ??
+          InitialPage(
+            mainMenuKey: mainMenuKey,
+            onAuthenticatedShellReady: _onAuthenticatedShellReady,
+          ),
       onGenerateRoute: generateAppRoute,
       navigatorObservers: [UserSession.routeObserver, popupRouteObserver],
     );
