@@ -481,6 +481,21 @@ jobs:
             exit 1
           }
 
+      # The archive is built with CODE_SIGNING_ALLOWED=NO, so it carries no
+      # entitlements and -exportArchive signs the IPA without them. An ad hoc
+      # signature records them; the export then keeps them when it re-signs.
+      - name: Embed entitlements in the archived app
+        env:
+          ARCHIVE_PATH: ${{ steps.ios_archive.outputs.archive-path }}
+        run: |
+          app="${ARCHIVE_PATH}/Products/Applications/Runner.app"
+          for framework in "${app}"/Frameworks/*; do
+            [[ -e "${framework}" ]] || continue
+            codesign --force --sign - --timestamp=none "${framework}"
+          done
+          codesign --force --sign - --timestamp=none \
+            --entitlements ios/Runner/Runner.entitlements "${app}"
+
       - name: Prepare App Store Connect API key
         env:
           APP_STORE_CONNECT_API_KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
@@ -638,6 +653,29 @@ jobs:
           fi
 
           exit "${inspection_status}"
+
+      - name: Verify exported iOS entitlements
+        env:
+          IPA_PATH: ${{ steps.ios_export.outputs.ipa-path }}
+        run: |
+          ipa_extract="${RUNNER_TEMP}/happynotes-ios-entitlements"
+          rm -rf "${ipa_extract}"
+          mkdir -p "${ipa_extract}"
+          unzip -q "${IPA_PATH}" -d "${ipa_extract}"
+          codesign -d --entitlements - --xml "${ipa_extract}/Payload/Runner.app" \
+            > "${RUNNER_TEMP}/exported-entitlements.plist"
+          python3 -I - ios/Runner/Runner.entitlements "${RUNNER_TEMP}/exported-entitlements.plist" <<'PY'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as source, open(sys.argv[2], "rb") as exported:
+              wanted, actual = plistlib.load(source), plistlib.load(exported)
+          print("exported entitlements:", ", ".join(sorted(actual)))
+          missing = sorted(set(wanted) - set(actual))
+          if missing:
+              sys.exit("exported IPA lacks entitlements: " + ", ".join(missing))
+          PY
+          rm -rf "${ipa_extract}" "${RUNNER_TEMP}/exported-entitlements.plist"
 
       - name: Upload iOS native diagnostics
         if: ${{ always() && inputs.diagnose_only }}
