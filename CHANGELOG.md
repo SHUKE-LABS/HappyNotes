@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.29.2 (2026-12-23)
+
+### Fixes
+- fix(ci): keep Sign in with Apple entitlement in the exported iOS IPA (#257)
+
 ## v2.29.1 (2026-12-22)
 
 ### Fixes
