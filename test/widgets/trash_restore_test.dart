@@ -405,6 +405,49 @@ void main() {
     });
   });
 
+  group('a delete on a detail page above Trash', () {
+    /// Confirm the delete of a note that is not in the trash.
+    Future<void> deleteOnDetailPage(WidgetTester tester) async {
+      await open(tester, 2);
+      server.notes.add(fakeNote(50));
+      server.holdDelete = Completer<void>();
+      unawaited(navigator.currentState!
+          .push(MaterialPageRoute<void>(builder: (_) => NoteDetail(note: fakeNote(50)))));
+      await settle(tester);
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await settle(tester);
+      await tapText(tester, 'Delete');
+      await tapText(tester, 'Yes');
+      expect(find.byType(NoteDetail), findsOneWidget);
+    }
+
+    testWidgets('closes the detail page only', (tester) async {
+      await deleteOnDetailPage(tester);
+
+      server.holdDelete!.complete();
+      await settle(tester);
+
+      expect(server.deleteRequests, [50]);
+      expect(find.byType(NoteDetail), findsNothing);
+      expect(find.byType(TrashBinPage), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('keeps Trash open if the user leaves the detail page first', (tester) async {
+      await deleteOnDetailPage(tester);
+      navigator.currentState!.pop();
+      await settle(tester);
+      expect(find.byType(NoteDetail), findsNothing);
+
+      server.holdDelete!.complete();
+      await settle(tester);
+
+      expect(server.deleteRequests, [50]);
+      expect(find.byType(TrashBinPage), findsOneWidget);
+      await finish(tester);
+    });
+  });
+
   group('a purge', () {
     for (final (locale, yes, message) in [
       (const Locale('en'), 'Yes', 'Failed to purge deleted notes'),

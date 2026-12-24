@@ -54,6 +54,7 @@ class FakeNotesServer extends NotesService {
   /// Holds Trash responses back after the server has computed them.
   Completer<void>? holdTrash;
   Completer<void>? holdUndelete;
+  Completer<void>? holdDelete;
   Completer<void>? holdPrivacy;
 
   List<int> get ids => _sorted.map((note) => note.id).toList();
@@ -142,6 +143,7 @@ class FakeNotesServer extends NotesService {
   /// Like the real server, a repeated delete succeeds.
   @override
   Future<int> delete(int noteId) async {
+    await holdDelete?.future;
     deleteRequests.add(noteId);
     _checkChange(noteId);
     trash.addAll(notes
