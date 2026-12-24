@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.8 … v2.30.0 (2026-12-24)
+## v2.30.9 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
@@ -15,6 +15,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: keep cached Home pages complete after an edit, add or delete (#266) (#274)
 - fix: keep unsent drafts separate for each user (#267) (#275)
 - fix: ask about every unsaved change on the note detail page (#271) (#277)
+- fix: update Home after a change on another screen (#273) (#278)
 
 ### Other Changes
 - Remove profile avatar feature (#261)
