@@ -1,20 +1,17 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../apis/account_api.dart';
 import '../../dependency_injection.dart';
-import '../../providers/auth_provider.dart';
-import '../../services/apple_auth_service.dart';
-import '../../services/google_auth_service.dart';
-import '../../utils/util.dart';
+import '../../entities/user.dart';
 import '../../l10n/localizations.dart';
-import '../../theme/happy_theme.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
-
-enum _ConfirmationMethod { password, google, apple }
+import '../../providers/auth_provider.dart';
+import '../../utils/util.dart';
 
 class DeleteAccountPage extends StatefulWidget {
-  const DeleteAccountPage({super.key});
+  final AccountApi? accountApi;
+
+  const DeleteAccountPage({super.key, this.accountApi});
 
   @override
   State<DeleteAccountPage> createState() => _DeleteAccountPageState();
@@ -23,14 +20,18 @@ class DeleteAccountPage extends StatefulWidget {
 class _DeleteAccountPageState extends State<DeleteAccountPage> {
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
-  final AppleAuthService _appleAuthService = locator<AppleAuthService>();
-  final GoogleAuthService _googleAuthService = locator<GoogleAuthService>();
 
-  _ConfirmationMethod _confirmationMethod = _ConfirmationMethod.password;
-  String? _googleIdToken;
-  AppleAuthCredential? _appleCredential;
-  bool _isGoogleSigningIn = false;
-  bool _isAppleSigningIn = false;
+  late final AccountApi _accountApi;
+  User? _user;
+  Object? _profileError;
+  bool _isLoadingProfile = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _accountApi = widget.accountApi ?? locator<AccountApi>();
+    _loadUser();
+  }
 
   @override
   void dispose() {
@@ -38,134 +39,38 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     super.dispose();
   }
 
-  void _selectConfirmationMethod(_ConfirmationMethod method) {
+  Future<void> _loadUser() async {
     setState(() {
-      _confirmationMethod = method;
-      if (method == _ConfirmationMethod.password) {
-        _googleIdToken = null;
-        _appleCredential = null;
-      } else if (method == _ConfirmationMethod.google) {
-        _appleCredential = null;
-        _passwordController.clear();
-      } else {
-        _googleIdToken = null;
-        _passwordController.clear();
-      }
-    });
-  }
-
-  Future<void> _signInWithGoogle() async {
-    if (!_googleAuthService.isAvailable) {
-      Util.showError(
-        ScaffoldMessenger.of(context),
-        context.l10n.googleSignInUnavailable,
-      );
-      return;
-    }
-
-    setState(() {
-      _isGoogleSigningIn = true;
+      _isLoadingProfile = true;
+      _profileError = null;
+      _user = null;
+      _passwordController.clear();
     });
 
     try {
-      final idToken = await _googleAuthService.signInWithButton();
+      final user = await _accountApi.getMyInformation();
       if (!mounted) return;
-
-      if (idToken == null) {
-        Util.showInfo(
-            ScaffoldMessenger.of(context), context.l10n.googleSignInCanceled);
-        return;
-      }
-
       setState(() {
-        _googleIdToken = idToken;
+        _user = user;
+        _isLoadingProfile = false;
       });
-    } catch (e) {
-      if (mounted) {
-        Util.showError(ScaffoldMessenger.of(context),
-            context.l10n.authorizationFailed(e.toString()));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isGoogleSigningIn = false;
-        });
-      }
-    }
-  }
-
-  void _handleWebGoogleIdToken(String idToken) {
-    if (!mounted) return;
-    setState(() {
-      _googleIdToken = idToken;
-    });
-  }
-
-  Future<void> _signInWithApple() async {
-    if (!_appleAuthService.isAvailable) {
-      Util.showError(
-        ScaffoldMessenger.of(context),
-        context.l10n.appleSignInUnavailable,
-      );
-      return;
-    }
-
-    setState(() {
-      _isAppleSigningIn = true;
-    });
-
-    try {
-      final credential = await _appleAuthService.signInWithButton();
+    } catch (error) {
       if (!mounted) return;
-
-      if (credential == null) {
-        Util.showInfo(
-          ScaffoldMessenger.of(context),
-          context.l10n.appleSignInCanceled,
-        );
-        return;
-      }
-
       setState(() {
-        _appleCredential = credential;
+        _profileError = error;
+        _isLoadingProfile = false;
       });
-    } catch (e) {
-      if (mounted) {
-        Util.showError(
-          ScaffoldMessenger.of(context),
-          context.l10n.authorizationFailed(e.toString()),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isAppleSigningIn = false;
-        });
-      }
     }
   }
+
+  bool get _canDelete =>
+      !_isLoadingProfile && _profileError == null && _user != null;
 
   Future<void> _requestDeletion() async {
-    if (_confirmationMethod == _ConfirmationMethod.password &&
-        !(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    final user = _user;
+    if (!_canDelete || user == null) return;
 
-    if (_confirmationMethod == _ConfirmationMethod.google &&
-        _googleIdToken == null) {
-      Util.showError(
-        ScaffoldMessenger.of(context),
-        context.l10n.signInAgainBeforeDeleting,
-      );
-      return;
-    }
-
-    if (_confirmationMethod == _ConfirmationMethod.apple &&
-        _appleCredential == null) {
-      Util.showError(
-        ScaffoldMessenger.of(context),
-        context.l10n.signInAgainBeforeDeletingApple,
-      );
+    if (user.hasPassword && !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
@@ -190,15 +95,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     if (confirmed != true || !mounted) return;
 
     final authProvider = context.read<AuthProvider>();
-    final deleted = switch (_confirmationMethod) {
-      _ConfirmationMethod.password =>
-        await authProvider.deleteAccount(password: _passwordController.text),
-      _ConfirmationMethod.google =>
-        await authProvider.deleteAccount(idToken: _googleIdToken),
-      _ConfirmationMethod.apple => await authProvider.deleteAccount(
-          idToken: _appleCredential!.identityToken,
-        ),
-    };
+    final deleted = await authProvider.deleteAccount(
+      password: user.hasPassword ? _passwordController.text : null,
+    );
 
     if (deleted && mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
@@ -206,6 +105,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     }
 
     if (!deleted && mounted) {
+      // Keep the entered password so the user can correct it and retry.
       Util.showError(
         ScaffoldMessenger.of(context),
         authProvider.error?.toString() ?? context.l10n.accountDeletionFailed,
@@ -216,10 +116,8 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
-      builder: (context, authProvider, child) {
-        final isBusy =
-            authProvider.isLoading || _isGoogleSigningIn || _isAppleSigningIn;
-        final appleSignInAvailable = _appleAuthService.isAvailable;
+      builder: (context, authProvider, _) {
+        final canDelete = _canDelete && !authProvider.isLoading;
 
         return Scaffold(
           appBar: AppBar(title: Text(context.l10n.deleteAccount)),
@@ -243,129 +141,66 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                             ),
                             const SizedBox(height: 12),
                             Text(context.l10n.deleteAccountPageDescription),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.l10n.confirmIdentity,
-                                style: Theme.of(context).textTheme.titleMedium),
-                            const SizedBox(height: 8),
-                            RadioGroup<_ConfirmationMethod>(
-                              groupValue: _confirmationMethod,
-                              onChanged: (method) {
-                                if (!isBusy && method != null) {
-                                  _selectConfirmationMethod(method);
-                                }
-                              },
-                              child: Column(
-                                children: [
-                                  RadioListTile<_ConfirmationMethod>(
-                                    contentPadding: EdgeInsets.zero,
-                                    title:
-                                        Text(context.l10n.useAccountPassword),
-                                    value: _ConfirmationMethod.password,
-                                    enabled: !isBusy,
-                                  ),
-                                  if (_confirmationMethod ==
-                                      _ConfirmationMethod.password)
-                                    TextFormField(
-                                      key: const ValueKey<String>(
-                                          'delete-account-password'),
-                                      controller: _passwordController,
-                                      obscureText: true,
-                                      enabled: !isBusy,
-                                      decoration: InputDecoration(
-                                        border: const OutlineInputBorder(
-                                          borderRadius: HappyTheme.inputRadius,
-                                        ),
-                                        labelText: context.l10n.password,
-                                      ),
-                                      validator: (value) {
-                                        if (value == null || value.isEmpty) {
-                                          return context
-                                              .l10n.pleaseEnterPassword;
-                                        }
-                                        return null;
-                                      },
-                                    ),
-                                  RadioListTile<_ConfirmationMethod>(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(context.l10n.confirmWithGoogle),
-                                    value: _ConfirmationMethod.google,
-                                    enabled: !isBusy,
-                                  ),
-                                  if (_confirmationMethod ==
-                                      _ConfirmationMethod.google) ...[
-                                    Text(
-                                        context.l10n.signInLinkedGoogleAccount),
-                                    const SizedBox(height: 12),
-                                    if (kIsWeb)
-                                      _googleAuthService.isAvailable
-                                          ? _googleAuthService
-                                              .buildWebSignInButton(
-                                              onIdToken:
-                                                  _handleWebGoogleIdToken,
-                                            )
-                                          : Text(context
-                                              .l10n.googleSignInUnavailable)
-                                    else
-                                      OutlinedButton(
-                                        onPressed:
-                                            isBusy ? null : _signInWithGoogle,
-                                        child: _isGoogleSigningIn
-                                            ? const SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                        strokeWidth: 2),
-                                              )
-                                            : Text(
-                                                context.l10n.signInGoogleAgain),
-                                      ),
-                                    if (_googleIdToken != null) ...[
-                                      const SizedBox(height: 8),
-                                      Text(context.l10n.googleSignInComplete),
-                                    ],
-                                  ],
-                                  if (appleSignInAvailable)
-                                    RadioListTile<_ConfirmationMethod>(
-                                      contentPadding: EdgeInsets.zero,
-                                      title:
-                                          Text(context.l10n.confirmWithApple),
-                                      value: _ConfirmationMethod.apple,
-                                      enabled: !isBusy,
-                                    ),
-                                  if (_confirmationMethod ==
-                                      _ConfirmationMethod.apple) ...[
-                                    Text(context.l10n.signInLinkedAppleAccount),
-                                    const SizedBox(height: 12),
-                                    SignInWithAppleButton(
-                                      onPressed:
-                                          isBusy ? null : _signInWithApple,
-                                      text: context.l10n.signInWithApple,
-                                      iconAlignment:
-                                          SignInWithAppleIconAlignment.left,
-                                    ),
-                                    if (_appleCredential != null) ...[
-                                      const SizedBox(height: 8),
-                                      Text(context.l10n.appleSignInComplete),
-                                    ],
-                                  ],
-                                ],
-                              ),
+                            const SizedBox(height: 12),
+                            Text(
+                              context.l10n.deleteAccountSubscriptionWarning,
                             ),
                           ],
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    if (_isLoadingProfile)
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                      )
+                    else if (_profileError != null)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                context.l10n.failedToLoadProfile,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton(
+                                onPressed:
+                                    authProvider.isLoading ? null : _loadUser,
+                                child: Text(context.l10n.retry),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (_user!.hasPassword)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: TextFormField(
+                            key: const ValueKey<String>(
+                                'delete-account-password'),
+                            controller: _passwordController,
+                            obscureText: true,
+                            enabled: !authProvider.isLoading,
+                            decoration: InputDecoration(
+                              border: const OutlineInputBorder(),
+                              labelText: context.l10n.password,
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return context.l10n.pleaseEnterPassword;
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -376,7 +211,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: FilledButton(
-                onPressed: isBusy ? null : _requestDeletion,
+                onPressed: canDelete ? _requestDeletion : null,
                 child: Text(context.l10n.deleteAccountPermanently),
               ),
             ),

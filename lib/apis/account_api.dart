@@ -49,8 +49,15 @@ class AccountApi {
     );
   }
 
-  Future<Response> deleteAccount(Map<String, dynamic> confirmation) async {
-    return await _dio.delete('/Account/DeleteAccount', data: confirmation);
+  Future<Response> deleteAccount({String? password}) async {
+    if (password == null) {
+      return await _dio.delete('/Account/DeleteAccount');
+    }
+
+    return await _dio.delete(
+      '/Account/DeleteAccount',
+      data: {'password': password},
+    );
   }
 
   Future<Response> refreshToken() async {

@@ -102,7 +102,6 @@ class MockAccountService extends _i1.Mock implements _i4.AccountService {
   @override
   _i5.Future<dynamic> deleteAccount({
     String? password,
-    String? idToken,
   }) =>
       (super.noSuchMethod(
         Invocation.method(
@@ -110,7 +109,6 @@ class MockAccountService extends _i1.Mock implements _i4.AccountService {
           [],
           {
             #password: password,
-            #idToken: idToken,
           },
         ),
         returnValue: _i5.Future<dynamic>.value(),

@@ -295,12 +295,6 @@
   "errorPrefix": "错误：{error}",
   "togglePrivacyFailed": "切换隐私状态失败：{error}",
   "deleteFailed": "删除失败：{error}",
-  "accountDeletionWarning": "此操作无法撤销。你的账号及所有相关数据都将被永久删除。",
-  "confirmIdentity": "请先确认你的身份。",
-  "useAccountPassword": "使用账号密码",
-  "confirmWithGoogle": "使用 Google 确认",
-  "signInGoogleAgain": "再次使用 Google 登录",
-  "googleSignInComplete": "Google 登录完成。",
   "deletePermanently": "永久删除",
   "deleteAccountPermanently": "永久删除账号",
   "failedToLoadProfile": "出错了。",
@@ -367,7 +361,6 @@
   "restoreNote": "恢复",
   "noteMetadataHint": "点击查看笔记详情，长按按 ID 跳转到笔记",
   "enableMarkdown": "，使用 M↓",
-  "accountPassword": "使用账号密码",
   "failedToLoadEmberAccounts": "加载 Ember 账号失败：{error}",
   "testFailedWithError": "测试失败：{error}",
   "failedToSaveSettingsWithError": "保存设置失败：{error}",
@@ -389,20 +382,11 @@
   ,"addTagsToNotes": "在笔记中添加 #标签 来整理内容"
   ,"passwordChangedSuccessfully": "密码修改成功！"
   ,"somethingWentWrong": "出错了。"
-  ,"googleSignInUnavailable": "此版本不支持 Google 登录。"
-  ,"googleSignInCanceled": "Google 登录已取消。"
-  ,"signInAgainBeforeDeleting": "请再次使用 Google 登录后再删除账号。"
   ,"appleSignInFailed": "Apple 登录失败"
-  ,"appleSignInUnavailable": "此版本不支持 Apple 登录。"
-  ,"appleSignInCanceled": "Apple 登录已取消。"
-  ,"signInAgainBeforeDeletingApple": "请再次使用 Apple 登录后再删除账号。"
-  ,"confirmWithApple": "使用 Apple 确认"
-  ,"signInLinkedAppleAccount": "请再次使用与此快乐笔记账号关联的 Apple 账号登录。"
-  ,"appleSignInComplete": "Apple 登录完成。"
   ,"emberTaggedNotes": "包含 #ember 标签的公开笔记"
   ,"deleteAccountDescription": "你的账号和所有笔记将立即被永久删除。已经发布到 Telegram、Mastodon、饭否或 Ember 的副本不会被删除。"
   ,"deleteAccountPageDescription": "此操作会立即永久删除你的账号和所有笔记。已经发布到 Telegram、Mastodon、饭否或 Ember 的副本不会被删除。"
-  ,"signInLinkedGoogleAccount": "请再次使用与此快乐笔记账号关联的 Google 账号登录。"
+  ,"deleteAccountSubscriptionWarning": "删除账号不会取消 App Store 或 Google Play 订阅，请在对应商店中取消订阅。"
   ,"pleaseEnterCurrentPassword": "请输入当前密码"
   ,"pleaseEnterNewPassword": "请输入新密码"
   ,"passwordMinLengthShort": "密码至少需要 6 个字符"
