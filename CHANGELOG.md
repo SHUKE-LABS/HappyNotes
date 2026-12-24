@@ -2,10 +2,13 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.0 (2026-12-24)
+## v2.30.1 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
+
+### Other Changes
+- Remove profile avatar feature (#261)
 
 ## v2.29.2 (2026-12-23)
 
