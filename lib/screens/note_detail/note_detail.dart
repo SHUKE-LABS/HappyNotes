@@ -21,6 +21,9 @@ import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../widgets/state_message.dart';
 
+/// The parts of a note that the editor can change.
+typedef _EditableValues = ({String content, bool isPrivate, bool isMarkdown});
+
 class NoteDetail extends StatefulWidget {
   final Note? note;
   final int? noteId;
@@ -51,7 +54,10 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
   bool _isLoading = false;
   bool _loadFailed = false;
   VoidCallback? _saveNoteHandler;
-  Note? _originalNote;
+
+  /// The values last fetched or saved. The editor has unsaved changes when it
+  /// differs from them.
+  _EditableValues? _savedValues;
 
   @override
   void initState() {
@@ -88,13 +94,23 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     setState(() {
       _isLoading = false;
       if (fetchedNote != null) {
-        _originalNote = fetchedNote;
+        _savedValues = (
+          content: fetchedNote.content,
+          isPrivate: fetchedNote.isPrivate,
+          isMarkdown: fetchedNote.isMarkdown,
+        );
         note = fetchedNote;
       } else {
         _loadFailed = true;
       }
     });
   }
+
+  _EditableValues _editorValues(NoteModel noteModel) => (
+        content: noteModel.content,
+        isPrivate: noteModel.isPrivate,
+        isMarkdown: noteModel.isMarkdown,
+      );
 
   void _enterEditingMode() async {
     if (note?.userId != UserSession().id) return;
@@ -136,16 +152,19 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final successMessage = context.l10n.noteUpdated;
     final notesService = locator<NotesService>();
     final coordinator = locator<NoteUpdateCoordinator>();
+    // The editor can still change while the request runs.
+    final submitted = _editorValues(noteModel);
 
     try {
       SeqLogger.info(
           'NoteDetail._saveNote calling NotesService.update for noteId=$noteId');
       final updatedNote = await notesService.update(
         noteId,
-        noteModel.content,
-        noteModel.isPrivate,
-        noteModel.isMarkdown,
+        submitted.content,
+        submitted.isPrivate,
+        submitted.isMarkdown,
       );
+      _savedValues = submitted;
 
       if (updatedNote != null) {
         SeqLogger.info(
@@ -234,10 +253,9 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     if (!didPop && mounted) {
       final noteModel = context.read<NoteModel>();
       final navigator = Navigator.of(context);
-      final currentContent = noteModel.content;
 
       if (!_isEditing ||
-          (_originalNote != null && currentContent == _originalNote!.content) ||
+          _editorValues(noteModel) == _savedValues ||
           (await DialogService.showUnsavedChangesDialog(context) ?? false)) {
         // Return null when user cancels without saving
         navigator.pop(null);
