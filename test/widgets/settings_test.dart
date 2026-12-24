@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -106,11 +108,14 @@ class _FakeAccountApi extends AccountApi {
   User user;
   int getMyInformationCalls = 0;
   int sendVerificationEmailCalls = 0;
+  Completer<User>? getMyInformationCompleter;
   Object? sendVerificationEmailError;
 
   @override
   Future<User> getMyInformation() async {
     getMyInformationCalls++;
+    final completer = getMyInformationCompleter;
+    if (completer != null) return completer.future;
     return user;
   }
 
@@ -300,7 +305,6 @@ User _settingsUser({required bool emailVerified}) {
     username: 'shuke',
     email: 'shuke@example.com',
     emailVerified: emailVerified,
-    gravatar: '',
     createdAt: 0,
   );
 }
@@ -537,6 +541,35 @@ void main() {
       await tester.tap(profileButton);
       await tester.pumpAndSettle();
 
+      expect(find.byType(ProfilePage), findsOneWidget);
+    });
+
+    testWidgets('shows the Profile affordance while profile loading fails',
+        (tester) async {
+      final api = _FakeAccountApi(user: _settingsUser(emailVerified: true))
+        ..getMyInformationCompleter = Completer<User>();
+      final profileController = _FakeProfileController();
+      await tester.pumpWidget(
+        _settingsHarness(
+          accountApi: api,
+          authProvider: _AuthenticatedAuthProvider(),
+          profileController: profileController,
+        ),
+      );
+
+      expect(find.byIcon(Icons.person), findsOneWidget);
+      expect(find.byTooltip('Profile'), findsOneWidget);
+
+      api.getMyInformationCompleter!.completeError(
+        StateError('profile unavailable'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.person), findsOneWidget);
+      expect(find.byTooltip('Profile'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Profile'));
+      await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
     });
 

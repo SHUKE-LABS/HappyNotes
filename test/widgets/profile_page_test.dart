@@ -31,11 +31,11 @@ class _FakeProfileController extends ProfileController {
   String? get errorMessage => message;
 }
 
-User _user() {
+User _user({bool hasPassword = true}) {
   return User(
     username: 'shuke',
     email: 'shuke@example.com',
-    gravatar: 'https://example.com/avatar.png',
+    hasPassword: hasPassword,
     createdAt: 0,
   );
 }
@@ -59,7 +59,7 @@ void main() {
     expect(find.text('Something went wrong.'), findsOneWidget);
   });
 
-  testWidgets('renders account details and profile actions in cards',
+  testWidgets('renders account details and password action without an avatar',
       (tester) async {
     final controller = _FakeProfileController()..user = _user();
     await tester.pumpWidget(
@@ -68,27 +68,24 @@ void main() {
 
     expect(find.text('shuke'), findsOneWidget);
     expect(find.text('shuke@example.com'), findsOneWidget);
-    expect(find.text('Set up your avatar'), findsOneWidget);
+    expect(find.byIcon(Icons.person), findsOneWidget);
+    expect(find.text('Set up your avatar'), findsNothing);
     expect(find.text('Change Password'), findsOneWidget);
-    expect(find.byType(Card), findsNWidgets(3));
+    expect(find.byType(Card), findsNWidgets(2));
   });
 
-  testWidgets('shows an error when Gravatar cannot be launched',
+  testWidgets('hides the password action for passwordless users',
       (tester) async {
-    final controller = _FakeProfileController()..user = _user();
+    final controller = _FakeProfileController()
+      ..user = _user(hasPassword: false);
     await tester.pumpWidget(
-      MaterialApp(
-        home: ProfilePage(
-          controller: controller,
-          urlLauncher: (_, __) async => false,
-        ),
-      ),
+      MaterialApp(home: ProfilePage(controller: controller)),
     );
 
-    await tester.tap(find.text('Set up your avatar'));
-    await tester.pump();
-
-    expect(find.textContaining('Could not launch Gravatar'), findsOneWidget);
+    expect(find.text('shuke'), findsOneWidget);
+    expect(find.text('shuke@example.com'), findsOneWidget);
+    expect(find.text('Change Password'), findsNothing);
+    expect(find.byType(Card), findsOneWidget);
   });
 
   testWidgets('shows success feedback after changing the password',

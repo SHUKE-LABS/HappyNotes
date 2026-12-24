@@ -26,7 +26,6 @@ void main() {
         user: User(
           username: 'testuser',
           email: 'test@example.com',
-          gravatar: 'test-avatar',
           createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
         ),
         tags: [],

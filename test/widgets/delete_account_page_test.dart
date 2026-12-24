@@ -94,7 +94,6 @@ User testUser({bool hasPassword = true}) {
     username: 'shuke',
     email: 'shuke@example.com',
     hasPassword: hasPassword,
-    gravatar: '',
     createdAt: 0,
   );
 }

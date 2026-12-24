@@ -3,7 +3,6 @@ class User {
   String email;
   bool emailVerified;
   bool hasPassword;
-  String gravatar;
   int createdAt;
 
   User({
@@ -11,7 +10,6 @@ class User {
     required this.email,
     this.emailVerified = true,
     this.hasPassword = true,
-    required this.gravatar,
     required this.createdAt,
   });
 
@@ -21,7 +19,6 @@ class User {
       email: json['email'],
       emailVerified: _parseEmailVerified(json['emailVerified']),
       hasPassword: _parseHasPassword(json['hasPassword']),
-      gravatar: json['gravatar'],
       createdAt: json['createdAt'],
     );
   }
@@ -52,7 +49,6 @@ class User {
     data['email'] = email;
     data['emailVerified'] = emailVerified;
     data['hasPassword'] = hasPassword;
-    data['gravatar'] = gravatar;
     data['createdAt'] = createdAt;
     return data;
   }

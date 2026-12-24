@@ -16,6 +16,13 @@ Map<String, dynamic> _userJson({
 }
 
 void main() {
+  test('ignores the legacy gravatar field in account responses', () {
+    final user = User.fromJson(_userJson());
+
+    expect(user.username, 'shuke');
+    expect(user.toJson().containsKey('gravatar'), isFalse);
+  });
+
   test('parses email verification flags from the account API', () {
     expect(
       User.fromJson(_userJson(emailVerified: 0)).emailVerified,
