@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:happy_notes/entities/note.dart';
@@ -10,6 +12,7 @@ import '../components/floating_pagination.dart';
 import '../../dependency_injection.dart';
 import '../../providers/trash_provider.dart';
 import '../../services/note_update_coordinator.dart';
+import '../../utils/util.dart';
 import '../../providers/note_list_provider.dart';
 import '../../l10n/localizations.dart';
 import '../../widgets/state_message.dart';
@@ -22,7 +25,6 @@ class TrashBinPage extends StatefulWidget {
 }
 
 class TrashBinPageState extends State<TrashBinPage> {
-  int currentPageNumber = 1;
   bool _isInitialized = false;
 
   @override
@@ -31,32 +33,30 @@ class TrashBinPageState extends State<TrashBinPage> {
     if (!_isInitialized) {
       _isInitialized = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final trashProvider = context.read<TrashProvider>();
-        trashProvider.navigateToPage(currentPageNumber);
+        _navigateToPage(1);
       });
     }
   }
 
-  Future<bool> navigateToPage(int pageNumber) async {
+  Future<void> _navigateToPage(int pageNumber) =>
+      context.read<TrashProvider>().navigateToPage(pageNumber);
+
+  /// The page shown, or the one that failed to load. Restores can leave fewer
+  /// pages than that.
+  int _pageNumber(TrashProvider trashProvider) =>
+      min(trashProvider.requestedPage, trashProvider.totalPages);
+
+  Future<void> _openNote(Note note) async {
     final trashProvider = context.read<TrashProvider>();
-    if (pageNumber >= 1 && pageNumber <= trashProvider.totalPages) {
-      await trashProvider.navigateToPage(pageNumber);
-      setState(() {
-        currentPageNumber = pageNumber;
-      });
-      return true;
-    }
-    return false;
-  }
-
-  Future<bool> refreshPage() async {
-    return await navigateToPage(currentPageNumber);
-  }
-
-  /// Handle the result from NoteDetail editing
-  void _handleEditResult(bool? saved) {
-    // No action needed - cache updates are handled by NoteUpdateCoordinator
-    // This method is kept for potential future use (e.g., analytics, UI feedback)
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NoteDetail(
+          note: note,
+          onNoteRestored: () => trashProvider.applyNoteRestored(note.id),
+        ),
+      ),
+    );
   }
 
   @override
@@ -80,9 +80,9 @@ class TrashBinPageState extends State<TrashBinPage> {
                   builder: (context, trashProvider, child) {
                     if (trashProvider.totalPages > 1) {
                       return PaginationControls(
-                        currentPage: currentPageNumber,
+                        currentPage: _pageNumber(trashProvider),
                         totalPages: trashProvider.totalPages,
-                        navigateToPage: navigateToPage,
+                        navigateToPage: _navigateToPage,
                       );
                     }
                     return const SizedBox.shrink();
@@ -97,9 +97,9 @@ class TrashBinPageState extends State<TrashBinPage> {
                   builder: (context, trashProvider, child) {
                     if (trashProvider.totalPages > 1) {
                       return FloatingPagination(
-                        currentPage: currentPageNumber,
+                        currentPage: _pageNumber(trashProvider),
                         totalPages: trashProvider.totalPages,
-                        navigateToPage: navigateToPage,
+                        navigateToPage: _navigateToPage,
                       );
                     }
                     return const SizedBox.shrink();
@@ -130,6 +130,8 @@ class TrashBinPageState extends State<TrashBinPage> {
                       messenger.showSnackBar(
                         SnackBar(content: Text(l10n.allDeletedNotesPurged)),
                       );
+                    } else {
+                      Util.showError(messenger, l10n.failedToPurgeDeletedNotes);
                     }
                   }
                 },
@@ -150,16 +152,17 @@ class TrashBinPageState extends State<TrashBinPage> {
     return Consumer<TrashProvider>(
       builder: (context, trashProvider, child) {
         final l10n = context.l10n;
-        if (trashProvider.isLoading) {
+        final isQuiet = trashProvider.isReloadingVisibleNotes;
+        if (trashProvider.isLoading && !isQuiet) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        if (trashProvider.error != null) {
+        if (trashProvider.error != null && !isQuiet) {
           return StateMessage(
             variant: StateMessageVariant.error,
             title: l10n.errorPrefix(trashProvider.error!),
             actionLabel: l10n.retry,
-            onAction: () => navigateToPage(currentPageNumber),
+            onAction: () => _navigateToPage(_pageNumber(trashProvider)),
           );
         }
 
@@ -173,24 +176,8 @@ class TrashBinPageState extends State<TrashBinPage> {
             groupedNotes: trashProvider.groupedNotes,
             showDateHeader: true,
             callbacks: ListItemCallbacks<Note>(
-              onTap: (note) async {
-                final saved = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => NoteDetail(note: note),
-                  ),
-                );
-                _handleEditResult(saved);
-              },
-              onDoubleTap: (note) async {
-                final saved = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => NoteDetail(note: note),
-                  ),
-                );
-                _handleEditResult(saved);
-              },
+              onTap: _openNote,
+              onDoubleTap: _openNote,
               onDelete: (note) async {
                 final messenger = ScaffoldMessenger.of(context);
                 final confirmed = await DialogService.showConfirmDialog(
@@ -224,7 +211,7 @@ class TrashBinPageState extends State<TrashBinPage> {
               },
             ),
             noteCallbacks: NoteListCallbacks(
-              onRefresh: () async => await refreshPage(),
+              onRefresh: () => _navigateToPage(_pageNumber(trashProvider)),
             ),
             config: const ListItemConfig(
               showDate: false,

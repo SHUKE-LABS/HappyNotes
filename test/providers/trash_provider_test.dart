@@ -312,10 +312,11 @@ void main() {
         when(mockNotesService.latestDeleted(10, 1)).thenAnswer((_) async => NotesResult(remainingNotes, 1));
 
         final result = await trashProvider.undeleteNote(1);
+        await pumpEventQueue();
 
         // Verify undelete operation
         verify(mockNotesService.undelete(1)).called(1);
-        verify(mockNotesService.latestDeleted(10, 1)).called(1); // Initial load only, no refresh
+        verify(mockNotesService.latestDeleted(10, 1)).called(2); // Initial load and reload
 
         expect(result, isTrue);
         expect(trashProvider.notes.length, equals(1));

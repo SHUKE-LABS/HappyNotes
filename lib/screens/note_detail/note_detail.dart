@@ -29,6 +29,7 @@ class NoteDetail extends StatefulWidget {
   final int? noteId;
   final bool? enterEditing;
   final void Function(Note)? onNoteSaved; // Callback when note is saved
+  final VoidCallback? onNoteRestored; // Callback when note is undeleted
   final bool fromDetailPage; // Flag to indicate if coming from detail page
 
   const NoteDetail({
@@ -37,6 +38,7 @@ class NoteDetail extends StatefulWidget {
     this.noteId,
     this.enterEditing,
     this.onNoteSaved,
+    this.onNoteRestored,
     this.fromDetailPage = false,
   });
 
@@ -186,11 +188,7 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       Util.showSaveSuccess(scaffoldMessenger, successMessage, colors: colors);
 
       final hasNewerEdit = _editorValues(noteModel) != submitted;
-      // `pop` closes the topmost route. That is another one while a dialog is
-      // open, or while this page is still animating out.
-      if (!hasNewerEdit &&
-          !_editingFromDetailPage &&
-          (ModalRoute.of(context)?.isCurrent ?? true)) {
+      if (!hasNewerEdit && !_editingFromDetailPage && _isCurrentRoute) {
         // Return to calling page - no need to pass updatedNote since caches are already updated
         navigator.pop(true);
         return;
@@ -213,6 +211,11 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     }
   }
 
+  /// Whether `pop` closes this page. It closes the topmost route, which is
+  /// another one while a dialog is open or once the user has left this page.
+  bool get _isCurrentRoute =>
+      mounted && (ModalRoute.of(context)?.isCurrent ?? true);
+
   Future<void> _deleteNote() async {
     final notesProvider = Provider.of<NotesProvider>(context, listen: false);
     final navigator = Navigator.of(context);
@@ -221,7 +224,7 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final result = await notesProvider.deleteNote(note?.id ?? widget.noteId!);
 
     if (result.isSuccess) {
-      navigator.pop(true);
+      if (_isCurrentRoute) navigator.pop(true);
       if (mounted) {
         Util.showInfo(scaffoldMessenger, context.l10n.noteDeleted);
       }
@@ -239,7 +242,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
         await notesProvider.undeleteNote(note?.id ?? widget.noteId!);
 
     if (success) {
-      navigator.pop(true);
+      widget.onNoteRestored?.call();
+      if (_isCurrentRoute) navigator.pop(true);
       if (mounted) {
         Util.showInfo(scaffoldMessenger, context.l10n.noteUndeleted);
       }

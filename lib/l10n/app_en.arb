@@ -302,6 +302,7 @@
   "permanentlyDeleteNoteWarning": "This will permanently delete this note. This action cannot be undone.",
   "permanentDeleteNotImplemented": "Permanent delete not implemented",
   "allDeletedNotesPurged": "All deleted notes have been purged.",
+  "failedToPurgeDeletedNotes": "Failed to purge deleted notes",
   "purgeAllDeletedNotes": "Purge All Deleted Notes",
   "trashEmpty": "Trash is empty",
   "noteRestored": "Note restored successfully",
