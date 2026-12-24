@@ -180,7 +180,6 @@
   "private": "Private",
   "public": "Public",
   "withMarkdown": " with M↓",
-  "noteDoesNotExist": "Note doesn't exist, or, you don't have permission to read it.",
   "deletedNoteNotice": "You are viewing a deleted note",
   "failedToLoadNote": "Failed to load note",
   "failedToUpdateNote": "Failed to update note: {error}",

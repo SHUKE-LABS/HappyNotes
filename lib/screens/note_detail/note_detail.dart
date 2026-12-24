@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/components/note_edit.dart';
 import 'package:provider/provider.dart';
@@ -47,6 +49,7 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
   bool _isSaving = false;
   bool _isEditing = false;
   bool _isLoading = false;
+  bool _loadFailed = false;
   VoidCallback? _saveNoteHandler;
   Note? _originalNote;
 
@@ -59,18 +62,20 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
   }
 
   @override
-  void didChangeDependencies() async {
+  void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_initialized) {
-      await _fetchNote();
       _initialized = true;
-      setState(() {});
+      unawaited(_fetchNote());
     }
   }
 
+  /// Loads the full note. [note] may only be a shortened or outdated list copy
+  /// until this succeeds, so a failure must not leave it open for editing.
   Future<void> _fetchNote() async {
     setState(() {
       _isLoading = true;
+      _loadFailed = false;
     });
 
     final notesProvider = Provider.of<NotesProvider>(context, listen: false);
@@ -79,16 +84,15 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       note?.id ?? widget.noteId!,
     );
 
-    if (fetchedNote != null) {
-      _originalNote = fetchedNote;
-      note = fetchedNote;
-    } else if (mounted) {
-      Util.showError(
-          ScaffoldMessenger.of(context), context.l10n.failedToLoadNote);
-    }
-
+    if (!mounted) return;
     setState(() {
       _isLoading = false;
+      if (fetchedNote != null) {
+        _originalNote = fetchedNote;
+        note = fetchedNote;
+      } else {
+        _loadFailed = true;
+      }
     });
   }
 
@@ -252,6 +256,18 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       );
     }
 
+    if (_loadFailed) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: StateMessage(
+          variant: StateMessageVariant.error,
+          title: context.l10n.failedToLoadNote,
+          actionLabel: context.l10n.retry,
+          onAction: () => unawaited(_fetchNote()),
+        ),
+      );
+    }
+
     var noteModel = NoteModel();
     noteModel.isPrivate = note?.isPrivate ?? true;
     noteModel.isMarkdown = note?.isMarkdown ?? false;
@@ -385,11 +401,6 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                       padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
                       child: Consumer<NoteModel>(
                         builder: (context, noteModel, child) {
-                          if (note == null) {
-                            return StateMessage(
-                              title: context.l10n.noteDoesNotExist,
-                            );
-                          }
                           return Column(
                             children: [
                               if (note?.deletedAt != null)

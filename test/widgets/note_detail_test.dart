@@ -26,6 +26,7 @@ import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/entities/user_settings.dart';
 import 'package:happy_notes/utils/operation_result.dart';
 import 'package:happy_notes/utils/timezone_helper.dart';
+import 'package:happy_notes/widgets/state_message.dart';
 import 'package:provider/provider.dart';
 
 import '../test_helpers/fake_notes_dio.dart';
@@ -45,6 +46,30 @@ class _MissingNoteProvider extends NotesProvider {
 
   @override
   Future<Note?> getNote(int noteId) async => null;
+}
+
+/// Each `get` waits for the test to finish it through [loads].
+class _ControlledNotesService extends NotesService {
+  final List<Completer<Note>> loads = [];
+  final List<String> updatedContents = [];
+
+  @override
+  Future<Note> get(int noteId) {
+    final load = Completer<Note>();
+    loads.add(load);
+    return load.future;
+  }
+
+  @override
+  Future<Note?> update(
+    int noteId,
+    String content,
+    bool isPrivate,
+    bool isMarkdown,
+  ) async {
+    updatedContents.add(content);
+    return null;
+  }
 }
 
 class _NoopLinkedNotesProvider extends LinkedNotesProvider {
@@ -102,6 +127,7 @@ Note _testNote({
   String content = 'original content',
   int? deletedAt,
   int userId = 7,
+  bool isLong = false,
   bool isMarkdown = false,
 }) =>
     Note(
@@ -109,7 +135,7 @@ Note _testNote({
       userId: userId,
       content: content,
       isPrivate: false,
-      isLong: false,
+      isLong: isLong,
       isMarkdown: isMarkdown,
       createdAt: 1700000000,
       deletedAt: deletedAt,
@@ -306,6 +332,182 @@ void main() {
 
     await tester.pumpAndSettle();
     expect(find.text('Failed to load note'), findsOneWidget);
+  });
+
+  group('failed load', () {
+    final fullText = 'long note text ' * 200;
+    final preview = _testNote(
+      content: fullText.substring(0, 1024),
+      isLong: true,
+    );
+    final fullNote = _testNote(content: fullText, isLong: true);
+    final saveButton = find.byKey(const ValueKey<String>('e2e-note-save'));
+
+    late _ControlledNotesService service;
+
+    setUp(() {
+      service = _ControlledNotesService();
+      GetIt.instance.unregister<NotesService>();
+      GetIt.instance.registerSingleton<NotesService>(service);
+      UserSession().id = preview.userId;
+    });
+
+    tearDown(() => UserSession().id = null);
+
+    /// Pushes [detail] over a host page and leaves its first load running.
+    Future<void> openDetail(
+      WidgetTester tester,
+      NoteDetail detail,
+    ) async {
+      final notesProvider = NotesProvider(service);
+      final linkedProvider = _NoopLinkedNotesProvider();
+      addTearDown(notesProvider.dispose);
+      addTearDown(linkedProvider.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+            ChangeNotifierProvider<LinkedNotesProvider>.value(
+              value: linkedProvider,
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(body: Text('host page')),
+          ),
+        ),
+      );
+      unawaited(
+        Navigator.of(tester.element(find.text('host page'))).push(
+          MaterialPageRoute<void>(builder: (_) => detail),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    }
+
+    Future<void> failLoad(WidgetTester tester) async {
+      service.loads.last.completeError(Exception('timeout'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapRetry(WidgetTester tester) async {
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    }
+
+    void expectErrorPage() {
+      expect(find.byType(StateMessage), findsOneWidget);
+      expect(find.text('Failed to load note'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(NoteEdit), findsNothing);
+      expect(find.byType(NoteView), findsNothing);
+      expect(saveButton, findsNothing);
+      expect(find.byIcon(Icons.edit), findsNothing);
+      expect(find.byType(PopupMenuButton<String>), findsNothing);
+      expect(service.updatedContents, isEmpty);
+    }
+
+    final entryModes = <String, NoteDetail>{
+      'a long preview in edit mode': NoteDetail(
+        note: preview,
+        enterEditing: true,
+      ),
+      'a long preview in view mode': NoteDetail(note: preview),
+      'only a note ID': const NoteDetail(noteId: 42),
+    };
+    for (final MapEntry(key: name, value: detail) in entryModes.entries) {
+      testWidgets('shows only the error page when opened with $name',
+          (tester) async {
+        await openDetail(tester, detail);
+        await failLoad(tester);
+        expectErrorPage();
+      });
+    }
+
+    testWidgets('retry reopens the editor and saves the full text',
+        (tester) async {
+      await openDetail(tester, NoteDetail(note: preview, enterEditing: true));
+      await failLoad(tester);
+      expectErrorPage();
+
+      await tapRetry(tester);
+      await failLoad(tester);
+      expectErrorPage();
+
+      await tapRetry(tester);
+      service.loads.last.complete(fullNote);
+      await tester.pumpAndSettle();
+      expect(find.byType(StateMessage), findsNothing);
+      final editor = tester.widget<TextField>(
+        find.byKey(const ValueKey<String>('e2e-note-editor')),
+      );
+      expect(editor.controller!.text, fullText);
+
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      expect(service.updatedContents, [fullText]);
+    });
+
+    testWidgets('retry continues in view mode when opened to view',
+        (tester) async {
+      await openDetail(tester, NoteDetail(note: preview));
+      await failLoad(tester);
+      await tapRetry(tester);
+      service.loads.last.complete(fullNote);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StateMessage), findsNothing);
+      expect(find.byType(NoteEdit), findsNothing);
+      expect(
+        tester.widget<NoteView>(find.byType(NoteView)).note.content,
+        fullText,
+      );
+    });
+
+    testWidgets('back closes the error page without a dialog', (tester) async {
+      await openDetail(tester, NoteDetail(note: preview, enterEditing: true));
+      await failLoad(tester);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved changes'), findsNothing);
+      expect(find.byType(NoteDetail), findsNothing);
+      expect(find.text('host page'), findsOneWidget);
+    });
+
+    for (final duringRetry in [false, true]) {
+      for (final succeeds in [false, true]) {
+        testWidgets(
+            'leaving during ${duringRetry ? 'a retry' : 'the first load'} is '
+            'safe when it ${succeeds ? 'succeeds' : 'fails'}', (tester) async {
+          await openDetail(
+            tester,
+            NoteDetail(note: preview, enterEditing: true),
+          );
+          if (duringRetry) {
+            await failLoad(tester);
+            await tapRetry(tester);
+          }
+
+          await tester.binding.handlePopRoute();
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.byType(NoteDetail), findsNothing);
+
+          if (succeeds) {
+            service.loads.last.complete(fullNote);
+          } else {
+            service.loads.last.completeError(Exception('timeout'));
+          }
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('host page'), findsOneWidget);
+        });
+      }
+    }
   });
 
   testWidgets('deleted notes show the deleted notice', (tester) async {
