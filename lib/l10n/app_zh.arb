@@ -284,6 +284,7 @@
   "permanentlyDeleteNoteWarning": "这将永久删除该笔记，操作无法撤销。",
   "permanentDeleteNotImplemented": "永久删除尚未实现",
   "allDeletedNotesPurged": "所有已删除笔记已清空。",
+  "failedToPurgeDeletedNotes": "清空已删除笔记失败",
   "purgeAllDeletedNotes": "清空所有已删除笔记",
   "trashEmpty": "回收站为空",
   "noteRestored": "笔记恢复成功",

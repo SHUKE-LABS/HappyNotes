@@ -21,8 +21,6 @@ class FakeListServer extends FakeNotesServer {
   /// Lists whose requests fail.
   final Set<String> failingLists = {};
 
-  Completer<void>? holdDelete;
-
   Future<NotesResult> _list(String name, int pageSize, int pageNumber) async {
     listRequests.add('$name/$pageNumber');
     final fails = failingLists.contains(name);
@@ -70,7 +68,6 @@ class FakeListServer extends FakeNotesServer {
 
   @override
   Future<int> delete(int noteId) async {
-    await holdDelete?.future;
     final id = await super.delete(noteId);
     for (final list in lists.values) {
       list.removeWhere((note) => note.id == noteId);

@@ -46,6 +46,15 @@ class FakeNotesServer extends NotesService {
 
   /// Holds page responses back after the server has computed them.
   Completer<void>? holdPages;
+
+  /// Page numbers requested by Trash.
+  final List<int> trashRequests = [];
+  bool trashOffline = false;
+
+  /// Holds Trash responses back after the server has computed them.
+  Completer<void>? holdTrash;
+  Completer<void>? holdUndelete;
+  Completer<void>? holdDelete;
   Completer<void>? holdPrivacy;
 
   List<int> get ids => _sorted.map((note) => note.id).toList();
@@ -103,8 +112,24 @@ class FakeNotesServer extends NotesService {
   Future<NotesResult> memoriesOn(String yyyyMMdd) async => _allNotes();
 
   @override
-  Future<NotesResult> latestDeleted(int pageSize, int pageNumber) async =>
-      _page(_newestFirst(trash), pageSize, pageNumber);
+  Future<NotesResult> latestDeleted(int pageSize, int pageNumber) async {
+    trashRequests.add(pageNumber);
+    final fails = trashOffline;
+    final result = _page(_newestFirst(trash), pageSize, pageNumber);
+    await holdTrash?.future;
+    if (fails) throw Exception('offline');
+    return result;
+  }
+
+  @override
+  Future<void> purgeDeleted() async {
+    if (rejectChanges) throw Exception('rejected');
+    trash.clear();
+  }
+
+  @override
+  Future<Note> get(int noteId) async =>
+      [...notes, ...trash].firstWhere((note) => note.id == noteId);
 
   @override
   Future<Note> post(NoteModel noteModel) async {
@@ -118,6 +143,7 @@ class FakeNotesServer extends NotesService {
   /// Like the real server, a repeated delete succeeds.
   @override
   Future<int> delete(int noteId) async {
+    await holdDelete?.future;
     deleteRequests.add(noteId);
     _checkChange(noteId);
     trash.addAll(notes
@@ -129,6 +155,7 @@ class FakeNotesServer extends NotesService {
 
   @override
   Future<int> undelete(int noteId) async {
+    await holdUndelete?.future;
     _checkChange(noteId);
     trash.removeWhere((note) => note.id == noteId);
     notes.add(fakeNote(noteId));
