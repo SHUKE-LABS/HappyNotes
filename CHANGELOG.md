@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.31.1 … v2.30.0 (2026-12-24)
+## v2.31.2 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
@@ -22,6 +22,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: reload Memories when it comes back into view (#281) (#285)
 - fix: make Trash follow the server after a restore (#282) (#286)
 - fix: keep the form after a failed sign-in (#288) (#291)
+- fix: keep the session when the settings request fails at sign-in (#289) (#292)
 
 ### Other Changes
 - Remove profile avatar feature (#261)
