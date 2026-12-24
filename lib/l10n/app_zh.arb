@@ -162,7 +162,6 @@
   "private": "私密",
   "public": "公开",
   "withMarkdown": "，使用 M↓",
-  "noteDoesNotExist": "笔记不存在，或你没有权限阅读。",
   "deletedNoteNotice": "你正在查看一篇已删除的笔记",
   "failedToLoadNote": "加载笔记失败",
   "failedToUpdateNote": "更新笔记失败：{error}",

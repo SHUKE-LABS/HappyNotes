@@ -749,7 +749,7 @@ void main() {
   });
 
   group('NoteDetail', () {
-    testWidgets('uses the missing-note state', (tester) async {
+    testWidgets('uses the shared error state', (tester) async {
       final provider = _MissingNoteProvider();
       addTearDown(provider.dispose);
 
@@ -761,11 +761,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(
-            "Note doesn't exist, or, you don't have permission to read it."),
-        findsOneWidget,
-      );
+      expect(find.text('Failed to load note'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(StateMessage), findsOneWidget);
     });
   });
 
