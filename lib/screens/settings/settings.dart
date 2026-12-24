@@ -60,7 +60,6 @@ class Settings extends StatefulWidget {
 class SettingsState extends State<Settings> {
   final SettingsController _settingsController = locator<SettingsController>();
   User? _currentUser;
-  bool _isLoadingAvatar = true;
   bool _isSendingVerificationEmail = false;
   String? _verificationEmailFeedback;
   bool _verificationEmailFeedbackIsError = false;
@@ -71,7 +70,7 @@ class SettingsState extends State<Settings> {
   @override
   void initState() {
     super.initState();
-    _fetchUserInfoForAvatar();
+    _fetchUserInfo();
     _loadPackageInfo();
   }
 
@@ -90,37 +89,27 @@ class SettingsState extends State<Settings> {
     }
   }
 
-  Future<void> _fetchUserInfoForAvatar() async {
+  Future<void> _fetchUserInfo() async {
     // Don't fetch user info if not authenticated
     final authProvider = context.read<AuthProvider>();
     if (!authProvider.isAuthenticated) {
       if (mounted) {
         setState(() {
-          _isLoadingAvatar = false;
           _currentUser = null;
         });
       }
       return;
     }
 
-    setState(() {
-      _isLoadingAvatar = true;
-    });
     try {
       final user = await _accountApi.getMyInformation();
       if (mounted) {
         setState(() {
           _currentUser = user;
-          _isLoadingAvatar = false;
         });
       }
     } catch (e) {
-      SeqLogger.severe("Error fetching user info for avatar: $e");
-      if (mounted) {
-        setState(() {
-          _isLoadingAvatar = false;
-        });
-      }
+      SeqLogger.severe("Error fetching user info: $e");
     }
   }
 
@@ -191,39 +180,18 @@ class SettingsState extends State<Settings> {
       appBar: AppBar(
         title: Text(l10n.settings),
         actions: [
-          _isLoadingAvatar
-              ? const Padding(
-                  padding: EdgeInsets.all(8.0),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              : IconButton(
-                  icon: (_currentUser?.gravatar != null &&
-                          _currentUser!.gravatar.isNotEmpty)
-                      ? CircleAvatar(
-                          radius: 18,
-                          backgroundImage: NetworkImage(_currentUser!.gravatar),
-                          onBackgroundImageError: (_, __) {},
-                          backgroundColor: colors.line,
-                        )
-                      : CircleAvatar(
-                          radius: 18,
-                          backgroundColor: colors.line,
-                          child: const Icon(Icons.person, size: 18),
-                        ),
-                  tooltip: l10n.profile,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => ProfilePage(
-                              controller: widget.profileController)),
-                    );
-                  },
-                ),
+          IconButton(
+            icon: const Icon(Icons.person),
+            tooltip: l10n.profile,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (context) =>
+                        ProfilePage(controller: widget.profileController)),
+              );
+            },
+          ),
         ],
       ),
       body: ListView(

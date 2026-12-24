@@ -83,7 +83,6 @@ Note _note() {
     user: User(
       username: 'testuser',
       email: 'test@example.com',
-      gravatar: '',
       createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000,
     ),
     tags: const [],
