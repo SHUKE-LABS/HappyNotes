@@ -7,6 +7,7 @@ import 'package:happy_notes/apis/user_settings_api.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/entities/user_settings.dart';
 import 'package:happy_notes/exceptions/api_exception.dart';
+import 'package:happy_notes/exceptions/custom_exception.dart';
 import 'package:happy_notes/services/account_service.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
@@ -30,6 +31,17 @@ class FakeAccountApi extends AccountApi {
       data: {
         'successful': true,
         'data': {'token': 'fresh-login-token'},
+      },
+    );
+  }
+
+  @override
+  Future<Response> register(Map<String, dynamic> params) async {
+    return Response<dynamic>(
+      requestOptions: RequestOptions(path: '/account/register'),
+      data: {
+        'successful': true,
+        'data': {'token': 'fresh-register-token'},
       },
     );
   }
@@ -128,11 +140,19 @@ class FakeUserSettingsService extends UserSettingsService {
   }
 }
 
-class FakeUserSettingsApi extends UserSettingsApi {}
+class FakeUserSettingsApi extends UserSettingsApi {
+  Future<Response> Function()? onGetAll;
+
+  @override
+  Future<Response> getAll() => onGetAll!();
+}
 
 class FakeTokenUtils extends TokenUtils {
+  bool decodeShouldFail = false;
+
   @override
   Future<Map<String, dynamic>> decodeToken(String token) async {
+    if (decodeShouldFail) throw CustomException('Invalid token');
     return {
       'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier':
           '123',
@@ -325,6 +345,135 @@ void main() {
       expect(prefs.getString('accessToken'), isNull);
       expect(prefs.getString('userSettings'), isNull);
       expect(UserSession().userSettings, isNull);
+    });
+  });
+  group('AccountService sign-in with the settings request', () {
+    late FakeUserSettingsApi settingsApi;
+    late FakeTokenUtils tokenUtils;
+    late AccountService accountService;
+
+    final signIns = <String, Future<dynamic> Function()>{
+      'register': () => accountService.register('user', 'user@example.com', 'pass'),
+      'login': () => accountService.login('user', 'pass'),
+      'google': () => accountService.googleLogin('id-token'),
+      'apple': () => accountService.appleLogin(identityToken: 'identity', authorizationCode: 'code'),
+    };
+
+    final request = RequestOptions(path: '/settings/getAll');
+
+    DioException badResponse(int statusCode) => DioException.badResponse(
+          statusCode: statusCode,
+          requestOptions: request,
+          response: Response<dynamic>(requestOptions: request, statusCode: statusCode),
+        );
+
+    final failures = <String, Future<Response> Function()>{
+      'times out': () async =>
+          throw DioException.connectionTimeout(timeout: const Duration(seconds: 30), requestOptions: request),
+      'returns status 500': () async => throw badResponse(500),
+      'is unsuccessful': () async => Response<dynamic>(
+            requestOptions: request,
+            data: {'successful': false, 'message': 'Settings unavailable', 'data': null},
+          ),
+    };
+
+    Future<String?> storedToken() async => (await SharedPreferences.getInstance()).getString('accessToken');
+
+    setUp(() {
+      setupSeqLoggerForTesting();
+      SharedPreferences.setMockInitialValues({});
+      UserSession().id = null;
+      UserSession().email = null;
+      UserSession().userSettings = null;
+      settingsApi = FakeUserSettingsApi();
+      tokenUtils = FakeTokenUtils();
+      accountService = AccountService(
+        accountApi: FakeAccountApi(),
+        userSettingsService: UserSettingsService(userSettingsApi: settingsApi),
+        tokenUtils: tokenUtils,
+      );
+    });
+
+    tearDown(() {
+      UserSession().id = null;
+      UserSession().email = null;
+      UserSession().userSettings = null;
+    });
+
+    signIns.forEach((name, signIn) {
+      failures.forEach((failure, respond) {
+        test('$name keeps the session when it $failure', () async {
+          settingsApi.onGetAll = respond;
+
+          await signIn();
+
+          expect(await storedToken(), 'fresh-$name-token');
+          expect(UserSession().id, 123);
+          expect(UserSession().userSettings, isEmpty);
+        });
+      });
+
+      test('$name fails and stores no token when it returns 401', () async {
+        settingsApi.onGetAll = () async => throw badResponse(401);
+
+        await expectLater(signIn(), throwsA(isA<DioException>()));
+
+        expect(await storedToken(), isNull);
+        expect(UserSession().id, isNull);
+      });
+
+      test('$name completes only after the settings are applied', () async {
+        final requested = Completer<void>();
+        final response = Completer<Response>();
+        settingsApi.onGetAll = () {
+          requested.complete();
+          return response.future;
+        };
+        var completed = false;
+
+        final pending = signIn().then((_) {
+          completed = true;
+          return UserSession().settings('pageSize');
+        });
+        await requested.future;
+        await pumpEventQueue();
+        expect(completed, isFalse);
+
+        response.complete(Response<dynamic>(
+          requestOptions: request,
+          data: {
+            'successful': true,
+            'data': [
+              {'id': 1, 'userId': 123, 'settingName': 'pageSize', 'settingValue': '30'},
+            ],
+          },
+        ));
+        expect(await pending, '30');
+      });
+
+      test('$name drops the settings of a previous account when it fails', () async {
+        SharedPreferences.setMockInitialValues({
+          'userSettings': '[{"id":1,"userId":7,"settingName":"pageSize","settingValue":"50"}]',
+        });
+        UserSession().userSettings = [
+          UserSettings(id: 1, userId: 7, settingName: 'pageSize', settingValue: '50'),
+        ];
+        settingsApi.onGetAll = failures['times out'];
+
+        await signIn();
+
+        expect(UserSession().settings('pageSize'), isNull);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('userSettings'), isNull);
+      });
+    });
+
+    test('a token that cannot be decoded still fails the sign-in', () async {
+      tokenUtils.decodeShouldFail = true;
+
+      await expectLater(accountService.login('user', 'pass'), throwsA(isA<CustomException>()));
+
+      expect(await storedToken(), isNull);
     });
   });
 }

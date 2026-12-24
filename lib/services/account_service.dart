@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
@@ -114,6 +115,10 @@ class AccountService {
     // Invalidate any background settings refresh tied to the previous token.
     _sessionVersion++;
     _sessionToken = token;
+    if (loadSettings) {
+      // A failed session restore can leave another account's settings behind.
+      await _userSettingsService.clearPersistedSettings();
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_baseUrlKey, AppConfig.apiBaseUrl);
     await prefs.setString(_tokenKey, token);
@@ -129,9 +134,21 @@ class AccountService {
     }
   }
 
+  /// Restores the session from [token] and waits for the user's settings.
+  ///
+  /// A failed settings request leaves the session on the default settings,
+  /// unless it is a 401: the server then rejects the token.
   Future<void> setUserSession({String? token}) async {
     await restoreUserSession(token: token);
-    await refreshUserSettings(token: token);
+    try {
+      await refreshUserSettings(token: token);
+    } catch (e, stackTrace) {
+      if (e is DioException && e.response?.statusCode == 401) rethrow;
+      SeqLogger.warning(
+          'AccountService: Settings request failed during sign-in: $e',
+          e,
+          stackTrace);
+    }
   }
 
   Future<void> restoreUserSession({String? token}) async {

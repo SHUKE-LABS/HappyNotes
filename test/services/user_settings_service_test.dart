@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/apis/user_settings_api.dart';
 import 'package:happy_notes/app_constants.dart';
 import 'package:happy_notes/entities/user_settings.dart';
+import 'package:happy_notes/exceptions/api_exception.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -219,6 +220,26 @@ void main() {
         },
       ]);
     });
+
+    for (final data in [null, <dynamic>[]]) {
+      test('getAll keeps the current settings when it is unsuccessful with data $data', () async {
+        final cached = jsonEncode([
+          {'id': 1, 'userId': 123, 'settingName': AppConstants.pageSize, 'settingValue': '30'},
+        ]);
+        SharedPreferences.setMockInitialValues({'userSettings': cached});
+        await service.loadPersistedSettings();
+        fakeApi.getAllResponse = Response<dynamic>(
+          requestOptions: RequestOptions(path: '/settings/getAll'),
+          data: {'successful': false, 'message': 'Settings unavailable', 'data': data},
+        );
+
+        await expectLater(service.getAll(), throwsA(isA<ApiException>()));
+
+        expect(UserSession().settings(AppConstants.pageSize), '30');
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('userSettings'), cached);
+      });
+    }
 
     test('clearPersistedSettings removes the cached settings', () async {
       SharedPreferences.setMockInitialValues({'userSettings': '[]'});
