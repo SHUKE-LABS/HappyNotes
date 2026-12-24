@@ -1,13 +1,16 @@
 import 'package:dio/dio.dart';
 
 /// Same `implements Dio` + `noSuchMethod` trick as MockDio, but lets each
-/// test configure the GET/PUT response instead of hard-coding it by path —
-/// needed to drive the real NotesService through all of update()'s branches.
+/// test configure the GET/POST/PUT response instead of hard-coding it by path —
+/// needed to drive the real NotesService through its success and failure branches.
 class FakeNotesDio implements Dio {
   Map<String, dynamic>? getResponse;
+  Map<String, dynamic>? postResponse;
   Map<String, dynamic>? putResponse;
   int getStatusCode = 200;
   Object? getError;
+  Object? postError;
+  Object? putError;
   String? lastGetPath;
   Options? lastGetOptions;
 
@@ -25,7 +28,16 @@ class FakeNotesDio implements Dio {
         data: getResponse,
       ));
     }
+    if (invocation.memberName == #post) {
+      if (postError != null) return Future<Response>.error(postError!);
+      return Future.value(Response(
+        requestOptions: RequestOptions(path: path, method: 'POST'),
+        statusCode: 200,
+        data: postResponse,
+      ));
+    }
     if (invocation.memberName == #put) {
+      if (putError != null) return Future<Response>.error(putError!);
       return Future.value(Response(
         requestOptions: RequestOptions(path: path, method: 'PUT'),
         statusCode: 200,
