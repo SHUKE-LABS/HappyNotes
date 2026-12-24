@@ -33,9 +33,9 @@ class TagNotes extends StatefulWidget {
   TagNotesState createState() => TagNotesState();
 }
 
-class TagNotesState extends State<TagNotes> {
-  int currentPageNumber = 1;
-  bool showPageSelector = false;
+class TagNotesState extends State<TagNotes> with RouteAware {
+  /// The page number to return to when the page on top closes.
+  int _coveredPageNumber = 1;
   bool _isInitialized = false;
 
   @override
@@ -44,27 +44,57 @@ class TagNotesState extends State<TagNotes> {
     if (!_isInitialized) {
       _isInitialized = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final tagProvider = context.read<TagNotesProvider>();
-        tagProvider.loadTagNotes(widget.tag, currentPageNumber);
+        UserSession.routeObserver.subscribe(this, ModalRoute.of(context)!);
+        _load(1);
       });
     }
   }
 
+  @override
+  void dispose() {
+    UserSession.routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  bool _isOwnList(TagNotesProvider provider) => provider.currentTag == widget.tag;
+
+  Future<void> _load(int pageNumber) =>
+      context.read<TagNotesProvider>().loadTagNotes(widget.tag, pageNumber);
+
+  @override
+  void didPushNext() {
+    final provider = context.read<TagNotesProvider>();
+    if (_isOwnList(provider)) _coveredPageNumber = provider.requestedPage;
+  }
+
+  /// A page opened on top can have loaded its own list into the provider.
+  /// Sign-out also empties the provider, and it must then stay empty.
+  @override
+  void didPopNext() {
+    if (UserSession().id == null) return;
+    final provider = context.read<TagNotesProvider>();
+    if (!_isOwnList(provider) ||
+        provider.requestedPage != _coveredPageNumber) {
+      _load(_coveredPageNumber);
+    }
+  }
+
+  /// Does nothing while the provider holds the list of a page on top.
   Future<bool> navigateToPage(int pageNumber) async {
-    final tagProvider = context.read<TagNotesProvider>();
-    if (pageNumber >= 1 && pageNumber <= tagProvider.totalPages) {
-      await tagProvider.loadTagNotes(widget.tag, pageNumber);
-      setState(() {
-        currentPageNumber = pageNumber;
-        showPageSelector = false;
-      });
+    if (!mounted) return false;
+    final provider = context.read<TagNotesProvider>();
+    if (_isOwnList(provider) &&
+        pageNumber >= 1 &&
+        pageNumber <= provider.totalPages) {
+      await _load(pageNumber);
       return true;
     }
     return false;
   }
 
   Future<bool> refreshPage() async {
-    return await navigateToPage(currentPageNumber);
+    if (!mounted) return false;
+    return navigateToPage(context.read<TagNotesProvider>().requestedPage);
   }
 
   @override
@@ -103,12 +133,16 @@ class TagNotesState extends State<TagNotes> {
       ),
       body: Consumer<TagNotesProvider>(
         builder: (context, tagProvider, child) {
+          if (!_isOwnList(tagProvider)) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
           return Stack(
             children: [
               _buildBody(),
               if (tagProvider.totalPages > 1 && !UserSession().isDesktop)
                 FloatingPagination(
-                  currentPage: currentPageNumber,
+                  currentPage: tagProvider.currentPage,
                   totalPages: tagProvider.totalPages,
                   navigateToPage: navigateToPage,
                 ),
@@ -135,7 +169,7 @@ class TagNotesState extends State<TagNotes> {
 
           if (savedNote != null && mounted) {
             final noteContainsTag = savedNote.tags?.contains(widget.tag) ?? false;
-            if (noteContainsTag && currentPageNumber == 1) {
+            if (noteContainsTag && _isOwnList(tagProvider) && tagProvider.currentPage == 1) {
               // Optimistically insert the note at the top.
               tagProvider.insertNoteIfOnFirstPage(savedNote);
             } else {
@@ -165,7 +199,7 @@ class TagNotesState extends State<TagNotes> {
             variant: StateMessageVariant.error,
             title: l10n.errorPrefix(tagProvider.error!),
             actionLabel: l10n.retry,
-            onAction: () => navigateToPage(currentPageNumber),
+            onAction: () => _load(tagProvider.requestedPage),
           );
         }
 
@@ -190,7 +224,7 @@ class TagNotesState extends State<TagNotes> {
                           builder: (context) => NoteDetail(note: note),
                         ),
                       );
-                      await navigateToPage(currentPageNumber);
+                      await refreshPage();
                     },
                     onDoubleTap: (note) async {
                       await Navigator.push(
@@ -199,7 +233,7 @@ class TagNotesState extends State<TagNotes> {
                           builder: (context) => NoteDetail(note: note, enterEditing: note.userId == UserSession().id),
                         ),
                       );
-                      navigateToPage(currentPageNumber);
+                      refreshPage();
                     },
                     onDelete: (note) async {
                       final messenger = ScaffoldMessenger.of(context);
@@ -212,7 +246,7 @@ class TagNotesState extends State<TagNotes> {
                         messenger.showSnackBar(
                             SnackBar(content: Text(l10n.deleteFailedWithError(result.errorMessage!))));
                       }
-                      await navigateToPage(currentPageNumber);
+                      await refreshPage();
                     },
                     onTogglePrivacy: (note) async {
                       final messenger = ScaffoldMessenger.of(context);
@@ -229,7 +263,7 @@ class TagNotesState extends State<TagNotes> {
                   ),
                   noteCallbacks: NoteListCallbacks(
                     onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
-                    onRefresh: () async => await navigateToPage(currentPageNumber),
+                    onRefresh: refreshPage,
                   ),
                   config: const ListItemConfig(
                     showDate: false,
@@ -241,7 +275,7 @@ class TagNotesState extends State<TagNotes> {
             ),
             if (tagProvider.totalPages > 1 && UserSession().isDesktop)
               PaginationControls(
-                currentPage: currentPageNumber,
+                currentPage: tagProvider.currentPage,
                 totalPages: tagProvider.totalPages,
                 navigateToPage: navigateToPage,
               ),

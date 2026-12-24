@@ -165,6 +165,33 @@ void main() {
     expect(observer.replacementCount, greaterThanOrEqualTo(1));
   });
 
+  testWidgets('Find trims the query and ignores a blank one', (tester) async {
+    final context = await _pumpNavigationHost(
+      tester,
+      observer: _RecordingObserver(),
+      navigatorKey: GlobalKey<NavigatorState>(),
+      scaffoldKey: GlobalKey<ScaffoldState>(),
+    );
+
+    NavigationHelper.showTagInputDialog(context);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find Notes'), findsNothing);
+    expect(find.byType(SearchResultsPage), findsNothing);
+
+    NavigationHelper.showTagInputDialog(context);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' keyword ');
+    await tester.tap(find.text('Go'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SearchResultsPage>(find.byType(SearchResultsPage)).query,
+      'keyword',
+    );
+  });
+
   testWidgets('Find and Jump dialogs remain dismissible from the scrim',
       (tester) async {
     final observer = _RecordingObserver();
