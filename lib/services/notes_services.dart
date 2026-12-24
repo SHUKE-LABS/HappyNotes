@@ -154,11 +154,10 @@ class NotesService {
       'isMarkdown': isMarkdown,
     };
 
-    SeqLogger.info('NotesService.update calling NotesApi.update with params: $params');
     var apiResult = (await NotesApi.update(params)).data;
 
     if (!apiResult['successful'] && apiResult['errorCode'] != AppConfig.quietErrorCode) {
-      SeqLogger.severe('NotesService.update API error: ${apiResult['errorMessage']} for noteId=$noteId');
+      SeqLogger.severe('NotesService.update API error: errorCode=${apiResult['errorCode']} for noteId=$noteId');
       throw ApiException(apiResult);
     }
 
