@@ -174,6 +174,25 @@ class AppStateProvider with ChangeNotifier {
     _trashProvider.updateLocalCache(updatedNote);
   }
 
+  /// Tell Home that another screen deleted a note.
+  Future<void> notifyNoteDeleted(int noteId) {
+    SeqLogger.info('AppStateProvider: notifyNoteDeleted for note $noteId');
+    return _notesProvider.applyNoteDeleted(noteId);
+  }
+
+  /// Tell Home that another screen changed a note's privacy.
+  Future<void> notifyNotePrivacyChanged(int noteId, bool isPrivate) {
+    SeqLogger.info(
+        'AppStateProvider: notifyNotePrivacyChanged for note $noteId');
+    return _notesProvider.applyNotePrivacy(noteId, isPrivate);
+  }
+
+  /// Tell Home that another screen restored a note.
+  Future<void> notifyNoteRestored() {
+    SeqLogger.info('AppStateProvider: notifyNoteRestored');
+    return _notesProvider.applyNoteRestored();
+  }
+
   @override
   void dispose() {
     _authProvider.removeListener(_onAuthStateChanged);

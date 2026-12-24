@@ -18,6 +18,8 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/widgets/state_message.dart';
+import 'package:happy_notes/dependency_injection.dart';
+import 'package:happy_notes/services/note_update_coordinator.dart';
 
 class SearchResultsPage extends StatefulWidget {
   final String query;
@@ -156,6 +158,10 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                 },
                 onDelete: (note) async {
                   final result = await searchProvider.deleteNote(note.id);
+                  final homeUpdate = result.isSuccess
+                      ? locator<NoteUpdateCoordinator>()
+                          .notifyNoteDeleted(note.id)
+                      : null;
                   if (result.isSuccess && mounted) {
                     Util.showInfo(ScaffoldMessenger.of(context),
                         l10n.noteDeletedSuccessfully);
@@ -163,10 +169,15 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
                     Util.showError(
                         ScaffoldMessenger.of(context), result.errorMessage!);
                   }
+                  await homeUpdate;
                 },
                 onTogglePrivacy: (note) async {
                   final result = await searchProvider.setNotePrivacy(
                       note.id, !note.isPrivate);
+                  if (result.isSuccess) {
+                    await locator<NoteUpdateCoordinator>()
+                        .notifyNotePrivacyChanged(note.id, !note.isPrivate);
+                  }
                   if (result.isError && mounted) {
                     Util.showError(
                         ScaffoldMessenger.of(context), result.errorMessage!);

@@ -216,6 +216,15 @@ class _MemoryNotesService extends NotesService {
 class _NoopNoteUpdateCoordinator implements NoteUpdateCoordinator {
   @override
   void notifyNoteUpdated(Note updatedNote) {}
+
+  @override
+  Future<void> notifyNoteDeleted(int noteId) async {}
+
+  @override
+  Future<void> notifyNotePrivacyChanged(int noteId, bool isPrivate) async {}
+
+  @override
+  Future<void> notifyNoteRestored() async {}
 }
 
 class _NoopTagNotesProvider extends TagNotesProvider {

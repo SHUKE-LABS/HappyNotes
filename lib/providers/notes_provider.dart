@@ -689,57 +689,98 @@ class NotesProvider extends NoteListProvider {
   Future<bool> undeleteNote(int noteId) async {
     try {
       await _notesService.undelete(noteId);
-      // The note returns to its old position, which can shift every page.
-      _dropCachedPages();
-      final userId = UserSession().id;
-      if (userId != null) await _homeNotesCache.clear(userId);
-      // Refresh the notes list after undelete
-      await refresh();
+      await applyNoteRestored();
       return true;
     } catch (e) {
       return false;
     }
   }
 
-  @override
-  Future<OperationResult<void>> deleteNote(int noteId) async {
-    final result = await super.deleteNote(noteId);
-    if (result.isSuccess) {
-      final userId = UserSession().id;
-      if (userId != null) {
-        _cacheUserId = userId;
-        _repackCachedPages(removedId: noteId);
-        await _homeNotesCache.removeNote(
-          userId: userId,
-          pageSize: AppConfig.pageSize,
-          noteId: noteId,
-        );
-        if (UserSession().id != userId) {
-          await _homeNotesCache.clear(userId);
-          return result;
-        }
+  /// Apply a restore that already succeeded on the server.
+  ///
+  /// The note returns to its old position, which can shift every page.
+  Future<void> applyNoteRestored() => _reloadFromServer();
+
+  /// Discard every cached page, in memory and on disk, and load the current
+  /// page again, or the last one if a delete emptied the current page.
+  Future<void> _reloadFromServer() async {
+    _dropCachedPages();
+    final userId = UserSession().id;
+    if (userId != null) await _homeNotesCache.clear(userId);
+    await (currentPage > totalPages ? loadPage(totalPages) : refresh());
+  }
+
+  /// This list's own copy of a note, from the visible or the cached pages.
+  Note? _findNote(int noteId) {
+    for (final page in [notes, ..._cachedPages.values]) {
+      for (final note in page) {
+        if (note.id == noteId) return note;
       }
     }
+    return null;
+  }
+
+  @override
+  Future<OperationResult<void>> deleteNote(int noteId) async {
+    final isKnown = _findNote(noteId) != null;
+    final result = await super.deleteNote(noteId);
+    if (result.isSuccess && UserSession().id != null) {
+      await (isKnown ? _removeCachedNote(noteId) : _reloadFromServer());
+    }
     return result;
+  }
+
+  /// Apply a delete that already succeeded on the server.
+  Future<void> applyNoteDeleted(int noteId) async {
+    if (UserSession().id == null) return;
+    if (_findNote(noteId) == null) {
+      // The note is on a page that is not cached, or it was deleted before:
+      // the server accepts a repeated delete. Only the server knows the total.
+      await _reloadFromServer();
+      return;
+    }
+    removeVisibleNote(noteId);
+    await _removeCachedNote(noteId);
+  }
+
+  Future<void> _removeCachedNote(int noteId) async {
+    final userId = UserSession().id;
+    if (userId == null) return;
+    _cacheUserId = userId;
+    _repackCachedPages(removedId: noteId);
+    await _homeNotesCache.removeNote(
+      userId: userId,
+      pageSize: AppConfig.pageSize,
+      noteId: noteId,
+    );
+    if (UserSession().id != userId) await _homeNotesCache.clear(userId);
   }
 
   @override
   Future<OperationResult<void>> setNotePrivacy(
       int noteId, bool isPrivate) async {
-    // The user can leave this page before the request completes.
-    final original = notes.where((note) => note.id == noteId).firstOrNull;
     final result = await super.setNotePrivacy(noteId, isPrivate);
-    if (result.isSuccess && original != null) {
-      final current = notes.where((note) => note.id == noteId).firstOrNull;
-      final updated = (current ?? original).copyWith(isPrivate: isPrivate);
-      final userId = UserSession().id;
-      if (userId != null) {
-        _cacheUserId = userId;
-        _replaceCachedNote(updated);
-        await _persistUpdatedNote(userId, updated);
-      }
-    }
+    if (result.isSuccess) await applyNotePrivacy(noteId, isPrivate);
     return result;
+  }
+
+  /// Apply a privacy change that already succeeded on the server.
+  ///
+  /// Changes this list's own copy: the caller's can have older content.
+  Future<void> applyNotePrivacy(int noteId, bool isPrivate) async {
+    final userId = UserSession().id;
+    if (userId == null) return;
+    final current = _findNote(noteId);
+    if (current == null) {
+      // A page still loading can hold the old value.
+      _localChangeCount++;
+      return;
+    }
+    final updated = current.copyWith(isPrivate: isPrivate);
+    _cacheUserId = userId;
+    super.updateLocalCache(updated);
+    _replaceCachedNote(updated);
+    await _persistUpdatedNote(userId, updated);
   }
 
   /// Get a specific note by ID

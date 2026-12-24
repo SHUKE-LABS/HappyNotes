@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../components/controllers/tag_cloud_controller.dart';
+import '../../dependency_injection.dart';
 import '../../providers/memories_provider.dart';
+import '../../services/note_update_coordinator.dart';
 import '../../providers/note_list_provider.dart';
 import '../../utils/navigation_helper.dart';
 import '../../utils/calendar_date.dart';
@@ -334,6 +336,9 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
           onDelete: (note) async {
             final provider = context.read<MemoriesProvider>();
             final result = await provider.deleteNote(note.id);
+            if (result.isSuccess) {
+              await locator<NoteUpdateCoordinator>().notifyNoteDeleted(note.id);
+            }
             if (!result.isSuccess && mounted) {
               Util.showError(
                   ScaffoldMessenger.of(context), result.errorMessage!);
@@ -343,6 +348,10 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             final provider = context.read<MemoriesProvider>();
             final result =
                 await provider.setNotePrivacy(note.id, !note.isPrivate);
+            if (result.isSuccess) {
+              await locator<NoteUpdateCoordinator>()
+                  .notifyNotePrivacyChanged(note.id, !note.isPrivate);
+            }
             if (!result.isSuccess && mounted) {
               Util.showError(
                   ScaffoldMessenger.of(context), result.errorMessage!);
