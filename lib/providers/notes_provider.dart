@@ -34,12 +34,16 @@ class NotesProvider extends NoteListProvider {
   // HappyNotes.Api clamps paged note requests to Constants.MaxPageSize.
   static const int _maxChangedSincePageSize = 60;
   static const int _changedSinceProbePageSize = 20;
+  static const Duration _minProbeInterval = Duration(minutes: 1);
 
   final NotesService _notesService;
   final HomeNotesCache _homeNotesCache;
+  final DateTime Function() _now;
 
-  NotesProvider(this._notesService, [HomeNotesCache? homeNotesCache])
-      : _homeNotesCache = homeNotesCache ?? HomeNotesCache();
+  NotesProvider(this._notesService,
+      [HomeNotesCache? homeNotesCache, DateTime Function()? now])
+      : _homeNotesCache = homeNotesCache ?? HomeNotesCache(),
+        _now = now ?? DateTime.now;
 
   final Map<int, List<Note>> _cachedPages = {};
   final Map<NotesResult, _FetchContext> _fetchContexts = {};
@@ -51,6 +55,10 @@ class NotesProvider extends NoteListProvider {
   bool _hasRemoteChanges = false;
   bool _remoteChangeRefreshFailed = false;
   int _changeProbeGeneration = 0;
+
+  /// Generation of the probe in flight, or null when none is.
+  int? _activeProbeGeneration;
+  DateTime? _lastProbeStartedAt;
   Future<void>? _remoteChangeRefreshFuture;
   bool _homeInitialized = false;
   Future<void>? _initializationFuture;
@@ -445,8 +453,31 @@ class NotesProvider extends NoteListProvider {
     }
   }
 
+  /// Look for changes from other devices when the app returns to the front.
+  ///
+  /// Window focus changes also count as a return on desktop and web, so probes
+  /// start at least [_minProbeInterval] apart, counting the launch probe.
+  Future<void> probeAfterResume() async {
+    final userId = UserSession().id;
+    final syncCursor = _syncCursor;
+    if (userId == null || _cacheUserId != userId || syncCursor == null) return;
+    if (_initializationFuture != null ||
+        _remoteChangeRefreshFuture != null ||
+        _activeProbeGeneration != null ||
+        isLoadingList) {
+      return;
+    }
+    final lastStart = _lastProbeStartedAt;
+    if (lastStart != null && _now().difference(lastStart) < _minProbeInterval) {
+      return;
+    }
+    await _probeForChanges(userId, syncCursor + 1);
+  }
+
   Future<void> _probeForChanges(int userId, int since) async {
-    _changeProbeGeneration++;
+    final generation = ++_changeProbeGeneration;
+    _activeProbeGeneration = generation;
+    _lastProbeStartedAt = _now();
     try {
       final result = await _notesService.myChangedSince(
           since, _changedSinceProbePageSize, 1);
@@ -522,6 +553,9 @@ class NotesProvider extends NoteListProvider {
       // it with the blocking error view used by a cold full-list load.
       SeqLogger.warning('NotesProvider: changed-since probe failed: $error',
           error, stackTrace);
+    } finally {
+      // A probe from before a logout must not end a newer session's probe.
+      if (_activeProbeGeneration == generation) _activeProbeGeneration = null;
     }
   }
 
@@ -821,6 +855,8 @@ class NotesProvider extends NoteListProvider {
     _hasRemoteChanges = false;
     _remoteChangeRefreshFailed = false;
     _changeProbeGeneration++;
+    _activeProbeGeneration = null;
+    _lastProbeStartedAt = null;
     _homeInitialized = false;
     _initializationFuture = null;
     SeqLogger.info('NotesProvider: Data cleared');
