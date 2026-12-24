@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
@@ -190,11 +192,9 @@ void main() {
       test('should handle pagination state correctly when loading', () async {
         final notesProvider = NotesProvider(mockNotesService);
 
-        // Mock a slow loading response
-        when(mockNotesService.myLatest(any, any)).thenAnswer((_) async {
-          await Future.delayed(const Duration(milliseconds: 10));
-          return NotesResult([], 0);
-        });
+        // Hold the response back until the checks are done
+        final response = Completer<NotesResult>();
+        when(mockNotesService.myLatest(any, any)).thenAnswer((_) => response.future);
 
         // Start loading and check state before completion
         final loadFuture = notesProvider.navigateToPage(1);
@@ -206,7 +206,7 @@ void main() {
         expect(notesProvider.canAutoLoadNext(), isFalse);
         expect(notesProvider.canAutoLoadPrevious(), isFalse);
 
-        // Wait for completion
+        response.complete(NotesResult([], 0));
         await loadFuture;
       });
 
