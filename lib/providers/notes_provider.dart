@@ -57,12 +57,18 @@ class NotesProvider extends NoteListProvider {
   bool _forceNetworkFetch = false;
   bool _resetCacheOnNextPage = false;
   int _loadGeneration = 0;
+  int _localChangeCount = 0;
 
   bool get hasRemoteChanges => _hasRemoteChanges;
   DateTime? get lastSyncedAt => _lastSyncedAt;
   bool get shouldShowRemoteChangeNotice =>
       _hasRemoteChanges && _remoteChangeRefreshFailed;
   bool get isHomeInitialized => _homeInitialized;
+
+  /// True while [refreshFromServer] runs behind notes that are already shown,
+  /// so the page can keep them visible instead of a full-page spinner.
+  bool get isRefreshingVisibleNotes =>
+      _remoteChangeRefreshFuture != null && notes.isNotEmpty;
 
   @override
   NotesService get notesService => _notesService;
@@ -90,7 +96,11 @@ class NotesProvider extends NoteListProvider {
         _cacheUserId == userId &&
         _cachedPageSize == pageSize) {
       final cachedPage = _cachedPages[pageNumber];
-      if (cachedPage != null) {
+      // Launch shows a saved page 1 even when it is incomplete;
+      // _initializeHome then replaces it from the server.
+      final isLaunch = pageNumber == 1 && !_homeInitialized;
+      if (cachedPage != null &&
+          (isLaunch || _isCompletePage(pageNumber, cachedPage))) {
         final result = NotesResult(List<Note>.from(cachedPage),
             _cachedTotalNotes ?? cachedPage.length);
         _fetchContexts[result] = _FetchContext(
@@ -124,7 +134,14 @@ class NotesProvider extends NoteListProvider {
       }
     }
 
-    final result = await _notesService.myLatest(pageSize, pageNumber);
+    // A response that a local change overtook may predate that change. Showing
+    // or caching it would bring back the pages the change just corrected.
+    NotesResult result;
+    int localChangeCount;
+    do {
+      localChangeCount = _localChangeCount;
+      result = await _notesService.myLatest(pageSize, pageNumber);
+    } while (localChangeCount != _localChangeCount);
     _fetchContexts[result] = _FetchContext(
       userId: userId,
       pageSize: pageSize,
@@ -210,6 +227,7 @@ class NotesProvider extends NoteListProvider {
     if (resetFollowingPages) {
       _cachedPages.removeWhere((key, _) => key > 1);
     }
+    if (_cachedPageSize != context.pageSize) _cachedPages.clear();
     if (pageNumber <= HomeNotesCache.maxPages) {
       _cachedPages[pageNumber] = List<Note>.from(result.notes);
       _cachedPageSize = context.pageSize;
@@ -306,7 +324,71 @@ class NotesProvider extends NoteListProvider {
       clearNotesCache();
       return;
     }
+    if (!_isCompletePage(1, snapshot.firstPage)) {
+      // The probe only reports remote changes; it cannot fill the gap.
+      unawaited(refreshFromServer());
+      return;
+    }
     unawaited(_probeForChanges(userId, snapshot.syncCursor! + 1));
+  }
+
+  bool _isCompletePage(int pageNumber, List<Note> pageNotes) {
+    final totalNotes = _cachedTotalNotes;
+    final pageSize = _cachedPageSize;
+    return totalNotes != null &&
+        pageSize != null &&
+        HomeNotesCache.isPageComplete(
+          pageNumber: pageNumber,
+          noteCount: pageNotes.length,
+          pageSize: pageSize,
+          totalNotes: totalNotes,
+        );
+  }
+
+  void _dropCachedPages() {
+    _localChangeCount++;
+    _cachedPages.clear();
+    _cachedTotalNotes = null;
+    _cachedPageSize = null;
+  }
+
+  /// Apply a successful local add or delete to the cached and visible pages.
+  void _repackCachedPages({Note? added, int? removedId}) {
+    final totalNotes = _cachedTotalNotes;
+    final pageSize = AppConfig.pageSize;
+    if (totalNotes == null || _cachedPageSize != pageSize) {
+      _dropCachedPages();
+      return;
+    }
+
+    _localChangeCount++;
+    final repacked = HomeNotesCache.repack(
+      pages: _cachedPages,
+      pageSize: pageSize,
+      totalNotes: totalNotes,
+      added: added,
+      removedId: removedId,
+    );
+    _cachedPages
+      ..clear()
+      ..addAll(repacked.pages);
+    _cachedTotalNotes = repacked.totalNotes;
+
+    final activePage = _cachedPages[currentPage];
+    applyLocalChange(
+      totalNotes: repacked.totalNotes,
+      notes: activePage != null && _isCompletePage(currentPage, activePage)
+          ? List<Note>.from(activePage)
+          : null,
+    );
+  }
+
+  void _replaceCachedNote(Note updated) {
+    _localChangeCount++;
+    for (final page in _cachedPages.values) {
+      final index = page.indexWhere((note) => note.id == updated.id);
+      if (index != -1) page[index] = updated;
+    }
   }
 
   Future<void> _loadColdStart() async {
@@ -563,14 +645,14 @@ class NotesProvider extends NoteListProvider {
 
       final createdNote = await _notesService.post(addRequest);
 
+      final noteToList = createdNote.content.length > 1024
+          ? createdNote.copyWith(
+              content: createdNote.content.substring(0, 1024),
+              isLong: true,
+            )
+          : createdNote;
       // Optimistically add note to the beginning if on page 1
       if (currentPage == 1) {
-        final noteToList = createdNote.content.length > 1024
-            ? createdNote.copyWith(
-                content: createdNote.content.substring(0, 1024),
-                isLong: true,
-              )
-            : createdNote;
         notes.insert(0, noteToList);
         notifyListeners();
       }
@@ -578,25 +660,16 @@ class NotesProvider extends NoteListProvider {
       final userId = UserSession().id;
       if (userId != null) {
         _cacheUserId = userId;
+        _repackCachedPages(added: noteToList);
         await _homeNotesCache.addNote(
           userId: userId,
           pageSize: AppConfig.pageSize,
-          note: createdNote,
+          note: noteToList,
         );
         if (UserSession().id != userId) {
           await _homeNotesCache.clear(userId);
           return createdNote;
         }
-        _cachedPageSize = AppConfig.pageSize;
-        _cachedTotalNotes = (_cachedTotalNotes ?? (notes.length - 1)) + 1;
-        final firstPage = List<Note>.from(_cachedPages[1] ?? const <Note>[])
-          ..removeWhere((note) => note.id == createdNote.id)
-          ..add(createdNote);
-        firstPage.sort((a, b) {
-          final created = b.createdAt.compareTo(a.createdAt);
-          return created != 0 ? created : b.id.compareTo(a.id);
-        });
-        _cachedPages[1] = firstPage.take(AppConfig.pageSize).toList();
       }
 
       return createdNote;
@@ -616,6 +689,10 @@ class NotesProvider extends NoteListProvider {
   Future<bool> undeleteNote(int noteId) async {
     try {
       await _notesService.undelete(noteId);
+      // The note returns to its old position, which can shift every page.
+      _dropCachedPages();
+      final userId = UserSession().id;
+      if (userId != null) await _homeNotesCache.clear(userId);
       // Refresh the notes list after undelete
       await refresh();
       return true;
@@ -631,6 +708,7 @@ class NotesProvider extends NoteListProvider {
       final userId = UserSession().id;
       if (userId != null) {
         _cacheUserId = userId;
+        _repackCachedPages(removedId: noteId);
         await _homeNotesCache.removeNote(
           userId: userId,
           pageSize: AppConfig.pageSize,
@@ -640,12 +718,6 @@ class NotesProvider extends NoteListProvider {
           await _homeNotesCache.clear(userId);
           return result;
         }
-        for (final page in _cachedPages.values) {
-          page.removeWhere((note) => note.id == noteId);
-        }
-        if (_cachedTotalNotes != null && _cachedTotalNotes! > 0) {
-          _cachedTotalNotes = _cachedTotalNotes! - 1;
-        }
       }
     }
     return result;
@@ -654,18 +726,16 @@ class NotesProvider extends NoteListProvider {
   @override
   Future<OperationResult<void>> setNotePrivacy(
       int noteId, bool isPrivate) async {
+    // The user can leave this page before the request completes.
+    final original = notes.where((note) => note.id == noteId).firstOrNull;
     final result = await super.setNotePrivacy(noteId, isPrivate);
-    if (result.isSuccess) {
-      Note? updated;
-      for (final note in notes) {
-        if (note.id == noteId) {
-          updated = note;
-          break;
-        }
-      }
+    if (result.isSuccess && original != null) {
+      final current = notes.where((note) => note.id == noteId).firstOrNull;
+      final updated = (current ?? original).copyWith(isPrivate: isPrivate);
       final userId = UserSession().id;
-      if (updated != null && userId != null) {
+      if (userId != null) {
         _cacheUserId = userId;
+        _replaceCachedNote(updated);
         await _persistUpdatedNote(userId, updated);
       }
     }
@@ -748,6 +818,7 @@ class NotesProvider extends NoteListProvider {
     final userId = UserSession().id;
     if (userId != null) {
       _cacheUserId = userId;
+      _replaceCachedNote(updatedNote);
       unawaited(_persistUpdatedNote(userId, updatedNote));
     }
   }

@@ -241,7 +241,7 @@ void main() {
       pageNumber: 1,
       pageSize: 10,
       totalNotes: 20,
-      notes: [_note(1)],
+      notes: [for (var id = 1; id <= 10; id++) _note(id)],
       markSynced: true,
     );
     final probeResponse = Completer<NotesResult>();
@@ -257,7 +257,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(provider.isLoadingList, isTrue);
 
-    probeResponse.complete(NotesResult([_note(2)], 1));
+    probeResponse.complete(NotesResult([_note(21)], 1));
     await Future<void>.delayed(const Duration(milliseconds: 10));
 
     expect(provider.hasRemoteChanges, isTrue);
