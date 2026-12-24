@@ -138,17 +138,6 @@ void main() {
     expect(afterAdd.syncCursor, syncCursor);
     expect(afterAdd.syncedAtMillis, syncedAtMillis);
 
-    await cache.writePage(
-      userId: userId,
-      pageNumber: 2,
-      pageSize: 10,
-      totalNotes: 2,
-      notes: [_note(3, createdAt: 1700000020)],
-    );
-    final afterSecondPage = await cache.read(userId);
-    expect(afterSecondPage!.syncCursor, syncCursor);
-    expect(afterSecondPage.syncedAtMillis, syncedAtMillis);
-
     await cache.updateNote(
       userId: userId,
       note: _note(2, createdAt: 1700000010, content: 'edited'),
@@ -159,8 +148,143 @@ void main() {
     expect(afterUpdate.syncedAtMillis, syncedAtMillis);
 
     await cache.removeNote(userId: userId, pageSize: 10, noteId: 2);
-    expect((await cache.read(userId))!.firstPage.map((note) => note.id),
-        <int>[1, 3]);
+    expect(
+        (await cache.read(userId))!.firstPage.map((note) => note.id), <int>[1]);
+  });
+
+  test('keeps the sync metadata when a later page is written', () async {
+    await cache.writePage(
+      userId: userId,
+      pageNumber: 1,
+      pageSize: 1,
+      totalNotes: 2,
+      notes: [_note(2)],
+      markSynced: true,
+    );
+    final initial = (await cache.read(userId))!;
+
+    await cache.writePage(
+      userId: userId,
+      pageNumber: 2,
+      pageSize: 1,
+      totalNotes: 2,
+      notes: [_note(1, createdAt: 1700000020)],
+    );
+
+    final afterSecondPage = (await cache.read(userId))!;
+    expect(afterSecondPage.pages.keys, <int>[1, 2]);
+    expect(afterSecondPage.syncCursor, initial.syncCursor);
+    expect(afterSecondPage.syncedAtMillis, initial.syncedAtMillis);
+  });
+
+  group('saved page completeness', () {
+    List<Note> notes(int newest, int count) => [
+          for (var id = newest; id > newest - count; id--)
+            _note(id, createdAt: 1700000000 + id),
+        ];
+
+    Future<List<int>> pagesAfterSaving(
+        int totalNotes, Map<int, List<Note>> pages) async {
+      final snapshot = HomeNotesCacheSnapshot(
+        pageSize: 10,
+        totalNotes: totalNotes,
+        syncedAtMillis: 1,
+        syncCursor: 1,
+        pages: pages,
+      );
+      SharedPreferences.setMockInitialValues({
+        HomeNotesCache.keyForUser(userId): jsonEncode(snapshot.toJson()),
+      });
+      return (await cache.read(userId))!.pages.keys.toList();
+    }
+
+    test('drops an incomplete page 2', () async {
+      expect(await pagesAfterSaving(31, {1: notes(31, 10), 2: notes(21, 1)}),
+          <int>[1]);
+    });
+
+    test('drops an incomplete page 3', () async {
+      expect(
+          await pagesAfterSaving(
+              30, {1: notes(30, 10), 2: notes(20, 10), 3: notes(10, 9)}),
+          <int>[1, 2]);
+    });
+
+    test('keeps a genuinely short last page', () async {
+      expect(
+          await pagesAfterSaving(
+              25, {1: notes(25, 10), 2: notes(15, 10), 3: notes(5, 5)}),
+          <int>[1, 2, 3]);
+    });
+
+    test('keeps an incomplete page 1 but nothing after it', () async {
+      expect(await pagesAfterSaving(30, {1: notes(30, 9), 2: notes(20, 10)}),
+          <int>[1]);
+    });
+  });
+
+  group('repack', () {
+    List<int> ids(List<Note>? page) => [for (final note in page!) note.id];
+
+    test('orders equal timestamps by id, newest first', () {
+      final result = HomeNotesCache.repack(
+        pages: {
+          1: [_note(5), _note(3)],
+          2: [_note(2), _note(1)],
+        },
+        pageSize: 2,
+        totalNotes: 4,
+        added: _note(4),
+      );
+
+      expect(ids(result.pages[1]), <int>[5, 4]);
+      expect(ids(result.pages[2]), <int>[3, 2]);
+      expect(ids(result.pages[3]), <int>[1]);
+      expect(result.totalNotes, 5);
+    });
+
+    test('does not place a back-dated note behind notes it cannot see', () {
+      final result = HomeNotesCache.repack(
+        pages: {
+          1: [_note(9), _note(8), _note(7)],
+        },
+        pageSize: 4,
+        totalNotes: 8,
+        added: _note(10, createdAt: 1600000000),
+      );
+
+      expect(ids(result.pages[1]), <int>[9, 8, 7]);
+      expect(result.totalNotes, 9);
+    });
+
+    test('never joins an incomplete page 1 to page 2', () {
+      final result = HomeNotesCache.repack(
+        pages: {
+          1: [_note(9)],
+          2: [_note(7), _note(6)],
+        },
+        pageSize: 2,
+        totalNotes: 6,
+        added: _note(10),
+      );
+
+      expect(result.pages.keys, <int>[1]);
+      expect(ids(result.pages[1]), <int>[10, 9]);
+    });
+
+    test('lowers the total when the deleted note is not cached', () {
+      final result = HomeNotesCache.repack(
+        pages: {
+          1: [_note(9), _note(8)],
+        },
+        pageSize: 2,
+        totalNotes: 6,
+        removedId: 1,
+      );
+
+      expect(ids(result.pages[1]), <int>[9, 8]);
+      expect(result.totalNotes, 5);
+    });
   });
 
   test('advances the cursor without replacing pages or lowering it', () async {

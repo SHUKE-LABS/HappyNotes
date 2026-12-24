@@ -194,7 +194,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Widget _buildBody(NotesProvider notesProvider) {
     final l10n = context.l10n;
-    if (notesProvider.isLoadingList) {
+    if (notesProvider.isLoadingList &&
+        !notesProvider.isRefreshingVisibleNotes) {
       return const Center(child: CircularProgressIndicator());
     }
 

@@ -85,6 +85,38 @@ class _RemoteNoticeNotesProvider extends NotesProvider {
   }
 }
 
+class _LoadingNotesProvider extends NotesProvider {
+  _LoadingNotesProvider({required this.behindNotes}) : super(NotesService());
+
+  final bool behindNotes;
+
+  @override
+  List<Note> get notes => [
+        Note(
+          id: 1,
+          userId: 7,
+          content: 'saved note',
+          isPrivate: false,
+          isLong: false,
+          isMarkdown: false,
+          createdAt: 1700000000,
+          tags: const [],
+        ),
+      ];
+
+  @override
+  Map<String, List<Note>> get groupedNotes => {'2023-11-14': notes};
+
+  @override
+  bool get isLoadingList => true;
+
+  @override
+  bool get isRefreshingVisibleNotes => behindNotes;
+
+  @override
+  Future<void> ensureInitialData() async {}
+}
+
 class _FakeTagNotesProvider extends TagNotesProvider {
   _FakeTagNotesProvider({this.stateError}) : super(NotesService());
 
@@ -407,6 +439,32 @@ void main() {
       await tester.pumpAndSettle();
       expect(provider.refreshCalls, beforeRefresh + 1);
     });
+
+    for (final behindNotes in [true, false]) {
+      testWidgets(
+          behindNotes
+              ? 'keeps saved notes visible during a background refresh'
+              : 'shows the spinner while another page loads', (tester) async {
+        GetIt.instance.registerSingleton<TagCloudController>(
+          _FakeTagCloudController(),
+        );
+        final provider = _LoadingNotesProvider(behindNotes: behindNotes);
+        addTearDown(provider.dispose);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<NotesProvider>.value(
+            value: provider,
+            child: _app(const HomePage()),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.textContaining('saved note', findRichText: true),
+            behindNotes ? findsOneWidget : findsNothing);
+        expect(find.byType(CircularProgressIndicator),
+            behindNotes ? findsNothing : findsOneWidget);
+      });
+    }
 
     testWidgets('does not show the last-sync timestamp or old banner',
         (tester) async {

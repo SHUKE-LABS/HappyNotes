@@ -115,6 +115,108 @@ class HomeNotesCache {
 
   static String keyForUser(int userId) => '$_keyPrefix$userId';
 
+  /// Whether a page holds every note the server would return for it.
+  ///
+  /// "At least" rather than "exactly": the cached total can be lower than the
+  /// real one.
+  static bool isPageComplete({
+    required int pageNumber,
+    required int noteCount,
+    required int pageSize,
+    required int totalNotes,
+  }) {
+    final remaining = totalNotes - (pageNumber - 1) * pageSize;
+    return noteCount >= (remaining < pageSize ? remaining : pageSize);
+  }
+
+  /// The unbroken run of trustworthy pages starting at page 1.
+  ///
+  /// Page 1 is kept even when incomplete, so launch can show it at once. The
+  /// run ends after any short page: the notes between it and the next cached
+  /// page are unknown.
+  static Map<int, List<Note>> _leadingRun({
+    required Map<int, List<Note>> pages,
+    required int pageSize,
+    required int totalNotes,
+  }) {
+    final run = <int, List<Note>>{};
+    for (var pageNumber = 1; pageNumber <= maxPages; pageNumber++) {
+      final notes = pages[pageNumber];
+      if (notes == null) break;
+      if (pageNumber > 1 &&
+          !isPageComplete(
+            pageNumber: pageNumber,
+            noteCount: notes.length,
+            pageSize: pageSize,
+            totalNotes: totalNotes,
+          )) {
+        break;
+      }
+      run[pageNumber] = notes;
+      if (notes.length < pageSize) break;
+    }
+    return run;
+  }
+
+  /// Apply a local add or delete to cached pages and split them again.
+  ///
+  /// Only page 1 can be incomplete in the result; callers must check it with
+  /// [isPageComplete] before serving it as a full page.
+  static ({Map<int, List<Note>> pages, int totalNotes}) repack({
+    required Map<int, List<Note>> pages,
+    required int pageSize,
+    required int totalNotes,
+    Note? added,
+    int? removedId,
+  }) {
+    final run = _leadingRun(
+      pages: pages,
+      pageSize: pageSize,
+      totalNotes: totalNotes,
+    );
+    final notes = [for (final page in run.values) ...page];
+    var newTotal = totalNotes;
+
+    if (removedId != null) {
+      // A note outside the run still counts towards the total.
+      notes.removeWhere((note) => note.id == removedId);
+      if (newTotal > 0) newTotal--;
+    }
+
+    if (added != null) {
+      final holdsEveryNote = notes.length >= newTotal;
+      final alreadyCached = notes.any((note) => note.id == added.id);
+      notes
+        ..removeWhere((note) => note.id == added.id)
+        ..add(added)
+        ..sort((a, b) {
+          final created = b.createdAt.compareTo(a.createdAt);
+          return created != 0 ? created : b.id.compareTo(a.id);
+        });
+      if (!alreadyCached) {
+        newTotal++;
+        // Uncached notes may sort before a note that lands at the very end,
+        // so its real position is unknown.
+        if (!holdsEveryNote && notes.last.id == added.id) notes.removeLast();
+      }
+    }
+
+    final split = <int, List<Note>>{
+      for (var pageNumber = 1, offset = 0;
+          pageNumber <= maxPages && offset < notes.length;
+          pageNumber++, offset += pageSize)
+        pageNumber: notes.skip(offset).take(pageSize).toList(),
+    };
+    return (
+      pages: _leadingRun(
+        pages: split,
+        pageSize: pageSize,
+        totalNotes: newTotal,
+      ),
+      totalNotes: newTotal,
+    );
+  }
+
   Future<HomeNotesCacheSnapshot?> read(
     int userId, {
     int? expectedPageSize,
@@ -131,7 +233,14 @@ class HomeNotesCache {
         await prefs.remove(keyForUser(userId));
         return null;
       }
-      return snapshot;
+      // Released versions could save short or shifted pages after page 1.
+      return snapshot.copyWith(
+        pages: _leadingRun(
+          pages: snapshot.pages,
+          pageSize: snapshot.pageSize,
+          totalNotes: snapshot.totalNotes,
+        ),
+      );
     } catch (_) {
       // A malformed/unavailable local store must not block the network path.
       return null;
@@ -186,21 +295,8 @@ class HomeNotesCache {
     required int userId,
     required int pageSize,
     required Note note,
-  }) async {
-    final existing = await read(userId, expectedPageSize: pageSize);
-    if (existing == null) return;
-    final allNotes = _flatten(existing.pages);
-    allNotes.removeWhere((item) => item.id == note.id);
-    allNotes.add(note);
-    _sortNotes(allNotes);
-
-    final snapshot = _buildPackedSnapshot(
-      existing: existing,
-      pageSize: pageSize,
-      totalNotes: existing.totalNotes + 1,
-      notes: allNotes,
-    );
-    await _write(userId, snapshot);
+  }) {
+    return _repackSaved(userId: userId, pageSize: pageSize, added: note);
   }
 
   Future<void> updateNote({
@@ -254,27 +350,37 @@ class HomeNotesCache {
     required int userId,
     required int pageSize,
     required int noteId,
+  }) {
+    return _repackSaved(userId: userId, pageSize: pageSize, removedId: noteId);
+  }
+
+  Future<void> _repackSaved({
+    required int userId,
+    required int pageSize,
+    Note? added,
+    int? removedId,
   }) async {
     final existing = await read(userId, expectedPageSize: pageSize);
     if (existing == null) return;
 
-    final allNotes = _flatten(existing.pages);
-    final oldLength = allNotes.length;
-    allNotes.removeWhere((note) => note.id == noteId);
-    if (allNotes.length == oldLength) return;
-
-    if (allNotes.isEmpty) {
+    final repacked = repack(
+      pages: existing.pages,
+      pageSize: pageSize,
+      totalNotes: existing.totalNotes,
+      added: added,
+      removedId: removedId,
+    );
+    if (repacked.pages.isEmpty) {
       await clear(userId);
       return;
     }
-
-    final snapshot = _buildPackedSnapshot(
-      existing: existing,
-      pageSize: pageSize,
-      totalNotes: existing.totalNotes > 0 ? existing.totalNotes - 1 : 0,
-      notes: allNotes,
+    await _write(
+      userId,
+      existing.copyWith(
+        pages: repacked.pages,
+        totalNotes: repacked.totalNotes,
+      ),
     );
-    await _write(userId, snapshot);
   }
 
   Future<void> clear(int userId) async {
@@ -286,28 +392,6 @@ class HomeNotesCache {
     }
   }
 
-  HomeNotesCacheSnapshot _buildPackedSnapshot({
-    required HomeNotesCacheSnapshot existing,
-    required int pageSize,
-    required int totalNotes,
-    required List<Note> notes,
-  }) {
-    final pages = <int, List<Note>>{};
-    for (var offset = 0, page = 1;
-        offset < notes.length && page <= maxPages;
-        offset += pageSize, page++) {
-      final end = (offset + pageSize).clamp(0, notes.length);
-      pages[page] = notes.sublist(offset, end);
-    }
-    return HomeNotesCacheSnapshot(
-      pageSize: pageSize,
-      totalNotes: totalNotes,
-      syncedAtMillis: existing.syncedAtMillis,
-      syncCursor: existing.syncCursor,
-      pages: pages,
-    );
-  }
-
   int? _latestServerTimestamp(Iterable<Note> notes) {
     int? latest;
     for (final note in notes) {
@@ -315,19 +399,6 @@ class HomeNotesCache {
       if (latest == null || timestamp > latest) latest = timestamp;
     }
     return latest;
-  }
-
-  List<Note> _flatten(Map<int, List<Note>>? pages) {
-    if (pages == null) return <Note>[];
-    final pageNumbers = pages.keys.toList()..sort();
-    return [for (final page in pageNumbers) ...pages[page]!];
-  }
-
-  void _sortNotes(List<Note> notes) {
-    notes.sort((a, b) {
-      final created = b.createdAt.compareTo(a.createdAt);
-      return created != 0 ? created : b.id.compareTo(a.id);
-    });
   }
 
   Future<void> _write(int userId, HomeNotesCacheSnapshot snapshot) async {

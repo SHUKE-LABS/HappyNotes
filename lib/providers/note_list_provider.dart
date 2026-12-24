@@ -208,8 +208,9 @@ abstract class NoteListProvider extends AuthAwareProvider {
       await notesService.setIsPrivate(noteId, isPrivate);
       return OperationResult.success(null);
     } catch (e) {
-      // Rollback on failure
-      _notes[noteIndex] = originalNote;
+      // Rollback on failure. The list can have been replaced meanwhile.
+      final currentIndex = _notes.indexWhere((note) => note.id == noteId);
+      if (currentIndex != -1) _notes[currentIndex] = originalNote;
       notifyListeners();
       final errorMessage = handleServiceError(e, 'set note privacy');
       return OperationResult.error(errorMessage);
@@ -237,6 +238,15 @@ abstract class NoteListProvider extends AuthAwareProvider {
     _isLoading = false;
     _error = null;
     _isAutoLoading = false;
+    notifyListeners();
+  }
+
+  /// Bring the visible page and total in line with a local add or delete.
+  /// A null [notes] keeps the visible list as it is.
+  @protected
+  void applyLocalChange({required int totalNotes, List<Note>? notes}) {
+    _totalNotes = totalNotes;
+    if (notes != null) _notes = notes;
     notifyListeners();
   }
 
