@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:happy_notes/app_config.dart';
@@ -76,11 +78,14 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final notesProvider = Provider.of<NotesProvider>(context, listen: false);
 
-    // Auto-reload if logged in but notes list is empty (iOS Safari memory management fix)
-    if (authProvider.isAuthenticated &&
-        notesProvider.notes.isEmpty &&
-        !notesProvider.isLoadingList) {
-      notesProvider.loadPage(1);
+    if (!authProvider.isAuthenticated) return;
+
+    if (notesProvider.notes.isNotEmpty) {
+      unawaited(notesProvider.probeAfterResume());
+    } else if (!notesProvider.isLoadingList) {
+      // Auto-reload if logged in but notes list is empty (iOS Safari memory management fix).
+      // loadPage would answer from memory when the account was empty before.
+      unawaited(notesProvider.refreshFromServer());
     }
   }
 
