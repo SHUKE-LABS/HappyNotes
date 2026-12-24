@@ -181,35 +181,34 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
             'NoteDetail._saveNote: no changes detected for noteId=$noteId');
       }
 
-      if (_editingFromDetailPage) {
-        // Stay in view mode when editing from detail page
-        setState(() {
-          _isEditing = false;
-          _isSaving = false;
-        });
-        if (mounted) {
-          Util.showSaveSuccess(scaffoldMessenger, successMessage,
-              colors: colors);
-        }
-      } else {
+      // The user may have left while the request ran.
+      if (!mounted) return;
+      Util.showSaveSuccess(scaffoldMessenger, successMessage, colors: colors);
+
+      final hasNewerEdit = _editorValues(noteModel) != submitted;
+      // `pop` closes the topmost route. That is another one while a dialog is
+      // open, or while this page is still animating out.
+      if (!hasNewerEdit &&
+          !_editingFromDetailPage &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
         // Return to calling page - no need to pass updatedNote since caches are already updated
-        if (mounted) {
-          Util.showSaveSuccess(scaffoldMessenger, successMessage,
-              colors: colors);
-        }
         navigator.pop(true);
+        return;
       }
-    } catch (e) {
-      SeqLogger.severe('NoteDetail._saveNote error: $e for noteId=$noteId');
 
       setState(() {
         _isSaving = false;
+        if (!hasNewerEdit && _editingFromDetailPage) _isEditing = false;
       });
+    } catch (e) {
+      SeqLogger.severe('NoteDetail._saveNote error: $e for noteId=$noteId');
 
-      if (mounted) {
-        Util.showError(
-            scaffoldMessenger, context.l10n.failedToUpdateNote(e.toString()));
-      }
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+      });
+      Util.showError(
+          scaffoldMessenger, context.l10n.failedToUpdateNote(e.toString()));
       // Don't pop on error - let user retry
     }
   }

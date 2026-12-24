@@ -81,6 +81,23 @@ class _ControlledNotesService extends NotesService {
   }
 }
 
+/// `update` waits for the test to finish it through [save].
+class _PendingSaveNotesService extends NotesService {
+  late Completer<Note?> save;
+
+  @override
+  Future<Note?> update(
+    int noteId,
+    String content,
+    bool isPrivate,
+    bool isMarkdown,
+  ) {
+    // Created here, not in setUp, so that pumping the tester runs its callbacks.
+    save = Completer<Note?>();
+    return save.future;
+  }
+}
+
 class _NoopLinkedNotesProvider extends LinkedNotesProvider {
   _NoopLinkedNotesProvider() : super(NotesService());
 
@@ -677,7 +694,11 @@ void main() {
     });
 
     /// Pushes the page, already editing [fetched], over a host page.
-    Future<void> openEditor(WidgetTester tester, Note fetched) async {
+    Future<_BehaviorNotesProvider> openEditor(
+      WidgetTester tester,
+      Note fetched, {
+      bool fromDetailPage = true,
+    }) async {
       final provider = _BehaviorNotesProvider(fetched);
       final linkedProvider = _NoopLinkedNotesProvider();
       addTearDown(provider.dispose);
@@ -700,13 +721,14 @@ void main() {
             builder: (_) => NoteDetail(
               note: fetched,
               enterEditing: true,
-              fromDetailPage: true,
+              fromDetailPage: fromDetailPage,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
       expect(editor, findsOneWidget);
+      return provider;
     }
 
     /// Saves [content]; the server answers with [response].
@@ -815,6 +837,143 @@ void main() {
 
       await expectBackAsks(tester);
     });
+
+    for (final fromDetailPage in [true, false]) {
+      group(
+          'while a save runs, opened from '
+          '${fromDetailPage ? 'the detail page' : 'a list'}', () {
+        final successMessage = find.text('Note successfully updated.');
+        final savedNote = _testNote(content: 'B');
+
+        late _PendingSaveNotesService service;
+
+        setUp(() {
+          service = _PendingSaveNotesService();
+          GetIt.instance.unregister<NotesService>();
+          GetIt.instance.registerSingleton<NotesService>(service);
+        });
+
+        /// Lets animations end. The save button may show an endless spinner,
+        /// so `pumpAndSettle` cannot be used before the save finishes.
+        Future<void> pumpAnimations(WidgetTester tester) async {
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        /// Changes A to B, taps Save and leaves the request running.
+        Future<_BehaviorNotesProvider> startSave(WidgetTester tester) async {
+          final provider = await openEditor(
+            tester,
+            _testNote(content: 'A'),
+            fromDetailPage: fromDetailPage,
+          );
+          await tester.enterText(editor, 'B');
+          await tester.tap(saveButton);
+          await tester.pump();
+          return provider;
+        }
+
+        /// Presses Back and confirms; the exit animation has just started.
+        Future<void> confirmLeaving(WidgetTester tester) async {
+          await tester.binding.handlePopRoute();
+          await pumpAnimations(tester);
+          expect(find.text('Unsaved changes'), findsOneWidget);
+          await tester.tap(find.text('Yes'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(find.byType(NoteDetail), findsOneWidget);
+        }
+
+        testWidgets('keeps text typed after Save', (tester) async {
+          await startSave(tester);
+          await tester.enterText(editor, 'C');
+          service.save.complete(savedNote);
+          await tester.pumpAndSettle();
+
+          expect(tester.widget<TextField>(editor).controller!.text, 'C');
+          expect(successMessage, findsOneWidget);
+          expect(coordinator.notifyCalls, 1);
+          await expectBackAsks(tester);
+        });
+
+        testWidgets('keeps a Markdown switch made after Save', (tester) async {
+          await startSave(tester);
+          await tester.tap(markdownButton);
+          await tester.pump();
+          service.save.complete(savedNote);
+          await tester.pumpAndSettle();
+
+          expect(editor, findsOneWidget);
+          expect(find.text('Public · M↓'), findsOneWidget);
+          await expectBackAsks(tester);
+        });
+
+        testWidgets('finishes as usual without a later edit', (tester) async {
+          await startSave(tester);
+          service.save.complete(savedNote);
+          await tester.pumpAndSettle();
+
+          expect(editor, findsNothing);
+          expect(successMessage, findsOneWidget);
+          expect(coordinator.notifyCalls, 1);
+          expect(
+            find.byType(NoteView),
+            fromDetailPage ? findsOneWidget : findsNothing,
+          );
+          expect(
+            find.text('host page'),
+            fromDetailPage ? findsNothing : findsOneWidget,
+          );
+        });
+
+        for (final duringExit in [true, false]) {
+          for (final succeeds in [true, false]) {
+            testWidgets(
+                'leaving is safe when the save '
+                '${succeeds ? 'succeeds' : 'fails'} '
+                '${duringExit ? 'during' : 'after'} the exit animation',
+                (tester) async {
+              await startSave(tester);
+              await confirmLeaving(tester);
+              if (!duringExit) {
+                await pumpAnimations(tester);
+                expect(find.byType(NoteDetail), findsNothing);
+              }
+
+              if (succeeds) {
+                service.save.complete(savedNote);
+              } else {
+                service.save.completeError(Exception('timeout'));
+              }
+              await tester.pumpAndSettle();
+
+              expect(tester.takeException(), isNull);
+              expect(find.byType(NoteDetail), findsNothing);
+              expect(find.text('host page'), findsOneWidget);
+              expect(coordinator.notifyCalls, succeeds ? 1 : 0);
+            });
+          }
+        }
+
+        testWidgets('does not answer an open delete dialog', (tester) async {
+          final provider = await startSave(tester);
+          await tester.tap(find.byType(PopupMenuButton<String>));
+          await pumpAnimations(tester);
+          await tester.tap(find.text('Delete'));
+          await pumpAnimations(tester);
+          expect(find.text('Delete note'), findsOneWidget);
+
+          service.save.complete(savedNote);
+          await tester.pumpAndSettle();
+          expect(find.text('Delete note'), findsOneWidget);
+          expect(provider.deleteCalls, 0);
+
+          await tapAndSettle(tester, find.text('Cancel'));
+          expect(find.byType(NoteDetail), findsOneWidget);
+          await expectBackCloses(tester);
+        });
+      });
+    }
   });
 
   testWidgets('published time re-renders when timezone data becomes ready',
