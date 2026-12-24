@@ -20,6 +20,8 @@ import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/widgets/state_message.dart';
+import 'package:happy_notes/dependency_injection.dart';
+import 'package:happy_notes/services/note_update_coordinator.dart';
 
 class TagNotes extends StatefulWidget {
   final String tag;
@@ -202,6 +204,10 @@ class TagNotesState extends State<TagNotes> {
                     onDelete: (note) async {
                       final messenger = ScaffoldMessenger.of(context);
                       final result = await tagProvider.deleteNote(note.id);
+                      if (result.isSuccess) {
+                        await locator<NoteUpdateCoordinator>()
+                            .notifyNoteDeleted(note.id);
+                      }
                       if (result.isError && mounted) {
                         messenger.showSnackBar(
                             SnackBar(content: Text(l10n.deleteFailedWithError(result.errorMessage!))));
@@ -211,6 +217,10 @@ class TagNotesState extends State<TagNotes> {
                     onTogglePrivacy: (note) async {
                       final messenger = ScaffoldMessenger.of(context);
                       final result = await tagProvider.setNotePrivacy(note.id, !note.isPrivate);
+                      if (result.isSuccess) {
+                        await locator<NoteUpdateCoordinator>()
+                            .notifyNotePrivacyChanged(note.id, !note.isPrivate);
+                      }
                       if (result.isError && mounted) {
                         messenger.showSnackBar(
                             SnackBar(content: Text(l10n.togglePrivacyFailedWithError(result.errorMessage!))));

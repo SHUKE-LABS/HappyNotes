@@ -7,7 +7,9 @@ import '../components/pagination_controls.dart';
 import '../components/note_list/note_list.dart';
 import '../components/note_list/note_list_callbacks.dart';
 import '../components/floating_pagination.dart';
+import '../../dependency_injection.dart';
 import '../../providers/trash_provider.dart';
+import '../../services/note_update_coordinator.dart';
 import '../../providers/note_list_provider.dart';
 import '../../l10n/localizations.dart';
 import '../../widgets/state_message.dart';
@@ -206,6 +208,9 @@ class TrashBinPageState extends State<TrashBinPage> {
               onRestore: (note) async {
                 final messenger = ScaffoldMessenger.of(context);
                 final success = await trashProvider.undeleteNote(note.id);
+                final homeUpdate = success
+                    ? locator<NoteUpdateCoordinator>().notifyNoteRestored()
+                    : null;
                 if (success && mounted) {
                   messenger.showSnackBar(
                     SnackBar(content: Text(l10n.noteRestored)),
@@ -215,6 +220,7 @@ class TrashBinPageState extends State<TrashBinPage> {
                     SnackBar(content: Text(l10n.failedToRestoreNote)),
                   );
                 }
+                await homeUpdate;
               },
             ),
             noteCallbacks: NoteListCallbacks(

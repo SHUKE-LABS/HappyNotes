@@ -167,28 +167,38 @@ abstract class NoteListProvider extends AuthAwareProvider {
   /// Delete a note with optimistic updates and rollback on failure
   Future<OperationResult<void>> deleteNote(int noteId) async {
     // Store original state for rollback
+    final visibleNotes = _notes;
     final originalNotes = List<Note>.from(_notes);
     final originalTotalNotes = _totalNotes;
 
     // Optimistic update - remove note immediately
-    _notes.removeWhere((note) => note.id == noteId);
-    if (_totalNotes > 0) _totalNotes--;
-
-    notifyListeners(); // Show optimistic update immediately
+    removeVisibleNote(noteId);
 
     try {
       // Call the delete service (subclasses can override this if needed)
       await performDelete(noteId);
       return OperationResult.success(null);
     } catch (e) {
-      // Rollback optimistic updates on failure
-      _notes = originalNotes;
+      // Rollback optimistic updates on failure. Refill the same list: a
+      // subclass can share it with a cache of its own.
+      visibleNotes
+        ..clear()
+        ..addAll(originalNotes);
+      _notes = visibleNotes;
       _totalNotes = originalTotalNotes;
       notifyListeners();
 
       final errorMessage = handleServiceError(e, 'delete note');
       return OperationResult.error(errorMessage);
     }
+  }
+
+  /// Remove a deleted note from the visible page and the total.
+  @protected
+  void removeVisibleNote(int noteId) {
+    _notes.removeWhere((note) => note.id == noteId);
+    if (_totalNotes > 0) _totalNotes--;
+    notifyListeners();
   }
 
   /// Toggle note privacy with optimistic update and rollback on failure

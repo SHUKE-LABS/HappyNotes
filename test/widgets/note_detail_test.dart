@@ -39,6 +39,15 @@ class _NoopNoteUpdateCoordinator implements NoteUpdateCoordinator {
   void notifyNoteUpdated(Note updatedNote) {
     notifyCalls++;
   }
+
+  @override
+  Future<void> notifyNoteDeleted(int noteId) async {}
+
+  @override
+  Future<void> notifyNotePrivacyChanged(int noteId, bool isPrivate) async {}
+
+  @override
+  Future<void> notifyNoteRestored() async {}
 }
 
 class _MissingNoteProvider extends NotesProvider {

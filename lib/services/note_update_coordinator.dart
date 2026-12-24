@@ -27,4 +27,18 @@ class NoteUpdateCoordinator {
       rethrow;
     }
   }
+
+  /// Tell Home that another screen deleted a note.
+  ///
+  /// This and the methods below are for changes the server has accepted. They
+  /// complete once Home and its saved copy are up to date.
+  Future<void> notifyNoteDeleted(int noteId) =>
+      _appStateProvider.notifyNoteDeleted(noteId);
+
+  /// Tell Home that another screen changed a note's privacy.
+  Future<void> notifyNotePrivacyChanged(int noteId, bool isPrivate) =>
+      _appStateProvider.notifyNotePrivacyChanged(noteId, isPrivate);
+
+  /// Tell Home that another screen restored a note.
+  Future<void> notifyNoteRestored() => _appStateProvider.notifyNoteRestored();
 }
