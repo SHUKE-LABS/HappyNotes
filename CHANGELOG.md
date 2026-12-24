@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.30.0 (2026-12-24)
+
+### Features
+- feat: conditionally require password for account deletion (#259)
+
 ## v2.29.2 (2026-12-23)
 
 ### Fixes
