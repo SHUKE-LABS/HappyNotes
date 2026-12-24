@@ -26,6 +26,9 @@ class FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   String? get error => errorMessage;
 
   @override
+  String? get sessionError => null;
+
+  @override
   bool get isInitialized => true;
 
   @override

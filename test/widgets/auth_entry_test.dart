@@ -25,7 +25,7 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
     this.initialized = true,
     this.loading = false,
     this.authenticated = false,
-    this.errorText,
+    this.sessionError,
     this.registerResult = true,
     this.loginCompleter,
     this.registerCompleter,
@@ -35,6 +35,10 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   bool loading;
   bool authenticated;
   String? errorText;
+
+  @override
+  final String? sessionError;
+
   final bool registerResult;
   final Completer<bool>? loginCompleter;
   final Completer<bool>? registerCompleter;
@@ -387,7 +391,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Validating session...'), findsOneWidget);
 
-    final errorProvider = _FakeAuthProvider(errorText: 'session unavailable');
+    final errorProvider = _FakeAuthProvider(sessionError: 'session unavailable');
     replaceProvider!(errorProvider);
     await tester.pumpAndSettle();
     expect(find.byType(StateMessage), findsOneWidget);

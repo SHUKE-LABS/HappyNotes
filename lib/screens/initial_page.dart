@@ -40,8 +40,10 @@ class InitialPageState extends State<InitialPage> {
     return Scaffold(
       body: Consumer<AuthProvider>(
         builder: (context, authProvider, child) {
-          // Show loading while AuthProvider is initializing
-          if (!authProvider.isInitialized || authProvider.isLoading) {
+          // Only the session restore replaces the page. Login and MainMenu stay
+          // mounted while a submitted action runs or fails, so they keep their
+          // state.
+          if (!authProvider.isInitialized) {
             _shellReadyNotificationScheduled = false;
             return Center(
               child: Column(
@@ -55,13 +57,13 @@ class InitialPageState extends State<InitialPage> {
             );
           }
 
-          // Show error if there's an authentication error
-          if (authProvider.error != null) {
+          final sessionError = authProvider.sessionError;
+          if (sessionError != null) {
             _shellReadyNotificationScheduled = false;
             return StateMessage(
               variant: StateMessageVariant.error,
               title: context.l10n.authenticationError,
-              subtitle: authProvider.error!,
+              subtitle: sessionError,
               actionLabel: context.l10n.retry,
               onAction: authProvider.retryAuth,
             );

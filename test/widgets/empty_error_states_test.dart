@@ -263,7 +263,10 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   bool get isLoading => false;
 
   @override
-  String? get error => 'session service unavailable';
+  String? get error => null;
+
+  @override
+  String? get sessionError => 'session service unavailable';
 
   @override
   bool get isInitialized => true;

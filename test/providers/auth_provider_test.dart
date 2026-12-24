@@ -78,7 +78,8 @@ void main() {
 
       expect(authProvider.token, null);
       expect(authProvider.isAuthenticated, false);
-      expect(authProvider.isLoading, true); // Loading during initialization
+      expect(authProvider.isLoading, false); // Only for submitted actions
+      expect(authProvider.sessionError, null);
       expect(authProvider.error, null);
       expect(authProvider.isInitialized, false);
 
@@ -152,7 +153,8 @@ void main() {
       expect(authProvider.isAuthenticated, false);
       expect(authProvider.token, null);
       expect(authProvider.isInitialized, true);
-      expect(authProvider.error, contains('token decode failed'));
+      expect(authProvider.sessionError, contains('token decode failed'));
+      expect(authProvider.error, isNull);
     });
 
     test('initAuth should not expose background settings failures', () async {
@@ -268,10 +270,10 @@ void main() {
       final result = await authProvider.login('user', 'wrong_pass');
 
       expect(result, false);
-      expect(authProvider.error, contains('Invalid credentials'));
+      expect(authProvider.error.toString(), contains('Invalid credentials'));
       expect(authProvider.isAuthenticated, false);
       expect(authProvider.token, null);
-      expect(authProvider.error, contains('Invalid credentials'));
+      expect(authProvider.error.toString(), contains('Invalid credentials'));
       expect(authProvider.isLoading, false);
     });
 
@@ -307,7 +309,7 @@ void main() {
       final result = await authProvider.signInWithGoogle('bad_token');
 
       expect(result, false);
-      expect(authProvider.error, contains('Invalid idToken'));
+      expect(authProvider.error.toString(), contains('Invalid idToken'));
       expect(authProvider.isAuthenticated, false);
       expect(authProvider.token, null);
       expect(authProvider.isLoading, false);
@@ -358,7 +360,7 @@ void main() {
       );
 
       expect(result, false);
-      expect(authProvider.error, contains('Invalid Apple credential'));
+      expect(authProvider.error.toString(), contains('Invalid Apple credential'));
       expect(authProvider.isAuthenticated, false);
       expect(authProvider.token, null);
       expect(authProvider.isLoading, false);
@@ -397,10 +399,10 @@ void main() {
           await authProvider.register('user', 'invalid_email', 'pass');
 
       expect(result, false);
-      expect(authProvider.error, contains('Invalid email'));
+      expect(authProvider.error.toString(), contains('Invalid email'));
       expect(authProvider.isAuthenticated, false);
       expect(authProvider.token, null);
-      expect(authProvider.error, contains('Invalid email'));
+      expect(authProvider.error.toString(), contains('Invalid email'));
       expect(authProvider.isLoading, false);
     });
 
@@ -508,7 +510,7 @@ void main() {
 
       expect(result, isFalse);
       expect(authProvider.isAuthenticated, isTrue);
-      expect(authProvider.error, contains('Wrong password'));
+      expect(authProvider.error.toString(), contains('Wrong password'));
       verifyNever(mockAccountService.logout());
       verifyNever(mockGoogleAuthService.signOut());
     });
@@ -618,6 +620,66 @@ void main() {
         expect(authProvider.error, isNull);
         verify(mockAccountService.logout()).called(1);
       });
+    });
+
+    test('a failed action does not touch the session restore state', () async {
+      when(mockAccountService.getToken()).thenAnswer((_) async => null);
+      authProvider = AuthProvider();
+      await Future.delayed(Duration.zero);
+      when(mockAccountService.login('user', 'wrong'))
+          .thenThrow(Exception('Invalid credentials'));
+
+      await authProvider.login('user', 'wrong');
+
+      expect(authProvider.isInitialized, isTrue);
+      expect(authProvider.sessionError, isNull);
+    });
+
+    group('after a failed session restore', () {
+      setUp(() async {
+        when(mockAccountService.getToken()).thenThrow(Exception('no storage'));
+        authProvider = AuthProvider();
+        await Future.delayed(Duration.zero);
+        expect(authProvider.sessionError, contains('no storage'));
+      });
+
+      final signIns = <String, Future<bool> Function()>{
+        'login': () => authProvider.login('user', 'pass'),
+        'Google': () => authProvider.signInWithGoogle('id'),
+        'Apple': () => authProvider.signInWithApple(
+            identityToken: 'id', authorizationCode: 'code'),
+        'registration': () => authProvider.register('user', 'a@b.c', 'pass'),
+      };
+      for (final MapEntry(key: name, value: signIn) in signIns.entries) {
+        test('$name clears the session error', () async {
+          when(mockAccountService.login(any, any)).thenAnswer((_) async => {});
+          when(mockAccountService.googleLogin(any))
+              .thenAnswer((_) async => {});
+          when(mockAccountService.appleLogin(
+            identityToken: anyNamed('identityToken'),
+            authorizationCode: anyNamed('authorizationCode'),
+          )).thenAnswer((_) async => {});
+          when(mockAccountService.register(any, any, any))
+              .thenAnswer((_) async => {});
+          when(mockAccountService.getToken()).thenAnswer((_) async => 'token');
+
+          expect(await signIn(), isTrue);
+
+          expect(authProvider.isAuthenticated, isTrue);
+          expect(authProvider.sessionError, isNull);
+        });
+      }
+    });
+
+    test('a logout that throws does not leave the provider loading', () async {
+      when(mockAccountService.getToken()).thenAnswer((_) async => null);
+      authProvider = AuthProvider();
+      await Future.delayed(Duration.zero);
+      when(mockAccountService.logout()).thenThrow(Exception('no storage'));
+
+      await expectLater(authProvider.logout(), throwsException);
+
+      expect(authProvider.isLoading, isFalse);
     });
 
     test('should notify listeners on state changes', () async {

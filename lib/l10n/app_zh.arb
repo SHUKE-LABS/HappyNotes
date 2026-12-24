@@ -42,6 +42,7 @@
   "pleaseEnterPassword": "请输入密码",
   "passwordMinLength": "密码至少需要 6 个字符",
   "loginFailed": "登录失败",
+  "serverUnreachable": "无法连接服务器。请检查网络后重试。",
   "registrationSuccessful": "注册成功",
   "registrationFailed": "注册失败",
   "unexpectedError": "发生意外错误：{error}",

@@ -57,6 +57,9 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
   String? get error => null;
 
   @override
+  String? get sessionError => null;
+
+  @override
   bool get isInitialized => true;
 
   @override

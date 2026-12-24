@@ -156,15 +156,19 @@ class _LoginState extends State<Login> {
                         borderRadius: HappyTheme.pillRadius,
                       ),
                     ),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              Registration(title: l10n.registration),
-                        ),
-                      );
-                    },
+                    // A sign-in that succeeds under Registration would leave
+                    // the user on that page.
+                    onPressed: _isSubmitting
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    Registration(title: l10n.registration),
+                              ),
+                            );
+                          },
                     child: Text(l10n.dontHaveAccountRegister),
                   ),
                 ],

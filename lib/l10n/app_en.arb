@@ -42,6 +42,7 @@
   "pleaseEnterPassword": "Please enter your password",
   "passwordMinLength": "Password must be at least 6 characters long",
   "loginFailed": "Login failed",
+  "serverUnreachable": "Can't reach the server. Check your connection and try again.",
   "registrationSuccessful": "Registration successful",
   "registrationFailed": "Registration failed",
   "unexpectedError": "An unexpected error occurred: {error}",
