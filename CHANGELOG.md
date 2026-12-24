@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.11 … v2.30.0 (2026-12-24)
+## v2.30.12 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
@@ -18,6 +18,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: update Home after a change on another screen (#273) (#278)
 - fix: keep newer edits and other pages when a slow save ends (#276) (#279)
 - fix: show each tag and search page its own notes (#280) (#284)
+- fix: reload Memories when it comes back into view (#281) (#285)
 
 ### Other Changes
 - Remove profile avatar feature (#261)
