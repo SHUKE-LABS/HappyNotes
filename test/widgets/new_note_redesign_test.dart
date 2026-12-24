@@ -83,6 +83,7 @@ void main() {
     WidgetTester tester,
     _RecordingNotesProvider notesProvider, {
     DateTime? date,
+    String? initialTag,
   }) async {
     await tester.pumpWidget(
       ChangeNotifierProvider<NotesProvider>.value(
@@ -95,7 +96,11 @@ void main() {
                 key: const ValueKey<String>('open-new-note'),
                 onPressed: () => Navigator.of(context).push<Note>(
                   MaterialPageRoute<Note>(
-                    builder: (_) => NewNote(isPrivate: true, date: date),
+                    builder: (_) => NewNote(
+                      isPrivate: true,
+                      date: date,
+                      initialTag: initialTag,
+                    ),
                   ),
                 ),
                 child: const Text('Open note'),
@@ -340,6 +345,130 @@ void main() {
       (await SharedPreferences.getInstance()).getString('happy_notes_draft'),
       isNull,
     );
+  });
+
+  group('composer opened from a tag', () {
+    final editor = find.byKey(const ValueKey<String>('e2e-note-editor'));
+    final storedDraft = jsonEncode(<String, Object>{
+      'content': 'half an hour of writing',
+      'isPrivate': false,
+      'isMarkdown': true,
+      'savedAt': DateTime(2026, 12, 1).toIso8601String(),
+    });
+
+    Future<String?> readStoredDraft() async =>
+        (await SharedPreferences.getInstance()).getString('happy_notes_draft');
+
+    Future<_RecordingNotesProvider> openTagged(
+      WidgetTester tester, {
+      String? draft,
+    }) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        if (draft != null) 'happy_notes_draft': draft,
+      });
+      final notesProvider = _RecordingNotesProvider(_savedNote());
+      addTearDown(notesProvider.dispose);
+      await pumpRoutedNewNote(tester, notesProvider, initialTag: 'work');
+      expect(tester.widget<TextField>(editor).controller!.text, '#work ');
+      return notesProvider;
+    }
+
+    Future<void> type(WidgetTester tester) async {
+      await tester.enterText(editor, '#work typed text');
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> discard(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      expect(editor, findsNothing);
+    }
+
+    Future<void> save(
+      WidgetTester tester,
+      _RecordingNotesProvider notesProvider,
+    ) async {
+      await tester.tap(find.byKey(const ValueKey<String>('e2e-note-save')));
+      await tester.pumpAndSettle();
+      expect(notesProvider.savedContent, '#work typed text');
+      expect(editor, findsNothing);
+    }
+
+    testWidgets('keeps a stored draft when opened and closed', (tester) async {
+      await openTagged(tester, draft: storedDraft);
+      expect(await readStoredDraft(), storedDraft);
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(editor, findsNothing);
+      expect(await readStoredDraft(), storedDraft);
+    });
+
+    testWidgets('keeps a stored draft when typed text is discarded',
+        (tester) async {
+      await openTagged(tester, draft: storedDraft);
+      await type(tester);
+      expect(await readStoredDraft(), storedDraft);
+
+      await discard(tester);
+      expect(await readStoredDraft(), storedDraft);
+    });
+
+    testWidgets('keeps a stored draft when its note is saved', (tester) async {
+      final notesProvider = await openTagged(tester, draft: storedDraft);
+      await type(tester);
+
+      await save(tester, notesProvider);
+      expect(await readStoredDraft(), storedDraft);
+    });
+
+    testWidgets('keeps its text when the stored draft is cleared elsewhere',
+        (tester) async {
+      await openTagged(tester, draft: storedDraft);
+      await type(tester);
+
+      await di.locator<DraftService>().clearDraft();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(editor).controller!.text,
+        '#work typed text',
+      );
+      expect(await readStoredDraft(), isNull);
+    });
+
+    testWidgets('without a stored draft, stores typed text until discarded',
+        (tester) async {
+      await openTagged(tester);
+      await type(tester);
+      final stored =
+          jsonDecode((await readStoredDraft())!) as Map<String, dynamic>;
+      expect(stored['content'], '#work typed text');
+
+      await discard(tester);
+      expect(await readStoredDraft(), isNull);
+    });
+
+    testWidgets('without a stored draft, stores typed text until saved',
+        (tester) async {
+      final notesProvider = await openTagged(tester);
+      await type(tester);
+      final stored =
+          jsonDecode((await readStoredDraft())!) as Map<String, dynamic>;
+      expect(stored['content'], '#work typed text');
+
+      await save(tester, notesProvider);
+      expect(await readStoredDraft(), isNull);
+    });
+
+    testWidgets('treats a corrupt stored draft as no draft', (tester) async {
+      await openTagged(tester, draft: 'not json');
+      await type(tester);
+      final stored =
+          jsonDecode((await readStoredDraft())!) as Map<String, dynamic>;
+      expect(stored['content'], '#work typed text');
+    });
   });
 
   testWidgets('image warning is modal, checked by default, and persists choice',
