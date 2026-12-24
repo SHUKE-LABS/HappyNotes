@@ -256,6 +256,27 @@ void main() {
         await finish(tester);
       });
 
+      for (final signedIn in [false, true]) {
+        testWidgets(
+            signedIn
+                ? 'loads its list again when a new session cleared it'
+                : 'requests nothing when it shows again after sign-out', (tester) async {
+          await start(tester);
+          await push(tester, page('aaa'));
+          await push(tester, page('bbb'));
+          server.listRequests.clear();
+          if (!signedIn) UserSession().id = null;
+          provider().clearNotesCache();
+
+          await pop(tester);
+
+          expect(server.listRequests, signedIn ? ['aaa/1'] : isEmpty);
+          expect(provider().notes, hasLength(signedIn ? 10 : 0));
+          expect(find.byType(NoteList), signedIn ? findsOneWidget : findsNothing);
+          await finish(tester);
+        });
+      }
+
       for (final fails in [false, true]) {
         testWidgets(
             'keeps its notes when a covered page ${fails ? 'fails' : 'ends'} '

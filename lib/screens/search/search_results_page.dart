@@ -62,8 +62,10 @@ class _SearchResultsPageState extends State<SearchResultsPage>
   }
 
   /// A page opened on top can have loaded its own list into the provider.
+  /// Sign-out also empties the provider, and it must then stay empty.
   @override
   void didPopNext() {
+    if (UserSession().id == null) return;
     final provider = context.read<SearchProvider>();
     if (!_isOwnList(provider) ||
         provider.requestedPage != _coveredPageNumber) {
