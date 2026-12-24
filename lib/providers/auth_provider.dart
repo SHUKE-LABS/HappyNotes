@@ -15,15 +15,27 @@ class AuthProvider with ChangeNotifier {
   final DraftService _draftService = locator<DraftService>();
 
   String? _token;
-  bool _isLoading = false;
-  String? _error;
   bool _isInitialized = false;
+  String? _sessionError;
+  bool _isLoading = false;
+  Object? _error;
 
   String? get token => _token;
   bool get isAuthenticated => _token != null && _token!.isNotEmpty;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
+
+  /// Whether the stored session has been checked. False while [initAuth] or
+  /// [retryAuth] runs.
   bool get isInitialized => _isInitialized;
+
+  /// Why restoring the stored session failed, or null.
+  String? get sessionError => _sessionError;
+
+  /// Whether a submitted action (sign-in, registration, account deletion or
+  /// logout) is running.
+  bool get isLoading => _isLoading;
+
+  /// What the last submitted action failed with, or null.
+  Object? get error => _error;
 
   AuthProvider() {
     initAuth();
@@ -35,7 +47,6 @@ class AuthProvider with ChangeNotifier {
     String? settingsRefreshToken;
     SeqLogger.info(
         'AuthProvider.initAuth: Starting authentication initialization');
-    _isLoading = true;
     notifyListeners();
 
     try {
@@ -82,10 +93,9 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       SeqLogger.severe(
           'AuthProvider.initAuth: Failed to initialize authentication: $e');
-      _error = 'Failed to initialize authentication: ${e.toString()}';
+      _sessionError = 'Failed to initialize authentication: ${e.toString()}';
       _token = null;
     } finally {
-      _isLoading = false;
       _isInitialized = true;
       SeqLogger.info(
           'AuthProvider.initAuth: Authentication initialization completed. isAuthenticated: ${_token != null}');
@@ -142,96 +152,40 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> login(String username, String password) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
+  Future<bool> login(String username, String password) =>
+      _signIn(() => _accountService.login(username, password));
 
-    try {
-      await _accountService.login(username, password);
-      // After successful login, get the stored token
-      _token = await _accountService.getToken();
-      _error = null;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      _token = null;
-      notifyListeners();
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  Future<bool> signInWithGoogle(String idToken) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      await _accountService.googleLogin(idToken);
-      // After successful login, get the stored token
-      _token = await _accountService.getToken();
-      _error = null;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      _token = null;
-      notifyListeners();
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
+  Future<bool> signInWithGoogle(String idToken) =>
+      _signIn(() => _accountService.googleLogin(idToken));
 
   Future<bool> signInWithApple({
     required String identityToken,
     required String authorizationCode,
-  }) async {
+  }) =>
+      _signIn(() => _accountService.appleLogin(
+            identityToken: identityToken,
+            authorizationCode: authorizationCode,
+          ));
+
+  Future<bool> register(String username, String email, String password) =>
+      _signIn(() => _accountService.register(username, email, password));
+
+  /// Runs [request], which stores a token when it succeeds, and signs in with
+  /// that token. Returns false and sets [error] when it fails.
+  Future<bool> _signIn(Future<dynamic> Function() request) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      await _accountService.appleLogin(
-        identityToken: identityToken,
-        authorizationCode: authorizationCode,
-      );
+      await request();
       _token = await _accountService.getToken();
-      _error = null;
-      notifyListeners();
+      // The user can sign in on /import after a failed session restore.
+      _sessionError = null;
       return true;
     } catch (e) {
-      _error = e.toString();
+      _error = e;
       _token = null;
-      notifyListeners();
-      return false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  Future<bool> register(String username, String email, String password) async {
-    _isLoading = true;
-    _error = null;
-    notifyListeners();
-
-    try {
-      await _accountService.register(username, email, password);
-      // After successful registration, get the stored token
-      _token = await _accountService.getToken();
-      _error = null;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      _error = e.toString();
-      _token = null;
-      notifyListeners();
       return false;
     } finally {
       _isLoading = false;
@@ -249,7 +203,7 @@ class AuthProvider with ChangeNotifier {
     try {
       await _accountService.deleteAccount(password: password);
     } catch (e) {
-      _error = e.toString();
+      _error = e;
       _isLoading = false;
       notifyListeners();
       return false;
@@ -288,13 +242,16 @@ class AuthProvider with ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    await _accountService.logout();
-    await _googleAuthService.signOut();
+    try {
+      await _accountService.logout();
+      await _googleAuthService.signOut();
 
-    _token = null;
-    _error = null;
-    _isLoading = false;
-    notifyListeners();
+      _token = null;
+      _error = null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
 
     // Data clearing will be handled automatically by AppStateProvider
     // listening to auth state changes
@@ -310,7 +267,7 @@ class AuthProvider with ChangeNotifier {
   /// Useful when network conditions improve or user manually retries
   Future<void> retryAuth() async {
     _isInitialized = false;
-    _error = null;
+    _sessionError = null;
     await initAuth();
   }
 }

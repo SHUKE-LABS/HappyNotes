@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/happy_theme.dart';
@@ -18,6 +19,17 @@ class Util {
       content: Text(errorMessage),
       backgroundColor: HappyColors.of(scaffoldMessengerState.context).warn,
     ));
+  }
+
+  /// The message to show for a failed API request: [error] as text, or
+  /// [fallback] when there is none. A request that got no response has no
+  /// message from the API, so it gets a localized one.
+  static String requestErrorMessage(Object? error, AppLocalizations l10n,
+      {required String fallback}) {
+    if (error is DioException && error.response == null) {
+      return l10n.serverUnreachable;
+    }
+    return error?.toString() ?? fallback;
   }
 
   static void showAlert(BuildContext context, String title, String message) {

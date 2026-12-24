@@ -262,7 +262,7 @@ class _ImportPageState extends State<ImportPage> {
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
-        if (!authProvider.isInitialized || authProvider.isLoading) {
+        if (!authProvider.isInitialized) {
           return _buildSessionLoading(context);
         }
         if (!authProvider.isAuthenticated) {

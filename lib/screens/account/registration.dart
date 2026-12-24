@@ -82,9 +82,11 @@ class _RegistrationState extends State<Registration> {
         Util.showInfo(scaffoldMessenger, l10n.registrationSuccessful);
         navigator.popUntil((route) => route.isFirst);
       } else if (mounted) {
-        // Error is stored in authProvider.error.
-        final errorMessage = authProvider.error ?? l10n.registrationFailed;
-        Util.showError(scaffoldMessenger, errorMessage);
+        Util.showError(
+          scaffoldMessenger,
+          Util.requestErrorMessage(authProvider.error, l10n,
+              fallback: l10n.registrationFailed),
+        );
       }
     } finally {
       if (mounted) {

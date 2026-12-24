@@ -60,8 +60,11 @@ class LoginController {
         } else {
           // Show error message if login fails
           if (context.mounted) {
-            final errorMessage = authProvider.error ?? l10n.loginFailed;
-            Util.showError(scaffoldContext, errorMessage);
+            Util.showError(
+              scaffoldContext,
+              Util.requestErrorMessage(authProvider.error, l10n,
+                  fallback: l10n.loginFailed),
+            );
           }
         }
       } catch (e) {
@@ -142,7 +145,10 @@ class LoginController {
     final success = await authProvider.signInWithGoogle(idToken);
     if (!success && context.mounted) {
       Util.showError(
-          scaffoldContext, authProvider.error ?? l10n.googleSignInFailed);
+        scaffoldContext,
+        Util.requestErrorMessage(authProvider.error, l10n,
+            fallback: l10n.googleSignInFailed),
+      );
     }
   }
 
@@ -158,7 +164,8 @@ class LoginController {
     if (!success && context.mounted) {
       Util.showError(
         scaffoldContext,
-        authProvider.error ?? l10n.appleSignInFailed,
+        Util.requestErrorMessage(authProvider.error, l10n,
+            fallback: l10n.appleSignInFailed),
       );
     }
   }

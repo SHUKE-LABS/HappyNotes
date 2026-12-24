@@ -108,7 +108,8 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       // Keep the entered password so the user can correct it and retry.
       Util.showError(
         ScaffoldMessenger.of(context),
-        authProvider.error?.toString() ?? context.l10n.accountDeletionFailed,
+        Util.requestErrorMessage(authProvider.error, context.l10n,
+            fallback: context.l10n.accountDeletionFailed),
       );
     }
   }
