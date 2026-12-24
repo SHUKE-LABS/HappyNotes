@@ -25,15 +25,19 @@ class SearchProvider extends NoteListProvider {
     super.clearNotesCache();
   }
 
-  /// Search for notes with pagination
+  /// Search for notes with pagination. Another query replaces the current list
+  /// at once, even while that is loading.
   Future<void> searchNotes(String query, int pageNumber) async {
     if (query.trim().isEmpty) {
       clearSearchResults();
       return;
     }
 
-    _currentQuery = query;
-    await navigateToPage(pageNumber);
+    if (query != _currentQuery) {
+      clearSearchResults();
+      _currentQuery = query;
+    }
+    await requestPage(pageNumber);
   }
 
   /// Clear search results

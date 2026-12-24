@@ -32,7 +32,15 @@ abstract class NoteListProvider extends AuthAwareProvider {
   int _currentPage = 1;
   int get currentPage => _currentPage;
 
+  /// The page last asked for. [currentPage] only follows once it has loaded.
+  int _requestedPage = 1;
+  int get requestedPage => _requestedPage;
+
   int _totalNotes = 0;
+
+  /// Changes when the list is cleared, so that a request made for the old list
+  /// leaves the new one alone.
+  int _listGeneration = 0;
 
   // Read pageSize dynamically from AppConfig so setting changes take effect
   int get _pageSize => AppConfig.pageSize;
@@ -84,17 +92,32 @@ abstract class NoteListProvider extends AuthAwareProvider {
 
   /// Navigate to a specific page
   Future<void> navigateToPage(int pageNumber) async {
-    if (pageNumber < 1 || pageNumber > totalPages || _isLoading) return;
+    if (pageNumber > totalPages) return;
+    await requestPage(pageNumber);
+  }
 
+  /// Load a page that can be past [totalPages], which is unknown until the
+  /// first page of a list has loaded.
+  @protected
+  Future<void> requestPage(int pageNumber) async {
+    if (pageNumber < 1 || _isLoading) return;
+
+    final generation = _listGeneration;
+    _requestedPage = pageNumber;
     final result = await executeWithErrorHandling<NotesResult>(
       operation: () => fetchNotes(_pageSize, pageNumber),
-      setLoading: (loading) => _isLoading = loading,
-      setError: (error) => _error = error,
+      setLoading: (loading) {
+        if (generation == _listGeneration) _isLoading = loading;
+      },
+      setError: (error) {
+        if (generation == _listGeneration) _error = error;
+      },
       operationName: 'load page $pageNumber',
     );
 
     if (result != null) {
-      if (!shouldApplyPageResult(pageNumber, result)) {
+      if (generation != _listGeneration ||
+          !shouldApplyPageResult(pageNumber, result)) {
         await onPageDiscarded(pageNumber, result);
         return;
       }
@@ -170,6 +193,7 @@ abstract class NoteListProvider extends AuthAwareProvider {
     final visibleNotes = _notes;
     final originalNotes = List<Note>.from(_notes);
     final originalTotalNotes = _totalNotes;
+    final generation = _listGeneration;
 
     // Optimistic update - remove note immediately
     removeVisibleNote(noteId);
@@ -179,14 +203,16 @@ abstract class NoteListProvider extends AuthAwareProvider {
       await performDelete(noteId);
       return OperationResult.success(null);
     } catch (e) {
-      // Rollback optimistic updates on failure. Refill the same list: a
-      // subclass can share it with a cache of its own.
-      visibleNotes
-        ..clear()
-        ..addAll(originalNotes);
-      _notes = visibleNotes;
-      _totalNotes = originalTotalNotes;
-      notifyListeners();
+      if (generation == _listGeneration) {
+        // Rollback optimistic updates on failure. Refill the same list: a
+        // subclass can share it with a cache of its own.
+        visibleNotes
+          ..clear()
+          ..addAll(originalNotes);
+        _notes = visibleNotes;
+        _totalNotes = originalTotalNotes;
+        notifyListeners();
+      }
 
       final errorMessage = handleServiceError(e, 'delete note');
       return OperationResult.error(errorMessage);
@@ -209,6 +235,7 @@ abstract class NoteListProvider extends AuthAwareProvider {
     if (noteIndex == -1) return OperationResult.error('Note not found');
 
     final originalNote = _notes[noteIndex];
+    final generation = _listGeneration;
 
     // Optimistic update
     _notes[noteIndex] = originalNote.copyWith(isPrivate: isPrivate);
@@ -218,10 +245,12 @@ abstract class NoteListProvider extends AuthAwareProvider {
       await notesService.setIsPrivate(noteId, isPrivate);
       return OperationResult.success(null);
     } catch (e) {
-      // Rollback on failure. The list can have been replaced meanwhile.
-      final currentIndex = _notes.indexWhere((note) => note.id == noteId);
-      if (currentIndex != -1) _notes[currentIndex] = originalNote;
-      notifyListeners();
+      if (generation == _listGeneration) {
+        // Rollback on failure. Another page can have loaded meanwhile.
+        final currentIndex = _notes.indexWhere((note) => note.id == noteId);
+        if (currentIndex != -1) _notes[currentIndex] = originalNote;
+        notifyListeners();
+      }
       final errorMessage = handleServiceError(e, 'set note privacy');
       return OperationResult.error(errorMessage);
     }
@@ -242,8 +271,10 @@ abstract class NoteListProvider extends AuthAwareProvider {
 
   @override
   void clearNotesCache() {
+    _listGeneration++;
     _notes.clear();
     _currentPage = 1;
+    _requestedPage = 1;
     _totalNotes = 0;
     _isLoading = false;
     _error = null;

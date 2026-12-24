@@ -25,15 +25,19 @@ class TagNotesProvider extends NoteListProvider {
     super.clearNotesCache();
   }
 
-  /// Load notes for a specific tag with pagination
+  /// Load notes for a specific tag with pagination. Another tag replaces the
+  /// current list at once, even while that is loading.
   Future<void> loadTagNotes(String tag, int pageNumber) async {
     if (tag.trim().isEmpty) {
       clearTagNotes();
       return;
     }
 
-    _currentTag = tag;
-    await navigateToPage(pageNumber);
+    if (tag != _currentTag) {
+      clearTagNotes();
+      _currentTag = tag;
+    }
+    await requestPage(pageNumber);
   }
 
   /// Clear tag notes data

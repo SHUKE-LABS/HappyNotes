@@ -30,19 +30,55 @@ class SearchResultsPage extends StatefulWidget {
   State<SearchResultsPage> createState() => _SearchResultsPageState();
 }
 
-class _SearchResultsPageState extends State<SearchResultsPage> {
+class _SearchResultsPageState extends State<SearchResultsPage>
+    with RouteAware {
+  /// The page number to return to when the page on top closes.
+  int _coveredPageNumber = 1;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      navigateToPage(1); // Start with page 1
+      UserSession.routeObserver.subscribe(this, ModalRoute.of(context)!);
+      _load(1);
     });
   }
 
+  @override
+  void dispose() {
+    UserSession.routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  bool _isOwnList(SearchProvider provider) => provider.currentQuery == widget.query;
+
+  Future<void> _load(int pageNumber) =>
+      context.read<SearchProvider>().searchNotes(widget.query, pageNumber);
+
+  @override
+  void didPushNext() {
+    final provider = context.read<SearchProvider>();
+    if (_isOwnList(provider)) _coveredPageNumber = provider.requestedPage;
+  }
+
+  /// A page opened on top can have loaded its own list into the provider.
+  @override
+  void didPopNext() {
+    final provider = context.read<SearchProvider>();
+    if (!_isOwnList(provider) ||
+        provider.requestedPage != _coveredPageNumber) {
+      _load(_coveredPageNumber);
+    }
+  }
+
+  /// Does nothing while the provider holds the list of a page on top.
   Future<bool> navigateToPage(int pageNumber) async {
-    final searchProvider = context.read<SearchProvider>();
-    if (pageNumber >= 1 && pageNumber <= searchProvider.totalPages) {
-      await searchProvider.searchNotes(widget.query, pageNumber);
+    if (!mounted) return false;
+    final provider = context.read<SearchProvider>();
+    if (_isOwnList(provider) &&
+        pageNumber >= 1 &&
+        pageNumber <= provider.totalPages) {
+      await _load(pageNumber);
       return true;
     }
     return false;
@@ -88,6 +124,10 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       ),
       body: Consumer<SearchProvider>(
         builder: (context, searchProvider, child) {
+          if (!_isOwnList(searchProvider)) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
           return Stack(
             children: [
               _buildBody(searchProvider, isDesktop),
@@ -118,6 +158,8 @@ class _SearchResultsPageState extends State<SearchResultsPage> {
       return StateMessage(
         variant: StateMessageVariant.error,
         title: l10n.errorPrefix(searchProvider.error!),
+        actionLabel: l10n.retry,
+        onAction: () => _load(searchProvider.requestedPage),
       );
     }
 

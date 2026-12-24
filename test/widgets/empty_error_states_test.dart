@@ -124,6 +124,9 @@ class _FakeTagNotesProvider extends TagNotesProvider {
   int loadCalls = 0;
 
   @override
+  String get currentTag => 'work';
+
+  @override
   String? get error => stateError;
 
   @override
@@ -144,6 +147,9 @@ class _PopulatedTagNotesProvider extends TagNotesProvider {
     isMarkdown: false,
     createdAt: 1704067200,
   );
+
+  @override
+  String get currentTag => 'work';
 
   @override
   List<Note> get notes => <Note>[_note];
@@ -171,6 +177,9 @@ class _FakeSearchProvider extends SearchProvider {
 
   final String? stateError;
   int searchCalls = 0;
+
+  @override
+  String get currentQuery => 'term';
 
   @override
   String? get error => stateError;
@@ -578,7 +587,7 @@ void main() {
   });
 
   group('SearchResultsPage', () {
-    testWidgets('keeps the error state without adding a retry action',
+    testWidgets('shows the error with a retry',
         (tester) async {
       final provider = _FakeSearchProvider(stateError: 'search failed');
       addTearDown(provider.dispose);
@@ -592,7 +601,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Error: search failed'), findsOneWidget);
-      expect(find.text('Retry'), findsNothing);
+      final beforeRetry = provider.searchCalls;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(provider.searchCalls, beforeRetry + 1);
     });
 
     testWidgets('uses the no-results empty state', (tester) async {

@@ -40,7 +40,7 @@ class NavigationHelper {
     }
 
     final action = result['action'];
-    final inputText = result['text'] ?? '';
+    final inputText = (result['text'] ?? '').trim();
 
     if (inputText.isEmpty) return; // Don't proceed if text is empty
 

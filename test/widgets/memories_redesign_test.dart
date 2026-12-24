@@ -162,8 +162,12 @@ class _FakeSearchProvider extends SearchProvider {
   String? lastQuery;
 
   @override
+  String get currentQuery => lastQuery ?? '';
+
+  @override
   Future<void> searchNotes(String query, int pageNumber) async {
     lastQuery = query;
+    notifyListeners();
   }
 }
 
@@ -229,6 +233,9 @@ class _NoopNoteUpdateCoordinator implements NoteUpdateCoordinator {
 
 class _NoopTagNotesProvider extends TagNotesProvider {
   _NoopTagNotesProvider() : super(NotesService());
+
+  @override
+  String get currentTag => 'work';
 
   @override
   Future<void> loadTagNotes(String tag, int pageNumber) async {}
