@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.12 … v2.30.0 (2026-12-24)
+## v2.30.13 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
@@ -19,6 +19,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: keep newer edits and other pages when a slow save ends (#276) (#279)
 - fix: show each tag and search page its own notes (#280) (#284)
 - fix: reload Memories when it comes back into view (#281) (#285)
+- fix: make Trash follow the server after a restore (#282) (#286)
 
 ### Other Changes
 - Remove profile avatar feature (#261)
