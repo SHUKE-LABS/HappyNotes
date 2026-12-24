@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.4 … v2.30.0 (2026-12-24)
+## v2.30.5 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
@@ -11,6 +11,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: stop sending edited note text to the remote log server (#268)
 - fix: re-verify store purchases on login (#263) (#269)
 - fix: show an error page when a note fails to load (#264) (#270)
+- fix: keep the saved draft when opening a note from a tag (#265) (#272)
 
 ### Other Changes
 - Remove profile avatar feature (#261)
