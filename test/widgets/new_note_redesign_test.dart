@@ -6,6 +6,7 @@ import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
+import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
 import 'package:happy_notes/screens/components/hour_picker_dialog.dart';
 import 'package:happy_notes/screens/components/image_warning_dialog.dart';
@@ -56,9 +57,11 @@ void main() {
     await di.locator.reset();
     di.init();
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    UserSession().id = 1;
   });
 
   tearDown(() async {
+    UserSession().id = null;
     await di.locator.reset();
   });
 
@@ -154,6 +157,7 @@ void main() {
   testWidgets('restores a draft but skips it when an initial tag is supplied',
       (tester) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
+      // Stored by a version without per-user drafts.
       'happy_notes_draft': jsonEncode(<String, Object>{
         'content': 'restored draft',
         'isPrivate': false,
@@ -210,7 +214,7 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     final savedDraft = jsonDecode(
-      prefs.getString('happy_notes_draft')!,
+      prefs.getString('happy_notes_draft_1')!,
     ) as Map<String, dynamic>;
     expect(savedDraft['content'], 'draft text');
     expect(savedDraft['isPrivate'], isFalse);
@@ -221,7 +225,7 @@ void main() {
 
     expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
     expect(find.byIcon(Icons.lock), findsOneWidget);
-    expect(prefs.getString('happy_notes_draft'), isNull);
+    expect(prefs.getString('happy_notes_draft_1'), isNull);
   });
 
   testWidgets('hour picker supports all hours and cancel aborts a dated save',
@@ -342,7 +346,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(editor, findsNothing);
     expect(
-      (await SharedPreferences.getInstance()).getString('happy_notes_draft'),
+      (await SharedPreferences.getInstance()).getString('happy_notes_draft_1'),
       isNull,
     );
   });
@@ -357,14 +361,15 @@ void main() {
     });
 
     Future<String?> readStoredDraft() async =>
-        (await SharedPreferences.getInstance()).getString('happy_notes_draft');
+        (await SharedPreferences.getInstance())
+            .getString('happy_notes_draft_1');
 
     Future<_RecordingNotesProvider> openTagged(
       WidgetTester tester, {
       String? draft,
     }) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
-        if (draft != null) 'happy_notes_draft': draft,
+        if (draft != null) 'happy_notes_draft_1': draft,
       });
       final notesProvider = _RecordingNotesProvider(_savedNote());
       addTearDown(notesProvider.dispose);
@@ -547,7 +552,7 @@ void main() {
     expect(notesProvider.saveCalls, 1);
     expect(find.text('Note saved successfully.'), findsOneWidget);
     expect(
-      (await SharedPreferences.getInstance()).getString('happy_notes_draft'),
+      (await SharedPreferences.getInstance()).getString('happy_notes_draft_1'),
       isNull,
     );
   });

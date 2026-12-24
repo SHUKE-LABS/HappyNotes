@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:happy_notes/services/account_service.dart';
+import 'package:happy_notes/services/draft_service.dart';
 import 'package:happy_notes/services/google_auth_service.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/dependency_injection.dart';
@@ -11,6 +12,7 @@ import 'package:happy_notes/services/seq_logger.dart';
 class AuthProvider with ChangeNotifier {
   final AccountService _accountService = locator<AccountService>();
   final GoogleAuthService _googleAuthService = locator<GoogleAuthService>();
+  final DraftService _draftService = locator<DraftService>();
 
   String? _token;
   bool _isLoading = false;
@@ -238,6 +240,8 @@ class AuthProvider with ChangeNotifier {
   }
 
   Future<bool> deleteAccount({String? password}) async {
+    // Logout clears the session, and it can change while the request runs.
+    final int? userId = UserSession().id;
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -249,6 +253,18 @@ class AuthProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+
+    if (userId != null) {
+      try {
+        await _draftService.clearDraft(userId: userId);
+      } catch (e, stackTrace) {
+        SeqLogger.warning(
+          'Account deletion succeeded, but removing its draft failed: $e',
+          e,
+          stackTrace,
+        );
+      }
     }
 
     try {

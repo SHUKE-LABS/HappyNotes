@@ -6,12 +6,20 @@ import 'package:mockito/mockito.dart';
 import 'package:mockito/annotations.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/services/account_service.dart';
+import 'package:happy_notes/services/draft_service.dart';
 import 'package:happy_notes/services/google_auth_service.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth_provider_test.mocks.dart';
 import '../test_helpers/seq_logger_setup.dart';
+
+class _FailingDraftService extends DraftService {
+  @override
+  Future<void> clearDraft({int? userId}) async =>
+      throw Exception('storage unavailable');
+}
 
 @GenerateMocks([AccountService, GoogleAuthService])
 void main() {
@@ -39,6 +47,12 @@ void main() {
       GetIt.instance
           .registerSingleton<GoogleAuthService>(mockGoogleAuthService);
 
+      if (GetIt.instance.isRegistered<DraftService>()) {
+        GetIt.instance.unregister<DraftService>();
+      }
+      GetIt.instance.registerSingleton<DraftService>(DraftService());
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+
       // Clear UserSession
       UserSession().id = null;
       UserSession().email = null;
@@ -52,6 +66,10 @@ void main() {
       if (GetIt.instance.isRegistered<GoogleAuthService>()) {
         GetIt.instance.unregister<GoogleAuthService>();
       }
+      if (GetIt.instance.isRegistered<DraftService>()) {
+        GetIt.instance.unregister<DraftService>();
+      }
+      UserSession().id = null;
     });
 
     test('initial state should be correct', () async {
@@ -493,6 +511,113 @@ void main() {
       expect(authProvider.error, contains('Wrong password'));
       verifyNever(mockAccountService.logout());
       verifyNever(mockGoogleAuthService.signOut());
+    });
+
+    group('stored drafts', () {
+      const otherDraft = 'draft of user 2';
+
+      Future<void> signInAsUser1(Map<String, Object> storedValues) async {
+        SharedPreferences.setMockInitialValues(storedValues);
+        when(mockAccountService.getToken())
+            .thenAnswer((_) async => 'valid_token');
+        when(mockAccountService.isValidToken()).thenAnswer((_) async => true);
+        when(mockAccountService.restoreUserSession(token: 'valid_token'))
+            .thenAnswer((_) async => UserSession().id = 1);
+        when(mockAccountService.refreshUserSettings(token: 'valid_token'))
+            .thenAnswer((_) async => true);
+        when(mockAccountService.logout())
+            .thenAnswer((_) async => UserSession().id = null);
+        when(mockGoogleAuthService.signOut()).thenAnswer((_) async {});
+        authProvider = AuthProvider();
+        await Future<void>.delayed(Duration.zero);
+        expect(UserSession().id, 1);
+      }
+
+      Future<Map<String, String?>> readDrafts() async {
+        final prefs = await SharedPreferences.getInstance();
+        return <String, String?>{
+          for (final key in prefs.getKeys()) key: prefs.getString(key),
+        };
+      }
+
+      test('successful deletion removes only the draft of that user', () async {
+        await signInAsUser1(<String, Object>{
+          'happy_notes_draft_1': 'draft of user 1',
+          'happy_notes_draft_2': otherDraft,
+        });
+        when(mockAccountService.deleteAccount(password: 'pw'))
+            .thenAnswer((_) async => {});
+
+        expect(await authProvider.deleteAccount(password: 'pw'), isTrue);
+
+        expect(UserSession().id, isNull);
+        expect(await readDrafts(),
+            <String, String?>{'happy_notes_draft_2': otherDraft});
+      });
+
+      test('successful deletion uses the user who requested it', () async {
+        await signInAsUser1(<String, Object>{
+          'happy_notes_draft_1': 'draft of user 1',
+          'happy_notes_draft_2': otherDraft,
+        });
+        when(mockAccountService.deleteAccount(password: 'pw'))
+            .thenAnswer((_) async => UserSession().id = 2);
+
+        expect(await authProvider.deleteAccount(password: 'pw'), isTrue);
+
+        expect(await readDrafts(),
+            <String, String?>{'happy_notes_draft_2': otherDraft});
+      });
+
+      test('successful deletion removes a draft still under the old key',
+          () async {
+        await signInAsUser1(<String, Object>{'happy_notes_draft': 'old draft'});
+        when(mockAccountService.deleteAccount(password: 'pw'))
+            .thenAnswer((_) async => {});
+
+        expect(await authProvider.deleteAccount(password: 'pw'), isTrue);
+
+        expect(await readDrafts(), isEmpty);
+      });
+
+      test('failed deletion keeps the draft', () async {
+        const drafts = <String, Object>{
+          'happy_notes_draft_1': 'draft of user 1',
+        };
+        await signInAsUser1(drafts);
+        when(mockAccountService.deleteAccount(password: 'pw'))
+            .thenThrow(Exception('Wrong password'));
+
+        expect(await authProvider.deleteAccount(password: 'pw'), isFalse);
+
+        expect(await readDrafts(), drafts);
+      });
+
+      test('logout keeps the draft', () async {
+        const drafts = <String, Object>{
+          'happy_notes_draft_1': 'draft of user 1',
+        };
+        await signInAsUser1(drafts);
+
+        await authProvider.logout();
+
+        expect(UserSession().id, isNull);
+        expect(await readDrafts(), drafts);
+      });
+
+      test('deletion still logs out when removing the draft fails', () async {
+        GetIt.instance.unregister<DraftService>();
+        GetIt.instance.registerSingleton<DraftService>(_FailingDraftService());
+        await signInAsUser1(<String, Object>{});
+        when(mockAccountService.deleteAccount(password: 'pw'))
+            .thenAnswer((_) async => {});
+
+        expect(await authProvider.deleteAccount(password: 'pw'), isTrue);
+
+        expect(authProvider.isAuthenticated, isFalse);
+        expect(authProvider.error, isNull);
+        verify(mockAccountService.logout()).called(1);
+      });
     });
 
     test('should notify listeners on state changes', () async {
