@@ -14,8 +14,10 @@ class UserSettingsService {
       : _userSettingsApi = userSettingsApi;
 
   Future<List<UserSettings>> getAll({bool Function()? shouldApply}) async {
-    List<dynamic> apiResult = (await _userSettingsApi.getAll()).data['data'];
-    final settings = apiResult.map(_deserializeUserSettings).toList();
+    final apiResult = (await _userSettingsApi.getAll()).data;
+    if (apiResult['successful'] == false) throw ApiException(apiResult);
+    final List<dynamic> data = apiResult['data'];
+    final settings = data.map(_deserializeUserSettings).toList();
     if (shouldApply == null || shouldApply()) {
       await _replaceSessionSettings(settings);
     }
