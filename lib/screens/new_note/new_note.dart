@@ -40,6 +40,12 @@ class NewNoteState extends State<NewNote> {
   late NoteModel noteModel;
   bool isSaving = false;
   bool _draftLoaded = false;
+
+  /// Whether this composer may write or clear the single stored draft.
+  /// A composer opened with an initial tag owns it only when no draft was
+  /// stored beforehand; until that is known it must leave the store alone.
+  late bool _ownsDraft = widget.initialTag == null;
+  late final Future<void> _draftCheck;
   VoidCallback? _floatingActionButtonOnPressed;
 
   @override
@@ -55,7 +61,7 @@ class NewNoteState extends State<NewNote> {
     if (widget.initialTag != null) {
       noteModel.initialContent = widget.initialTag!;
     }
-    _loadDraft();
+    _draftCheck = _loadDraft();
     noteModel.addListener(_onNoteModelChanged);
     _draftService.addListener(_onDraftCleared);
   }
@@ -68,7 +74,7 @@ class NewNoteState extends State<NewNote> {
   }
 
   void _onDraftCleared() {
-    if (mounted) {
+    if (mounted && _ownsDraft) {
       _draftLoaded = false;
       setState(() {
         noteModel.content = '';
@@ -80,7 +86,7 @@ class NewNoteState extends State<NewNote> {
   }
 
   void _onNoteModelChanged() {
-    if (_draftLoaded && !isSaving) {
+    if (_ownsDraft && _draftLoaded && !isSaving) {
       _draftService.saveDraft(
         content: noteModel.content,
         isPrivate: noteModel.isPrivate,
@@ -90,12 +96,17 @@ class NewNoteState extends State<NewNote> {
   }
 
   Future<void> _loadDraft() async {
+    final draft = await _draftService.loadDraft();
+    final hasDraft = draft != null && draft.content.trim().isNotEmpty;
     if (widget.initialTag != null) {
+      if (hasDraft || !mounted) return;
+      _ownsDraft = true;
       _draftLoaded = true;
+      // Store whatever was entered while the check was running.
+      if (noteModel.content.isNotEmpty) _onNoteModelChanged();
       return;
     }
-    final draft = await _draftService.loadDraft();
-    if (draft != null && draft.content.trim().isNotEmpty && mounted) {
+    if (hasDraft && mounted) {
       setState(() {
         noteModel.content = draft.content;
         noteModel.isPrivate = draft.isPrivate;
@@ -112,6 +123,12 @@ class NewNoteState extends State<NewNote> {
       });
     }
     _draftLoaded = true;
+  }
+
+  /// Clears the stored draft, unless it belongs to another composer.
+  Future<void> _clearOwnDraft() async {
+    await _draftCheck;
+    if (_ownsDraft) await _draftService.clearDraft();
   }
 
   String _formatRelativeTime(BuildContext context, DateTime savedAt) {
@@ -134,7 +151,7 @@ class NewNoteState extends State<NewNote> {
   ) async {
     switch (result) {
       case SaveNoteSuccess success:
-        await _draftService.clearDraft();
+        await _clearOwnDraft();
         switch (success.action) {
           case SaveNoteAction.executeCallback:
             onSaveSuccessInMainMenu?.call();
@@ -170,7 +187,7 @@ class NewNoteState extends State<NewNote> {
   ) async {
     switch (result) {
       case PopHandlerAllow():
-        await _draftService.clearDraft();
+        await _clearOwnDraft();
         if (!context.mounted) return;
         _draftLoaded = false;
         noteModel.initialContent = '';
@@ -182,7 +199,7 @@ class NewNoteState extends State<NewNote> {
         final shouldPop =
             await DialogService.showUnsavedChangesDialog(context) ?? false;
         if (shouldPop && context.mounted) {
-          await _draftService.clearDraft();
+          await _clearOwnDraft();
           if (!context.mounted) return;
           _draftLoaded = false;
           noteModel.initialContent = '';
