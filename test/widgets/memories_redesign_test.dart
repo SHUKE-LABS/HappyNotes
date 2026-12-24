@@ -85,18 +85,15 @@ class _FakeMemoriesProvider extends MemoriesProvider {
   final List<Note> updatedNotes = [];
   final List<int> deletedIds = [];
   final List<(int, bool)> privacyChanges = [];
-  final List<bool> refreshForceValues = [];
-  int refreshMemoriesCalls = 0;
+  int dayLoads = 0;
+  int tabLoads = 0;
 
   @override
-  Future<void> setCurrentDate(String dateString) async {}
+  void setCurrentDate(String dateString) {}
 
   @override
-  Future<void> loadMemoriesForDate(
-    String dateString, {
-    bool forceRefresh = false,
-  }) async {
-    refreshForceValues.add(forceRefresh);
+  Future<void> loadMemoriesForDate(String dateString) async {
+    dayLoads++;
   }
 
   @override
@@ -112,8 +109,8 @@ class _FakeMemoriesProvider extends MemoriesProvider {
   List<Note> get memories => allNotes;
 
   @override
-  Future<void> refreshMemories() async {
-    refreshMemoriesCalls++;
+  Future<void> loadMemories() async {
+    tabLoads++;
   }
 
   @override
@@ -625,8 +622,9 @@ void main() {
     final refresh = tester.widget<RefreshIndicator>(
       find.byType(RefreshIndicator),
     );
+    final loadsBefore = provider.tabLoads;
     await refresh.onRefresh();
-    expect(provider.refreshMemoriesCalls, 1);
+    expect(provider.tabLoads, loadsBefore + 1);
   });
 
   testWidgets('postcard and item taps open the matching day page',
@@ -748,8 +746,9 @@ void main() {
     final refresh = tester.widget<RefreshIndicator>(
       find.byType(RefreshIndicator),
     );
+    final loadsBefore = provider.dayLoads;
     await refresh.onRefresh();
-    expect(provider.refreshForceValues, contains(true));
+    expect(provider.dayLoads, loadsBefore + 1);
 
     await tester.tap(find.text('work'));
     await tester.pumpAndSettle();

@@ -113,7 +113,7 @@ class AppStateProvider with ChangeNotifier {
       // Refresh all provider data
       await _notesProvider.refreshNotes();
       await _searchProvider.refreshSearch();
-      await _memoriesProvider.refreshMemories();
+      await _memoriesProvider.loadMemories();
       await _trashProvider.refresh();
 
       notifyListeners();

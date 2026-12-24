@@ -19,9 +19,15 @@ class Memories extends StatefulWidget {
 }
 
 class MemoriesState extends State<Memories> with RouteAware {
+  late final AppLifecycleListener _lifecycleListener;
+
+  /// Whether the user has this tab selected.
+  bool _isSelected = false;
+
   @override
   void initState() {
     super.initState();
+    _lifecycleListener = AppLifecycleListener(onShow: _reloadIfSelected);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       UserSession.routeObserver.subscribe(this, ModalRoute.of(context)!);
     });
@@ -30,25 +36,33 @@ class MemoriesState extends State<Memories> with RouteAware {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Load memories when the screen appears
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final memoriesProvider = context.read<MemoriesProvider>();
-      if (memoriesProvider.memories.isEmpty) {
-        memoriesProvider.loadMemories();
-      }
-    });
+    // The main menu keeps this tab alive and hides it while another one is
+    // selected. Reading the visibility runs this method on each switch.
+    final wasSelected = _isSelected;
+    _isSelected = Visibility.of(context);
+    if (_isSelected && !wasSelected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reloadIfSelected();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     UserSession.routeObserver.unsubscribe(this);
     super.dispose();
   }
 
-  /// Refresh the memories page
-  void refreshPage() {
-    final memoriesProvider = context.read<MemoriesProvider>();
-    memoriesProvider.refreshMemories();
+  /// Sign-out empties the provider, and it must then stay empty.
+  @override
+  void didPopNext() {
+    if (UserSession().id != null) _reloadIfSelected();
+  }
+
+  /// A hidden tab loads when the user selects it.
+  void _reloadIfSelected() {
+    if (_isSelected) context.read<MemoriesProvider>().loadMemories();
   }
 
   @override
@@ -80,20 +94,20 @@ class MemoriesState extends State<Memories> with RouteAware {
     return Consumer<MemoriesProvider>(
       builder: (context, memoriesProvider, child) {
         final l10n = context.l10n;
-        if (memoriesProvider.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (memoriesProvider.error != null) {
-          return StateMessage(
-            variant: StateMessageVariant.error,
-            title: l10n.errorPrefix(memoriesProvider.error!),
-            actionLabel: l10n.retry,
-            onAction: () => memoriesProvider.refreshMemories(),
-          );
-        }
-
         if (memoriesProvider.memories.isEmpty) {
+          if (memoriesProvider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (memoriesProvider.error != null) {
+            return StateMessage(
+              variant: StateMessageVariant.error,
+              title: l10n.errorPrefix(memoriesProvider.error!),
+              actionLabel: l10n.retry,
+              onAction: () => memoriesProvider.loadMemories(),
+            );
+          }
+
           return StateMessage(title: l10n.noMemoriesAvailable);
         }
 
@@ -103,7 +117,7 @@ class MemoriesState extends State<Memories> with RouteAware {
             Expanded(
               child: MemoryList(
                 notes: memoriesProvider.memories,
-                onRefresh: () async => await memoriesProvider.refreshMemories(),
+                onRefresh: memoriesProvider.loadMemories,
               ),
             ),
           ],

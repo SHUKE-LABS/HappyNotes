@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:happy_notes/providers/memories_provider.dart';
@@ -6,6 +8,8 @@ import 'package:happy_notes/entities/note.dart';
 import 'package:happy_notes/models/notes_result.dart';
 import 'package:happy_notes/services/seq_logger.dart';
 
+import '../test_helpers/fake_list_server.dart';
+import '../test_helpers/fake_notes_server.dart';
 import 'notes_provider_test.mocks.dart';
 
 void main() {
@@ -26,8 +30,6 @@ void main() {
         expect(memoriesProvider.memories, isEmpty);
         expect(memoriesProvider.isLoading, isFalse);
         expect(memoriesProvider.error, isNull);
-        expect(memoriesProvider.hasFreshCache, isFalse);
-        expect(memoriesProvider.cacheAgeMinutes, equals(-1));
       });
     });
 
@@ -59,58 +61,6 @@ void main() {
 
         expect(memoriesProvider.memories, equals(notes));
         expect(memoriesProvider.error, isNull);
-        expect(memoriesProvider.hasFreshCache, isTrue);
-        expect(memoriesProvider.cacheAgeMinutes, equals(0));
-      });
-
-      test('should use cached data when not forcing refresh', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Memory 1',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memories()).thenAnswer((_) async => result);
-
-        // First load
-        await memoriesProvider.loadMemories();
-
-        // Second load without force refresh
-        await memoriesProvider.loadMemories(forceRefresh: false);
-
-        // Should only call service once
-        verify(mockNotesService.memories()).called(1);
-      });
-
-      test('should refresh data when forcing refresh', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Memory 1',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memories()).thenAnswer((_) async => result);
-
-        // First load
-        await memoriesProvider.loadMemories();
-
-        // Second load with force refresh
-        await memoriesProvider.loadMemories(forceRefresh: true);
-
-        // Should call service twice
-        verify(mockNotesService.memories()).called(2);
       });
 
       test('should handle load errors', () async {
@@ -120,7 +70,6 @@ void main() {
 
         expect(memoriesProvider.memories, isEmpty);
         expect(memoriesProvider.error, contains('Load failed'));
-        expect(memoriesProvider.hasFreshCache, isFalse);
       });
     });
 
@@ -168,73 +117,6 @@ void main() {
 
         expect(deleteResult.isSuccess, isFalse);
         expect(deleteResult.errorMessage, contains('Failed to delete note'));
-      });
-    });
-
-    group('Cache functionality', () {
-      test('should detect fresh cache correctly', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Memory 1',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memories()).thenAnswer((_) async => result);
-
-        await memoriesProvider.loadMemories();
-
-        expect(memoriesProvider.hasFreshCache, isTrue);
-        expect(memoriesProvider.cacheAgeMinutes, equals(0));
-      });
-
-      test('should report cache age correctly', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Memory 1',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memories()).thenAnswer((_) async => result);
-
-        await memoriesProvider.loadMemories();
-
-        // Initially should be 0 minutes old
-        expect(memoriesProvider.cacheAgeMinutes, equals(0));
-      });
-    });
-
-    group('Refresh functionality', () {
-      test('should refresh memories', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Memory 1',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memories()).thenAnswer((_) async => result);
-
-        await memoriesProvider.refreshMemories();
-
-        expect(memoriesProvider.memories, equals(notes));
-        verify(mockNotesService.memories()).called(1);
       });
     });
 
@@ -309,57 +191,6 @@ void main() {
         expect(memoriesProvider.getErrorForDate(testDate), isNull);
       });
 
-      test('should use cached data when not forcing refresh', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Cached memory',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memoriesOn(testDate)).thenAnswer((_) async => result);
-
-        // First load
-        await memoriesProvider.loadMemoriesForDate(testDate);
-
-        // Second load without force refresh
-        await memoriesProvider.loadMemoriesForDate(testDate, forceRefresh: false);
-
-        // Should only call service once
-        verify(mockNotesService.memoriesOn(testDate)).called(1);
-        expect(memoriesProvider.memoriesOnDate(testDate), equals(notes));
-      });
-
-      test('should refresh data when forcing refresh', () async {
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Refreshed memory',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: DateTime.now().millisecondsSinceEpoch ~/ 1000),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memoriesOn(testDate)).thenAnswer((_) async => result);
-
-        // First load
-        await memoriesProvider.loadMemoriesForDate(testDate);
-
-        // Second load with force refresh
-        await memoriesProvider.loadMemoriesForDate(testDate, forceRefresh: true);
-
-        // Should call service twice
-        verify(mockNotesService.memoriesOn(testDate)).called(2);
-      });
-
       test('should handle load errors for specific dates', () async {
         when(mockNotesService.memoriesOn(testDate)).thenThrow(Exception('Date load failed'));
 
@@ -368,27 +199,6 @@ void main() {
         expect(memoriesProvider.memoriesOnDate(testDate), isEmpty);
         expect(memoriesProvider.getErrorForDate(testDate), contains('Date load failed'));
         expect(memoriesProvider.isLoadingForDate(testDate), isFalse);
-      });
-
-      test('should prevent multiple simultaneous loads for same date', () async {
-        // Setup a slow response
-        when(mockNotesService.memoriesOn(testDate)).thenAnswer((_) async {
-          await Future.delayed(const Duration(milliseconds: 100));
-          return NotesResult([], 0);
-        });
-
-        // Start first load
-        final future1 = memoriesProvider.loadMemoriesForDate(testDate);
-        expect(memoriesProvider.isLoadingForDate(testDate), isTrue);
-
-        // Try to start second load (should be ignored)
-        await memoriesProvider.loadMemoriesForDate(testDate);
-
-        // Wait for first load to complete
-        await future1;
-
-        // Should only have called service once
-        verify(mockNotesService.memoriesOn(testDate)).called(1);
       });
 
       test('should allow loading for different dates simultaneously', () async {
@@ -600,65 +410,6 @@ void main() {
         expect(memoriesProvider.canAutoLoadPrevious(), isFalse);
       });
 
-      test('fetchNotes should ignore pagination parameters when syncing', () async {
-        const testDate = '20250812';
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Test memory',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: 1640995200),
-        ];
-        final result = NotesResult(notes, 1);
-
-        when(mockNotesService.memoriesOn(testDate)).thenAnswer((_) async => result);
-
-        // Set current date and load data
-        await memoriesProvider.setCurrentDate(testDate);
-        await memoriesProvider.loadMemoriesForDate(testDate);
-
-        // Call fetchNotes with different pagination parameters
-        final result1 = await memoriesProvider.fetchNotes(10, 1);
-        final result2 = await memoriesProvider.fetchNotes(20, 5);
-
-        expect(result1.notes, equals(result2.notes));
-        // Should have called memoriesOn twice (once for setCurrentDate->refresh, once for loadMemoriesForDate)
-        // The direct fetchNotes calls should reuse cached data or call API
-        verify(mockNotesService.memoriesOn(testDate)).called(2);
-      });
-
-      test('fetchNotes should return cached data when syncing', () async {
-        const testDate = '20250812';
-        final notes = [
-          Note(
-              id: 1,
-              content: 'Cached memory',
-              isPrivate: false,
-              userId: 1,
-              isLong: false,
-              isMarkdown: false,
-              createdAt: 1640995200),
-        ];
-
-        when(mockNotesService.memoriesOn(testDate)).thenAnswer((_) async => NotesResult(notes, 1));
-
-        // Set current date and load data
-        await memoriesProvider.setCurrentDate(testDate);
-        await memoriesProvider.loadMemoriesForDate(testDate);
-
-        // Trigger sync by setting current date again
-        await memoriesProvider.setCurrentDate(testDate);
-
-        // fetchNotes should now return cached data without API call
-        final result = await memoriesProvider.fetchNotes(10, 1);
-
-        expect(result.notes.length, equals(1));
-        expect(result.notes.first.content, equals('Cached memory'));
-      });
-
       test('performDelete should delegate to existing deleteNote method', () async {
         const noteId = 1;
 
@@ -703,12 +454,132 @@ void main() {
         await memoriesProvider.loadMemoriesForDate(testDate);
 
         // Set as current date - should sync to base provider
-        await memoriesProvider.setCurrentDate(testDate);
+        memoriesProvider.setCurrentDate(testDate);
 
         // The notes property from NoteListProvider should now contain the synced notes
         expect(memoriesProvider.notes.length, equals(1));
         expect(memoriesProvider.notes.first.content, equals('Sync test'));
       });
+    });
+  });
+
+  group('MemoriesProvider requests', () {
+    const day = '20231115';
+    late FakeListServer server;
+    late MemoriesProvider provider;
+
+    setUp(() {
+      SeqLogger.initialize(enabled: false);
+      server = FakeListServer({
+        'memories': [fakeNote(1)],
+        day: [fakeNote(1), fakeNote(2)],
+        '20231116': [fakeNote(3)],
+      });
+      provider = MemoriesProvider(server);
+    });
+
+    tearDown(() => provider.dispose());
+
+    List<int> ids(List<Note> notes) => notes.map((note) => note.id).toList();
+
+    final loads = <String, (Future<void> Function(), List<Note> Function())>{
+      'memories': (() => provider.loadMemories(), () => provider.memories),
+      day: (() => provider.loadMemoriesForDate(day), () => provider.memoriesOnDate(day)),
+    };
+
+    for (final MapEntry(key: name, value: (load, notes)) in loads.entries) {
+      test('a load of $name during another one gets newer data', () async {
+        final hold = server.holdLists[name] = Completer<void>();
+        final first = load();
+        await pumpEventQueue();
+        server.lists[name] = [fakeNote(9)];
+        final second = load();
+        hold.complete();
+        await Future.wait([first, second]);
+
+        expect(server.listRequests, ['$name/1', '$name/1']);
+        expect(ids(notes()), [9]);
+      });
+
+      test('a late response for $name after sign-out is dropped', () async {
+        final hold = server.holdLists[name] = Completer<void>();
+        provider.setCurrentDate(day);
+        final running = load();
+        provider.clearNotesCache();
+        hold.complete();
+        await running;
+
+        expect(notes(), isEmpty);
+        expect(provider.notes, isEmpty);
+      });
+
+      test('a failed load of $name keeps the notes until one succeeds', () async {
+        await load();
+        final before = ids(notes());
+        server.failingLists.add(name);
+        await load();
+        expect(ids(notes()), before);
+
+        server.failingLists.clear();
+        server.lists[name] = [];
+        await load();
+        expect(notes(), isEmpty);
+        expect(name == day ? provider.getErrorForDate(day) : provider.error, isNull);
+      });
+    }
+
+    for (final endsFirst in ['response', 'delete']) {
+      test('a deleted note stays gone when the older $endsFirst ends first', () async {
+        provider.setCurrentDate(day);
+        await provider.loadMemoriesForDate(day);
+        final holdList = server.holdLists[day] = Completer<void>();
+        final holdDelete = server.holdDelete = Completer<void>();
+        final load = provider.loadMemoriesForDate(day);
+        final delete = provider.deleteNote(1);
+        await pumpEventQueue();
+
+        final holds = [holdList, holdDelete];
+        for (final hold in endsFirst == 'response' ? holds : holds.reversed) {
+          hold.complete();
+          await pumpEventQueue();
+        }
+        await load;
+        await delete;
+        await pumpEventQueue();
+
+        expect(ids(provider.memoriesOnDate(day)), [2]);
+        expect(ids(provider.notes), [2]);
+      });
+    }
+
+    test('a failed delete returns the note to its covered day only', () async {
+      provider.setCurrentDate(day);
+      await provider.loadMemoriesForDate(day);
+      final hold = server.holdDelete = Completer<void>();
+      server.rejectChanges = true;
+      final delete = provider.deleteNote(1);
+
+      provider.setCurrentDate('20231116');
+      await provider.loadMemoriesForDate('20231116');
+      hold.complete();
+      await delete;
+      await pumpEventQueue();
+
+      expect(ids(provider.memoriesOnDate(day)), [1, 2]);
+      expect(ids(provider.notes), [3]);
+      expect(ids(provider.memoriesOnDate('20231116')), [3]);
+    });
+
+    test('a saved edit survives a response from before it', () async {
+      await provider.loadMemoriesForDate(day);
+      final hold = server.holdLists[day] = Completer<void>();
+      final load = provider.loadMemoriesForDate(day);
+      final edited = (await server.update(1, 'edited', false, false))!;
+      provider.updateMemoryForDate(day, edited);
+      hold.complete();
+      await load;
+
+      expect(provider.memoriesOnDate(day).first.content, 'edited');
     });
   });
 }

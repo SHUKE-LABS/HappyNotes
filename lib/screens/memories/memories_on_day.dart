@@ -39,31 +39,31 @@ class MemoriesOnDay extends StatefulWidget {
 }
 
 class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
-  bool _hasInitialized = false;
+  String get _dateString => DateFormat('yyyyMMdd').format(widget.date);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       UserSession.routeObserver.subscribe(this, ModalRoute.of(context)!);
+      _showDay();
     });
   }
 
+  /// A page opened on top can have made its own day the current one.
+  /// Sign-out also empties the provider, and it must then stay empty.
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    // Auto-load memories for the date when widget initializes
-    if (!_hasInitialized) {
-      _hasInitialized = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final provider = context.read<MemoriesProvider>();
-        final dateString = DateFormat('yyyyMMdd').format(widget.date);
-        await provider.setCurrentDate(dateString);
-        await provider.loadMemoriesForDate(dateString);
-      });
-    }
+  void didPopNext() {
+    if (UserSession().id != null) _showDay();
   }
+
+  void _showDay() {
+    context.read<MemoriesProvider>().setCurrentDate(_dateString);
+    _reload();
+  }
+
+  Future<void> _reload() =>
+      context.read<MemoriesProvider>().loadMemoriesForDate(_dateString);
 
   @override
   void dispose() {
@@ -91,15 +91,15 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
   }
 
   void _onNoteSaved(Note savedNote) {
-    final provider = context.read<MemoriesProvider>();
-    final dateString = DateFormat('yyyyMMdd').format(widget.date);
-    provider.addMemoryToDate(dateString, savedNote);
+    context.read<MemoriesProvider>().addMemoryToDate(_dateString, savedNote);
   }
 
+  /// The detail page can end a save after the user has left both pages.
   void _onNoteUpdated(Note updatedNote) {
-    final provider = context.read<MemoriesProvider>();
-    final dateString = DateFormat('yyyyMMdd').format(widget.date);
-    provider.updateMemoryForDate(dateString, updatedNote);
+    if (!mounted) return;
+    context
+        .read<MemoriesProvider>()
+        .updateMemoryForDate(_dateString, updatedNote);
   }
 
   DateTime _currentDate() => widget.now?.call() ?? DateTime.now();
@@ -159,10 +159,9 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
         animation: TimezoneHelper.readiness,
         builder: (context, _) => Consumer<MemoriesProvider>(
           builder: (context, provider, child) {
-            final dateString = DateFormat('yyyyMMdd').format(widget.date);
-            final isLoading = provider.isLoadingForDate(dateString);
-            final notes = provider.memoriesOnDate(dateString);
-            final error = provider.getErrorForDate(dateString);
+            final isLoading = provider.isLoadingForDate(_dateString);
+            final notes = provider.memoriesOnDate(_dateString);
+            final error = provider.getErrorForDate(_dateString);
 
             return Column(
               children: [
@@ -269,24 +268,20 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
   }
 
   Widget _buildBody(bool isLoading, List<Note> notes, String? error) {
-    if (isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (error != null) {
-      return StateMessage(
-        variant: StateMessageVariant.error,
-        title: context.l10n.errorPrefix(error),
-        actionLabel: context.l10n.retry,
-        onAction: () {
-          final provider = context.read<MemoriesProvider>();
-          final dateString = DateFormat('yyyyMMdd').format(widget.date);
-          provider.loadMemoriesForDate(dateString, forceRefresh: true);
-        },
-      );
-    }
-
     if (notes.isEmpty) {
+      if (isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      if (error != null) {
+        return StateMessage(
+          variant: StateMessageVariant.error,
+          title: context.l10n.errorPrefix(error),
+          actionLabel: context.l10n.retry,
+          onAction: _reload,
+        );
+      }
+
       return StateMessage(
         title: context.l10n.noMemoriesOnDay,
         subtitle: context.l10n.tapAddMemory,
@@ -315,10 +310,10 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
             await Navigator.push<bool>(
               context,
               MaterialPageRoute(
-                builder: (context) => NoteDetail(note: note),
+                builder: (context) =>
+                    NoteDetail(note: note, onNoteSaved: _onNoteUpdated),
               ),
             );
-            // No need to reload - NoteDetail in view mode doesn't change data
           },
           onDoubleTap: (note) async {
             await Navigator.push<bool>(
@@ -331,7 +326,6 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                 ),
               ),
             );
-            // The callback will handle cache updates automatically
           },
           onDelete: (note) async {
             final provider = context.read<MemoriesProvider>();
@@ -361,11 +355,7 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
         noteCallbacks: NoteListCallbacks(
           onTagTap: (note, tag) =>
               NavigationHelper.onTagTap(context, note, tag),
-          onRefresh: () async {
-            final provider = context.read<MemoriesProvider>();
-            final dateString = DateFormat('yyyyMMdd').format(widget.date);
-            await provider.loadMemoriesForDate(dateString, forceRefresh: true);
-          },
+          onRefresh: _reload,
         ),
         config: const ListItemConfig(
           showDate: false,

@@ -211,9 +211,8 @@ class _FakeMemoriesProvider extends MemoriesProvider {
 
   final String? stateError;
   final String? dateError;
-  int refreshCalls = 0;
+  int loadCalls = 0;
   int dateReloadCalls = 0;
-  final List<bool> dateForceRefreshes = [];
 
   @override
   List<Note> get memories => const [];
@@ -225,15 +224,12 @@ class _FakeMemoriesProvider extends MemoriesProvider {
   String? get error => stateError;
 
   @override
-  Future<void> loadMemories({bool forceRefresh = false}) async {}
-
-  @override
-  Future<void> refreshMemories() async {
-    refreshCalls++;
+  Future<void> loadMemories() async {
+    loadCalls++;
   }
 
   @override
-  Future<void> setCurrentDate(String dateString) async {}
+  void setCurrentDate(String dateString) {}
 
   @override
   List<Note> memoriesOnDate(String dateString) => const [];
@@ -242,12 +238,8 @@ class _FakeMemoriesProvider extends MemoriesProvider {
   String? getErrorForDate(String dateString) => dateError;
 
   @override
-  Future<void> loadMemoriesForDate(
-    String dateString, {
-    bool forceRefresh = false,
-  }) async {
+  Future<void> loadMemoriesForDate(String dateString) async {
     dateReloadCalls++;
-    dateForceRefreshes.add(forceRefresh);
   }
 }
 
@@ -752,8 +744,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Error: memories failed'), findsOneWidget);
+      final beforeRetry = provider.loadCalls;
       await tester.tap(find.text('Retry'));
-      expect(provider.refreshCalls, 1);
+      expect(provider.loadCalls, beforeRetry + 1);
     });
 
     testWidgets('uses the memories empty copy', (tester) async {
@@ -776,7 +769,7 @@ void main() {
   });
 
   group('MemoriesOnDay', () {
-    testWidgets('keeps forced date reload on error retry', (tester) async {
+    testWidgets('reloads the date on error retry', (tester) async {
       final provider = _FakeMemoriesProvider(dateError: 'date load failed');
       addTearDown(provider.dispose);
 
@@ -793,7 +786,6 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(provider.dateReloadCalls, beforeRetry + 1);
-      expect(provider.dateForceRefreshes.last, isTrue);
     });
 
     testWidgets('keeps the no-memory copy and add-memory prompt',
