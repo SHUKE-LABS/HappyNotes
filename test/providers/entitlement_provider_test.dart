@@ -28,7 +28,9 @@ class _FakeEntitlementService extends EntitlementService {
   int googleCalls = 0;
   String? lastAppleTransaction;
   String? lastGoogleToken;
-  final Object? verificationError;
+  Object? verificationError;
+  Object? statusError;
+  Completer<void>? statusGate;
 
   _FakeEntitlementService({
     required this.status,
@@ -39,6 +41,8 @@ class _FakeEntitlementService extends EntitlementService {
   @override
   Future<EntitlementStatus> getStatus() async {
     statusCalls++;
+    await statusGate?.future;
+    if (statusError != null) throw statusError!;
     return status;
   }
 
@@ -69,6 +73,12 @@ class _FakeSubscriptionService extends SubscriptionService {
       StreamController<PurchaseDetails>.broadcast();
   final List<ProductDetails> products;
   int completedPurchases = 0;
+  int restoreCalls = 0;
+  Object? productsError;
+  Object? restoreError;
+
+  /// Purchases the store owns; each restore replays them on the stream.
+  List<PurchaseDetails> ownedPurchases = [];
 
   _FakeSubscriptionService({
     this.products = const [],
@@ -89,13 +99,20 @@ class _FakeSubscriptionService extends SubscriptionService {
   Future<void> initialize() async {}
 
   @override
-  Future<List<ProductDetails>> getAvailableProducts() async => products;
+  Future<List<ProductDetails>> getAvailableProducts() async {
+    if (productsError != null) throw productsError!;
+    return products;
+  }
 
   @override
   Future<void> purchaseSubscription() async {}
 
   @override
-  Future<void> restorePurchases() async {}
+  Future<void> restorePurchases() async {
+    restoreCalls++;
+    if (restoreError != null) throw restoreError!;
+    ownedPurchases.forEach(emit);
+  }
 
   @override
   Future<void> completePurchase(PurchaseDetails purchase) async {
@@ -610,5 +627,228 @@ void main() {
       'The configured subscription base plan is not available.',
     );
     provider.dispose();
+  });
+
+  group('store re-verification on login', () {
+    final product = ProductDetails(
+      id: 'happynotes.premium',
+      title: 'Happy Notes Premium',
+      description: 'Annual subscription',
+      price: r'NZ$9.99',
+      rawPrice: 9.99,
+      currencyCode: 'NZD',
+    );
+    const storeError = SubscriptionStoreException(
+      SubscriptionStoreErrorKind.unavailable,
+      'Could not restore purchases.',
+    );
+
+    DioException networkError() => DioException(
+          requestOptions: RequestOptions(path: '/Entitlement/VerifyGoogle'),
+          message: 'connection lost',
+        );
+    ApiException rejection() => ApiException({
+          'errorCode': EntitlementProvider.verificationFailedErrorCode,
+          'message': 'Rejected',
+        });
+    PurchaseDetails restored() => _purchase(
+          status: PurchaseStatus.restored,
+          purchaseId: 'transaction-1',
+        );
+
+    late _FakeEntitlementService service;
+    late _FakeSubscriptionService store;
+
+    EntitlementProvider build({
+      TargetPlatform platform = TargetPlatform.android,
+      bool isWeb = false,
+    }) {
+      final provider = EntitlementProvider(
+        entitlementService: service,
+        subscriptionService: store,
+        isWeb: isWeb,
+        platform: platform,
+      );
+      addTearDown(provider.dispose);
+      return provider;
+    }
+
+    setUp(() {
+      service = _FakeEntitlementService(
+        status: _status(EntitlementPlan.free),
+        verifiedStatus: _status(EntitlementPlan.premium),
+      );
+      store = _FakeSubscriptionService(products: [product]);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      test('restores once on ${platform.name}', () async {
+        await build(platform: platform).onLogin();
+        expect(store.restoreCalls, 1);
+      });
+
+      test('restores once on ${platform.name} when the status fails to load',
+          () async {
+        service.statusError = networkError();
+        await build(platform: platform).onLogin();
+        expect(store.restoreCalls, 1);
+      });
+
+      test('restores once on ${platform.name} when products fail to load',
+          () async {
+        store.productsError = storeError;
+        await build(platform: platform).onLogin();
+        expect(store.restoreCalls, 1);
+      });
+    }
+
+    test('does not restore on web, desktop or a lifetime plan', () async {
+      await build(isWeb: true).onLogin();
+      for (final platform in [
+        TargetPlatform.linux,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+      ]) {
+        await build(platform: platform).onLogin();
+      }
+      service.status = _status(EntitlementPlan.lifetime);
+      await build().onLogin();
+      expect(store.restoreCalls, 0);
+    });
+
+    test('recovers a purchase whose first verification failed', () async {
+      final firstLaunch = build();
+      await firstLaunch.onLogin();
+      service.verificationError = networkError();
+      store.emit(_purchase(
+        status: PurchaseStatus.purchased,
+        purchaseId: 'transaction-1',
+      ));
+      await _settle();
+      expect(service.googleCalls, 1);
+      expect(store.completedPurchases, 0);
+
+      service.verificationError = null;
+      store = _FakeSubscriptionService(products: [product])
+        ..ownedPurchases = [restored()];
+      final nextLaunch = build();
+      await nextLaunch.onLogin();
+      await _settle();
+
+      expect(service.googleCalls, 2);
+      expect(store.completedPurchases, 1);
+      expect(nextLaunch.status!.plan, EntitlementPlan.premium);
+      expect(nextLaunch.errorMessage, isNull);
+    });
+
+    final failures = <String, ({void Function() arrange, int completed})>{
+      'store error': (
+        arrange: () => store.restoreError = storeError,
+        completed: 0,
+      ),
+      'network failure': (
+        arrange: () => service.verificationError = networkError(),
+        completed: 0,
+      ),
+      '111 rejection': (
+        arrange: () => service.verificationError = rejection(),
+        completed: 1,
+      ),
+    };
+
+    for (final MapEntry(key: name, value: failure) in failures.entries) {
+      test('automatic restore keeps a $name silent', () async {
+        store.ownedPurchases = [restored()];
+        failure.arrange();
+        final provider = build();
+        await provider.onLogin();
+        await _settle();
+
+        expect(store.restoreCalls, 1);
+        expect(service.googleCalls, name == 'store error' ? 0 : 1);
+        expect(provider.status, same(service.status));
+        expect(provider.errorMessage, isNull);
+        expect(provider.errorKind, isNull);
+        expect(store.completedPurchases, failure.completed);
+      });
+
+      test('automatic restore keeps the error shown before a $name', () async {
+        store
+          ..ownedPurchases = [restored()]
+          ..productsError = const SubscriptionStoreException(
+            SubscriptionStoreErrorKind.productUnavailable,
+            'The subscription product is not available.',
+          );
+        failure.arrange();
+        final provider = build();
+        await provider.onLogin();
+        await _settle();
+
+        expect(
+          provider.errorMessage,
+          'The subscription product is not available.',
+        );
+        expect(
+          provider.errorKind,
+          EntitlementProviderErrorKind.purchaseFailed,
+        );
+      });
+
+      test('user restore shows a $name', () async {
+        final provider = build();
+        await provider.onLogin();
+        store.ownedPurchases = [restored()];
+        failure.arrange();
+        await provider.restorePurchases();
+        await _settle();
+
+        expect(provider.errorMessage, isNotNull);
+        expect(store.completedPurchases, failure.completed);
+      });
+    }
+
+    test('user restore shows a failure that arrives after the call returns',
+        () async {
+      final provider = build();
+      await provider.onLogin();
+      service.verificationError = rejection();
+      await provider.restorePurchases();
+      expect(provider.errorMessage, isNull);
+
+      store.emit(restored());
+      await _settle();
+      expect(provider.errorMessage, 'Rejected (111)');
+    });
+
+    test('user restore keeps a failure that lands before the status refresh',
+        () async {
+      final provider = build();
+      await provider.onLogin();
+      store.ownedPurchases = [restored()];
+      service
+        ..verificationError = rejection()
+        ..statusGate = Completer<void>();
+      final restore = provider.restorePurchases();
+      await _settle();
+      expect(provider.errorMessage, 'Rejected (111)');
+
+      service.statusGate!.complete();
+      await restore;
+      expect(provider.errorMessage, 'Rejected (111)');
+    });
+
+    test('logout makes the next automatic restore silent again', () async {
+      final provider = build();
+      await provider.onLogin();
+      await provider.restorePurchases();
+      provider.clearAllData();
+
+      store.ownedPurchases = [restored()];
+      service.verificationError = networkError();
+      await provider.onLogin();
+      await _settle();
+      expect(service.googleCalls, 1);
+      expect(provider.errorMessage, isNull);
+    });
   });
 }

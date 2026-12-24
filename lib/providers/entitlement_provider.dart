@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../entities/entitlement_status.dart';
 import '../exceptions/api_exception.dart';
 import '../services/entitlement_service.dart';
+import '../services/seq_logger.dart';
 import '../services/subscription_service.dart';
 import 'auth_provider.dart';
 
@@ -42,6 +43,10 @@ class EntitlementProvider extends ChangeNotifier {
   bool _initialized = false;
   bool _disposed = false;
   bool? _lastAuthenticated;
+
+  /// Whether the user asked for a restore since login. Restored purchases reach
+  /// the stream after the restore call returns, so this lasts until logout.
+  bool _userRequestedRestore = false;
 
   EntitlementProvider({
     required EntitlementService entitlementService,
@@ -95,6 +100,21 @@ class EntitlementProvider extends ChangeNotifier {
     await refreshStatus();
     if (isMobilePlatform) {
       await loadProducts();
+      await _reverifyOwnedPurchases();
+    }
+  }
+
+  /// Asks the store for owned purchases so that renewals and purchases whose
+  /// verification never finished reach the server. The user did not ask for
+  /// this, so failures are only logged.
+  Future<void> _reverifyOwnedPurchases() async {
+    if (_disposed || _status?.isLifetime == true) return;
+    try {
+      await _subscriptionService.restorePurchases();
+    } catch (error) {
+      SeqLogger.warning(
+        'EntitlementProvider: automatic restore failed: $error',
+      );
     }
   }
 
@@ -187,12 +207,15 @@ class EntitlementProvider extends ChangeNotifier {
       return;
     }
 
+    _userRequestedRestore = true;
     _setError(null);
     _setLoading(true);
     try {
       await initialize();
       await _subscriptionService.restorePurchases();
-      await refreshStatus();
+      // Not refreshStatus(): it would clear a verification error that a
+      // restored purchase has already reported.
+      _applyStatus(await _entitlementService.getStatus());
     } catch (error) {
       _setErrorFrom(error);
     } finally {
@@ -223,6 +246,7 @@ class EntitlementProvider extends ChangeNotifier {
     _errorKind = null;
     _isLoading = false;
     _isPurchasing = false;
+    _userRequestedRestore = false;
     notifyListeners();
   }
 
@@ -266,8 +290,16 @@ class EntitlementProvider extends ChangeNotifier {
         break;
     }
 
+    final isAutomaticRestore =
+        purchase.status == PurchaseStatus.restored && !_userRequestedRestore;
     final verificationValue = _verificationValue(purchase);
     if (verificationValue == null || verificationValue.isEmpty) {
+      if (isAutomaticRestore) {
+        SeqLogger.warning(
+          'EntitlementProvider: restored purchase has no verification value',
+        );
+        return;
+      }
       _setError(
         'This purchase could not be verified.',
         kind: EntitlementProviderErrorKind.verificationFailed,
@@ -285,15 +317,20 @@ class EntitlementProvider extends ChangeNotifier {
     } catch (error) {
       final isDefinitiveRejection =
           ApiException.errorCodeOf(error) == verificationFailedErrorCode;
-      // A definitive server rejection cannot succeed on retry, so finish it;
-      // transport and other verification failures stay unfinished for
-      // redelivery.
-      _setErrorFrom(
-        error,
-        kind: isDefinitiveRejection
-            ? EntitlementProviderErrorKind.verificationFailed
-            : null,
-      );
+      if (isAutomaticRestore) {
+        SeqLogger.warning(
+          'EntitlementProvider: automatic verification failed: $error',
+        );
+      } else {
+        _setErrorFrom(
+          error,
+          kind: isDefinitiveRejection
+              ? EntitlementProviderErrorKind.verificationFailed
+              : null,
+        );
+      }
+      // Finish a definitive server rejection; transport and other verification
+      // failures stay unfinished so the next login's restore retries them.
       if (isDefinitiveRejection) {
         await _subscriptionService.completePurchase(purchase);
       }
