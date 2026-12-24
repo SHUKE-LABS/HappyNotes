@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.2 … v2.30.0 (2026-12-24)
+## v2.30.3 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
 
 ### Fixes
 - fix: stop sending edited note text to the remote log server (#268)
+- fix: re-verify store purchases on login (#263) (#269)
 
 ### Other Changes
 - Remove profile avatar feature (#261)
