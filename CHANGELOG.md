@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.30.13 … v2.30.0 (2026-12-24)
+## v2.31.0 … v2.30.0 (2026-12-24)
 
 ### Features
 - feat: conditionally require password for account deletion (#259)
+- feat: check for remote changes when the app resumes (#283) (#287)
 
 ### Fixes
 - fix: stop sending edited note text to the remote log server (#268)
