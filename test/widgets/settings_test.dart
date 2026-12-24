@@ -84,8 +84,7 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
       false;
 
   @override
-  Future<bool> deleteAccount({String? password, String? idToken}) async =>
-      false;
+  Future<bool> deleteAccount({String? password}) async => false;
 
   @override
   Future<void> logout() async {
@@ -715,10 +714,13 @@ void main() {
 
     testWidgets('opens the account deletion flow from Settings',
         (tester) async {
+      final accountApi = _FakeAccountApi(
+        user: _settingsUser(emailVerified: true),
+      );
       await tester.pumpWidget(
         ChangeNotifierProvider<AuthProvider>.value(
           value: StubAuthProvider(),
-          child: const MaterialApp(home: Settings()),
+          child: MaterialApp(home: Settings(accountApi: accountApi)),
         ),
       );
       await tester.pumpAndSettle();

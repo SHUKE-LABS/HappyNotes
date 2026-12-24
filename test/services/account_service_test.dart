@@ -20,7 +20,7 @@ class FakeAccountApi extends AccountApi {
   bool googleLoginShouldFail = false;
   bool appleLoginShouldFail = false;
   Map<String, dynamic>? appleLoginRequest;
-  Map<String, dynamic>? deleteConfirmation;
+  String? deletePassword;
   bool deleteAccountShouldFail = false;
 
   @override
@@ -78,8 +78,8 @@ class FakeAccountApi extends AccountApi {
   }
 
   @override
-  Future<Response> deleteAccount(Map<String, dynamic> confirmation) async {
-    deleteConfirmation = Map<String, dynamic>.from(confirmation);
+  Future<Response> deleteAccount({String? password}) async {
+    deletePassword = password;
     return Response<dynamic>(
       requestOptions: RequestOptions(path: '/Account/DeleteAccount'),
       data: deleteAccountShouldFail
@@ -287,16 +287,16 @@ void main() {
         () async {
       await accountService.deleteAccount(password: 'correct-password');
 
-      expect(
-          fakeAccountApi.deleteConfirmation, {'password': 'correct-password'});
+      expect(fakeAccountApi.deletePassword, 'correct-password');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('accessToken'), 'stored-token');
     });
 
-    test('deleteAccount sends only a Google ID token', () async {
-      await accountService.deleteAccount(idToken: 'fresh-id-token');
+    test('deleteAccount sends no credentials for a passwordless account',
+        () async {
+      await accountService.deleteAccount();
 
-      expect(fakeAccountApi.deleteConfirmation, {'idToken': 'fresh-id-token'});
+      expect(fakeAccountApi.deletePassword, isNull);
     });
 
     test('deleteAccount preserves the token when the API rejects confirmation',

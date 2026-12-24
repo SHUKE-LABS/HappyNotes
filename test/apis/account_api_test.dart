@@ -6,8 +6,10 @@ import 'package:happy_notes/exceptions/api_exception.dart';
 class _RecordingDio implements Dio {
   String? requestedPath;
   dynamic postedData;
+  dynamic deletedData;
   Options? postedOptions;
   int postCalls = 0;
+  int deleteCalls = 0;
   dynamic responseData = {'successful': true};
 
   @override
@@ -20,6 +22,18 @@ class _RecordingDio implements Dio {
       return Future.value(
         Response<dynamic>(
           requestOptions: RequestOptions(path: requestedPath!, method: 'POST'),
+          data: responseData,
+        ),
+      );
+    }
+    if (invocation.memberName == #delete) {
+      deleteCalls++;
+      requestedPath = invocation.positionalArguments.single as String;
+      deletedData = invocation.namedArguments[#data];
+      return Future.value(
+        Response<dynamic>(
+          requestOptions:
+              RequestOptions(path: requestedPath!, method: 'DELETE'),
           data: responseData,
         ),
       );
@@ -73,5 +87,25 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('deletes without a request body when no password is supplied', () async {
+    final dio = _RecordingDio();
+
+    await AccountApi(dio: dio).deleteAccount();
+
+    expect(dio.deleteCalls, 1);
+    expect(dio.requestedPath, '/Account/DeleteAccount');
+    expect(dio.deletedData, isNull);
+  });
+
+  test('sends only the password for password-account deletion', () async {
+    final dio = _RecordingDio();
+
+    await AccountApi(dio: dio).deleteAccount(password: 'correct-password');
+
+    expect(dio.deleteCalls, 1);
+    expect(dio.requestedPath, '/Account/DeleteAccount');
+    expect(dio.deletedData, {'password': 'correct-password'});
   });
 }

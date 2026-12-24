@@ -237,13 +237,13 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> deleteAccount({String? password, String? idToken}) async {
+  Future<bool> deleteAccount({String? password}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      await _accountService.deleteAccount(password: password, idToken: idToken);
+      await _accountService.deleteAccount(password: password);
     } catch (e) {
       _error = e.toString();
       _isLoading = false;

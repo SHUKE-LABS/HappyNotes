@@ -425,7 +425,8 @@ class SettingsState extends State<Settings> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (context) => const DeleteAccountPage()),
+                        builder: (context) =>
+                            DeleteAccountPage(accountApi: _accountApi)),
                   );
                 },
               ),

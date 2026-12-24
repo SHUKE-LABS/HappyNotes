@@ -262,8 +262,7 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
       false;
 
   @override
-  Future<bool> deleteAccount({String? password, String? idToken}) async =>
-      false;
+  Future<bool> deleteAccount({String? password}) async => false;
 
   @override
   Future<void> logout() async {}

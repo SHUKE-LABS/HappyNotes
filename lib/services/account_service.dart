@@ -65,21 +65,9 @@ class AccountService {
     return apiResult;
   }
 
-  Future<dynamic> deleteAccount({String? password, String? idToken}) async {
-    final confirmation = <String, dynamic>{};
-    if (password != null && password.isNotEmpty) {
-      confirmation['password'] = password;
-    }
-    if (idToken != null && idToken.isNotEmpty) {
-      confirmation['idToken'] = idToken;
-    }
-
-    if (confirmation.length != 1) {
-      throw ArgumentError(
-          'Exactly one account deletion confirmation is required');
-    }
-
-    final apiResult = (await _accountApi.deleteAccount(confirmation)).data;
+  Future<dynamic> deleteAccount({String? password}) async {
+    final apiResult =
+        (await _accountApi.deleteAccount(password: password)).data;
     if (apiResult['successful']) {
       return apiResult;
     }

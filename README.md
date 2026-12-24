@@ -93,7 +93,7 @@ This feature is currently only available on Web, maybe later it will be opened t
 
 ### Account deletion
 
-Signed-in users can permanently delete their account and notes from **Settings -> Delete account**. For Google accounts, the flow asks for a fresh Google sign-in. Copies already posted to Telegram, Mastodon, Fanfou, or Ember are not removed.
+Signed-in users can permanently delete their account and notes from **Settings -> Delete account**. Accounts with a password must enter it again; Google- or Apple-only accounts only need the final confirmation. Deleting the account does not cancel an App Store or Google Play subscription, and copies already posted to Telegram, Mastodon, Fanfou, or Ember are not removed.
 
 For Google Play's **Delete account URL** field, use:
 
