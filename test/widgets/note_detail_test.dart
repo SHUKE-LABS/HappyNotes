@@ -653,6 +653,161 @@ void main() {
     expect(find.byType(NoteEdit), findsOneWidget);
   });
 
+  group('back guard compares with the last fetched or saved values', () {
+    final editor = find.byKey(const ValueKey<String>('e2e-note-editor'));
+    final saveButton = find.byKey(const ValueKey<String>('e2e-note-save'));
+    final privacyButton =
+        find.byKey(const ValueKey<String>('e2e-note-privacy'));
+    final markdownButton = find.text('M↓');
+
+    setUp(() => UserSession().id = 7);
+
+    tearDown(() {
+      UserSession().id = null;
+      fakeDio.putError = null;
+    });
+
+    /// Pushes the page, already editing [fetched], over a host page.
+    Future<void> openEditor(WidgetTester tester, Note fetched) async {
+      final provider = _BehaviorNotesProvider(fetched);
+      final linkedProvider = _NoopLinkedNotesProvider();
+      addTearDown(provider.dispose);
+      addTearDown(linkedProvider.dispose);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<NotesProvider>.value(value: provider),
+            ChangeNotifierProvider<LinkedNotesProvider>.value(
+              value: linkedProvider,
+            ),
+          ],
+          child: const MaterialApp(home: Scaffold(body: Text('host page'))),
+        ),
+      );
+      unawaited(
+        Navigator.of(tester.element(find.text('host page'))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => NoteDetail(
+              note: fetched,
+              enterEditing: true,
+              fromDetailPage: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(editor, findsOneWidget);
+    }
+
+    /// Saves [content]; the server answers with [response].
+    Future<void> save(
+      WidgetTester tester,
+      String content, {
+      required Note response,
+    }) async {
+      fakeDio.putResponse = {'successful': true, 'data': _noteJson(response)};
+      await tester.enterText(editor, content);
+      await tester.tap(saveButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(NoteEdit), findsNothing);
+    }
+
+    Future<void> reopenEditor(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.edit));
+      await tester.pumpAndSettle();
+      expect(editor, findsOneWidget);
+    }
+
+    Future<void> tapAndSettle(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> expectBackAsks(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved changes'), findsOneWidget);
+      expect(find.byType(NoteDetail), findsOneWidget);
+    }
+
+    Future<void> expectBackCloses(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved changes'), findsNothing);
+      expect(find.byType(NoteDetail), findsNothing);
+      expect(find.text('host page'), findsOneWidget);
+    }
+
+    testWidgets('asks when a saved edit is changed back to the fetched text',
+        (tester) async {
+      await openEditor(tester, _testNote(content: 'A'));
+      await save(tester, 'B', response: _testNote(content: 'B'));
+      await reopenEditor(tester);
+      await tester.enterText(editor, 'A');
+
+      await expectBackAsks(tester);
+    });
+
+    testWidgets('closes when nothing changed after a save', (tester) async {
+      await openEditor(tester, _testNote(content: 'A'));
+      await save(tester, 'B', response: _testNote(content: 'B'));
+      await reopenEditor(tester);
+
+      await expectBackCloses(tester);
+    });
+
+    testWidgets('uses the submitted settings when the server returns others',
+        (tester) async {
+      await openEditor(tester, _testNote(content: 'A'));
+      await save(
+        tester,
+        'B',
+        response: _testNote(content: 'B', isMarkdown: true),
+      );
+      await reopenEditor(tester);
+      // The title shows the editor's settings: still public without Markdown.
+      expect(find.text('Public'), findsOneWidget);
+
+      await expectBackCloses(tester);
+    });
+
+    for (final MapEntry(key: name, value: button) in {
+      'private': privacyButton,
+      'Markdown': markdownButton,
+    }.entries) {
+      testWidgets('asks when only the $name setting changed', (tester) async {
+        await openEditor(tester, _testNote());
+        await tapAndSettle(tester, button);
+
+        await expectBackAsks(tester);
+      });
+
+      testWidgets('closes when the $name setting was changed and set back',
+          (tester) async {
+        await openEditor(tester, _testNote());
+        final title = find.text('Public');
+        expect(title, findsOneWidget);
+        await tapAndSettle(tester, button);
+        expect(title, findsNothing);
+        await tapAndSettle(tester, button);
+        expect(title, findsOneWidget);
+
+        await expectBackCloses(tester);
+      });
+    }
+
+    testWidgets('asks after a failed save', (tester) async {
+      await openEditor(tester, _testNote(content: 'A'));
+      fakeDio.putError = Exception('timeout');
+      await tester.enterText(editor, 'B');
+      await tapAndSettle(tester, saveButton);
+      expect(editor, findsOneWidget);
+
+      await expectBackAsks(tester);
+    });
+  });
+
   testWidgets('published time re-renders when timezone data becomes ready',
       (tester) async {
     TimezoneHelper.resetForTesting();
