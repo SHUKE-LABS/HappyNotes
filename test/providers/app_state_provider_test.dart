@@ -97,8 +97,8 @@ class MockMemoriesProvider extends Mock implements MemoriesProvider {
       );
 
   @override
-  Future<void> refreshMemories() => super.noSuchMethod(
-        Invocation.method(#refreshMemories, []),
+  Future<void> loadMemories() => super.noSuchMethod(
+        Invocation.method(#loadMemories, []),
         returnValue: Future.value(),
       );
 }
@@ -234,7 +234,7 @@ void main() {
 
         // Explicitly mock all provider refresh methods
         when(mockSearchProvider.refreshSearch()).thenAnswer((_) async {});
-        when(mockMemoriesProvider.refreshMemories()).thenAnswer((_) async {});
+        when(mockMemoriesProvider.loadMemories()).thenAnswer((_) async {});
         when(mockTrashProvider.refresh()).thenAnswer((_) async {});
 
         await appStateProvider.refreshAllData();
@@ -243,7 +243,7 @@ void main() {
         verify(mockNotesService.myLatest(10, 1)).called(1);
         // Verify other providers were called
         verify(mockSearchProvider.refreshSearch()).called(1);
-        verify(mockMemoriesProvider.refreshMemories()).called(1);
+        verify(mockMemoriesProvider.loadMemories()).called(1);
         verify(mockTrashProvider.refresh()).called(1);
       });
 

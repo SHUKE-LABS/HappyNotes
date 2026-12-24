@@ -38,8 +38,8 @@ abstract class NoteListProvider extends AuthAwareProvider {
 
   int _totalNotes = 0;
 
-  /// Changes when the list is cleared, so that a request made for the old list
-  /// leaves the new one alone.
+  /// Changes when the list is cleared or swapped, so that a request or change
+  /// made for the old list leaves the new one alone.
   int _listGeneration = 0;
 
   // Read pageSize dynamically from AppConfig so setting changes take effect
@@ -288,6 +288,16 @@ abstract class NoteListProvider extends AuthAwareProvider {
   void applyLocalChange({required int totalNotes, List<Note>? notes}) {
     _totalNotes = totalNotes;
     if (notes != null) _notes = notes;
+    notifyListeners();
+  }
+
+  /// Show [notes], a list that the subclass keeps itself. Undoing a change to
+  /// the previous list then leaves this one alone.
+  @protected
+  void showList(List<Note> notes) {
+    _listGeneration++;
+    _notes = notes;
+    _totalNotes = notes.length;
     notifyListeners();
   }
 

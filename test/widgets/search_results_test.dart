@@ -50,11 +50,10 @@ class _NoopMemoriesProvider extends MemoriesProvider {
   _NoopMemoriesProvider() : super(NotesService());
 
   @override
-  Future<void> setCurrentDate(String dateString) async {}
+  void setCurrentDate(String dateString) {}
 
   @override
-  Future<void> loadMemoriesForDate(String dateString,
-      {bool forceRefresh = false}) async {}
+  Future<void> loadMemoriesForDate(String dateString) async {}
 }
 
 void _expectDesktopPagination(WidgetTester tester) {
