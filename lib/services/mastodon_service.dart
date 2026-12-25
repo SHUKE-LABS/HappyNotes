@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -36,7 +37,7 @@ class MastodonService {
     application ??=
         await _mastodonApplicationService.createApplication(instanceUrl);
     var clientId = application.clientId;
-    var state = Random.secure().nextInt(1000000).toString();
+    final state = _generateState();
 
     await _mastodonUserAccountService.setState(state);
 
@@ -52,6 +53,13 @@ class MastodonService {
 
     await openUrl(authUrl);
     return await waitForAuthorization();
+  }
+
+  /// The API's anonymous callback identifies the user by this value alone, so it
+  /// must be unguessable. 24 bytes encode to base64url without `=` padding.
+  static String _generateState() {
+    final random = Random.secure();
+    return base64Url.encode(List<int>.generate(24, (_) => random.nextInt(256)));
   }
 
   @visibleForTesting
