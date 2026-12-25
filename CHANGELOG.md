@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.32.0 (2026-12-25)
+
+### Features
+- feat: request a password reset from the login page (#290) (#293)
+
 ## v2.31.2 … v2.30.0 (2026-12-24)
 
 ### Features
