@@ -522,4 +522,21 @@
   ,"noLinkedImportAccounts": "没有已关联的饭否或 Mastodon 账号"
   ,"linkImportAccountHint": "请先在快乐笔记应用中关联饭否或 Mastodon 账号。"
   ,"failedToLoadImportAccounts": "无法加载已关联的账号。"
+  ,"addMemoryHint": "这条笔记会记在 {date}，而不是今天。保存时可选择几点。"
+  ,"@addMemoryHint": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
+  ,"commentHint": "这是一条写在今天的新笔记。开头的 {noteLink} 把它和刚才那条笔记连在一起，请保留。"
+  ,"@commentHint": {
+    "placeholders": {
+      "noteLink": {
+        "type": "String"
+      }
+    }
+  }
+  ,"gotIt": "知道了"
 }

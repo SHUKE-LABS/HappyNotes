@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +17,7 @@ import '../components/note_edit.dart';
 import '../components/hour_picker_dialog.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
+import 'new_note_hint.dart';
 
 class NewNote extends StatefulWidget {
   final bool isPrivate;
@@ -22,12 +25,16 @@ class NewNote extends StatefulWidget {
   final String? initialTag;
   final VoidCallback? onSaveSuccessInMainMenu;
 
+  /// Explains the way this composer was opened, until the user dismisses it.
+  final NewNoteHint? hint;
+
   const NewNote({
     Key? key,
     required this.isPrivate,
     this.initialTag,
     this.date,
     this.onSaveSuccessInMainMenu,
+    this.hint,
   }) : super(key: key);
 
   @override
@@ -40,6 +47,7 @@ class NewNoteState extends State<NewNote> {
   late NoteModel noteModel;
   bool isSaving = false;
   bool _draftLoaded = false;
+  bool _showHint = false;
 
   /// Whether this composer may write or clear the single stored draft.
   /// A composer opened with an initial tag owns it only when no draft was
@@ -64,6 +72,7 @@ class NewNoteState extends State<NewNote> {
     _draftCheck = _loadDraft();
     noteModel.addListener(_onNoteModelChanged);
     _draftService.addListener(_onDraftCleared);
+    _loadHint();
   }
 
   @override
@@ -71,6 +80,16 @@ class NewNoteState extends State<NewNote> {
     noteModel.removeListener(_onNoteModelChanged);
     _draftService.removeListener(_onDraftCleared);
     super.dispose();
+  }
+
+  Future<void> _loadHint() async {
+    final show = await widget.hint?.shouldShow() ?? false;
+    if (show && mounted) setState(() => _showHint = true);
+  }
+
+  void _dismissHint() {
+    setState(() => _showHint = false);
+    widget.hint?.dismiss();
   }
 
   void _onDraftCleared() {
@@ -286,9 +305,24 @@ class NewNoteState extends State<NewNote> {
               ),
               body: Padding(
                 padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
-                child: NoteEdit(
-                  onSubmit: _floatingActionButtonOnPressed,
-                  isSaving: isSaving,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Column(
+                    children: [
+                      if (_showHint)
+                        NewNoteHintBanner(
+                          text: _getHintText(context, widget.hint!),
+                          maxHeight:
+                              _getHintMaxHeight(context, constraints.maxHeight),
+                          onDismiss: _dismissHint,
+                        ),
+                      Expanded(
+                        child: NoteEdit(
+                          onSubmit: _floatingActionButtonOnPressed,
+                          isSaving: isSaving,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -303,12 +337,28 @@ class NewNoteState extends State<NewNote> {
     if (widget.date == null) {
       return l10n.privateNoteTitle(visibility, markdown);
     }
-    final locale = Localizations.localeOf(context).toString();
-    final date = DateFormatHelper.format(
-      widget.date!,
-      locale,
-      UserDateFormat.newNoteDate,
-    );
-    return l10n.privateNoteOnDate(visibility, markdown, date);
+    return l10n.privateNoteOnDate(visibility, markdown, _formatDate(context));
+  }
+
+  String _formatDate(BuildContext context) => DateFormatHelper.format(
+        widget.date!,
+        Localizations.localeOf(context).toString(),
+        UserDateFormat.newNoteDate,
+      );
+
+  String _getHintText(BuildContext context, NewNoteHint hint) => switch (hint) {
+        NewNoteHint.addMemory =>
+          context.l10n.addMemoryHint(_formatDate(context)),
+        NewNoteHint.comment => context.l10n.commentHint(widget.initialTag!),
+      };
+
+  /// What is left of [available] once the toolbar and three lines of text fit.
+  double _getHintMaxHeight(BuildContext context, double available) {
+    const toolbar = 40.0;
+    const editorPaddingAndBorder = 32.0;
+    final style = Theme.of(context).textTheme.bodyLarge!;
+    final fontSize = MediaQuery.textScalerOf(context).scale(style.fontSize!);
+    final line = (fontSize * style.height!).ceilToDouble();
+    return math.max(0, available - toolbar - editorPaddingAndBorder - 3 * line);
   }
 }
