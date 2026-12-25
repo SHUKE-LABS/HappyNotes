@@ -45,8 +45,9 @@ class HappyDialog extends StatelessWidget {
               const SizedBox(height: 18),
               Flexible(child: content),
               const SizedBox(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
                 children: actions,
               ),
             ],

@@ -13,6 +13,7 @@ class FakeNotesDio implements Dio {
   Object? putError;
   String? lastGetPath;
   Options? lastGetOptions;
+  Object? lastPutData;
 
   @override
   noSuchMethod(Invocation invocation) {
@@ -37,6 +38,7 @@ class FakeNotesDio implements Dio {
       ));
     }
     if (invocation.memberName == #put) {
+      lastPutData = invocation.namedArguments[#data];
       if (putError != null) return Future<Response>.error(putError!);
       return Future.value(Response(
         requestOptions: RequestOptions(path: path, method: 'PUT'),

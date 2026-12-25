@@ -240,8 +240,9 @@ class MockNotesService extends _i1.Mock implements _i5.NotesService {
     int? noteId,
     String? content,
     bool? isPrivate,
-    bool? isMarkdown,
-  ) =>
+    bool? isMarkdown, {
+    required int? baseVersion,
+  }) =>
       (super.noSuchMethod(
         Invocation.method(
           #update,
@@ -251,6 +252,7 @@ class MockNotesService extends _i1.Mock implements _i5.NotesService {
             isPrivate,
             isMarkdown,
           ],
+          {#baseVersion: baseVersion},
         ),
         returnValue: _i6.Future<_i3.Note?>.value(),
       ) as _i6.Future<_i3.Note?>);

@@ -143,7 +143,12 @@ class NotesService {
   // update a note and get the updated note
   /// Returns the updated [Note], or `null` if the server reports a duplicate
   /// (unchanged) request — meaning no actual update took place.
-  Future<Note?> update(int noteId, String content, bool isPrivate, bool isMarkdown) async {
+  ///
+  /// [baseVersion] is the version of the note that the edit started from. If the
+  /// note has another version by now, the server saves nothing and answers with
+  /// [AppConfig.noteChangedErrorCode].
+  Future<Note?> update(int noteId, String content, bool isPrivate, bool isMarkdown,
+      {required int baseVersion}) async {
     SeqLogger.info(
         'NotesService.update called: noteId=$noteId, content length=${content.length}, isPrivate=$isPrivate, isMarkdown=$isMarkdown');
 
@@ -152,6 +157,7 @@ class NotesService {
       'content': content,
       'isPrivate': isPrivate,
       'isMarkdown': isMarkdown,
+      'baseVersion': baseVersion,
     };
 
     var apiResult = (await NotesApi.update(params)).data;

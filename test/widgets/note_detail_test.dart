@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +12,9 @@ import 'package:get_it/get_it.dart';
 import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/note.dart';
+import 'package:happy_notes/exceptions/api_exception.dart';
 import 'package:happy_notes/generated/app_localizations.dart';
+import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/providers/linked_notes_provider.dart';
 import 'package:happy_notes/providers/notes_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
@@ -76,8 +79,9 @@ class _ControlledNotesService extends NotesService {
     int noteId,
     String content,
     bool isPrivate,
-    bool isMarkdown,
-  ) async {
+    bool isMarkdown, {
+    required int baseVersion,
+  }) async {
     updatedContents.add(content);
     return null;
   }
@@ -94,13 +98,105 @@ class _PendingSaveNotesService extends NotesService {
     int noteId,
     String content,
     bool isPrivate,
-    bool isMarkdown,
-  ) {
+    bool isMarkdown, {
+    required int baseVersion,
+  }) {
     submitted
         .add((content: content, isPrivate: isPrivate, isMarkdown: isMarkdown));
     // Created here, not in setUp, so that pumping the tester runs its callbacks.
     save = Completer<Note?>();
     return save.future;
+  }
+}
+
+/// Keeps one note like the server does: an update that is based on another
+/// version fails with error 118, unless it changes nothing.
+class _VersionedNotesService extends NotesService {
+  _VersionedNotesService(this.stored);
+
+  Note stored;
+  final List<({String content, bool isPrivate, int baseVersion})> updates = [];
+  final List<({String content, bool isPrivate, bool isMarkdown})> creates = [];
+
+  /// The next updates take one of these each and run it when they arrive.
+  final List<void Function()> beforeUpdates = [];
+
+  /// The next update fails, before or after it was stored.
+  bool failUpdate = false;
+  bool loseUpdateResponse = false;
+  bool failGet = false;
+  bool failCreate = false;
+
+  /// When set, requests of this kind wait for it.
+  Completer<void>? updateGate;
+  Completer<void>? createGate;
+
+  static int versionOf(Note note) =>
+      max(note.updatedAt ?? 0, note.deletedAt ?? 0);
+
+  void change({String? content, bool? isPrivate, bool toTrash = false}) {
+    final version = versionOf(stored) + 100;
+    stored = stored.copyWith(
+      content: content,
+      isPrivate: isPrivate,
+      updatedAt: toTrash ? null : version,
+      deletedAt: toTrash ? version : null,
+    );
+  }
+
+  @override
+  Future<Note> get(int noteId) async {
+    if (failGet) throw Exception('get failed');
+    return stored;
+  }
+
+  @override
+  Future<Note?> update(
+    int noteId,
+    String content,
+    bool isPrivate,
+    bool isMarkdown, {
+    required int baseVersion,
+  }) async {
+    updates.add(
+        (content: content, isPrivate: isPrivate, baseVersion: baseVersion));
+    await updateGate?.future;
+    if (beforeUpdates.isNotEmpty) beforeUpdates.removeAt(0)();
+    if (failUpdate) {
+      failUpdate = false;
+      throw Exception('update failed');
+    }
+    final isChanged = content != stored.content ||
+        isPrivate != stored.isPrivate ||
+        isMarkdown != stored.isMarkdown;
+    if (isChanged) {
+      if (baseVersion != versionOf(stored)) {
+        throw ApiException({
+          'successful': false,
+          'errorCode': 118,
+          'message': 'Note has changed',
+        });
+      }
+      change(content: content, isPrivate: isPrivate);
+      stored = stored.copyWith(isMarkdown: isMarkdown);
+    }
+    if (loseUpdateResponse) {
+      loseUpdateResponse = false;
+      throw Exception('response lost');
+    }
+    return stored;
+  }
+
+  @override
+  Future<Note> post(NoteModel noteModel) async {
+    creates.add((
+      content: noteModel.content,
+      isPrivate: noteModel.isPrivate,
+      isMarkdown: noteModel.isMarkdown,
+    ));
+    await createGate?.future;
+    if (failCreate) throw Exception('create failed');
+    return _testNote(id: 99, content: noteModel.content);
   }
 }
 
@@ -1401,6 +1497,427 @@ void main() {
       expect(find.text('Note successfully updated.'), findsOneWidget);
       expect(find.byType(NoteView), findsOneWidget);
     });
+  });
+
+  group('note changed on another device', () {
+    final editor = find.byKey(const ValueKey<String>('e2e-note-editor'));
+    final saveButton = find.byKey(const ValueKey<String>('e2e-note-save'));
+    final dialog = find.text('Note changed elsewhere');
+    final changedText = find.textContaining('was changed on another device');
+    final trashText = find.textContaining('was moved to the trash');
+    final publicWarning = find.textContaining('makes it public');
+    final saveAsNew = find.text('Save as new note');
+    final overwrite = find.text('Overwrite');
+    final cancel = find.text('Cancel');
+
+    late _VersionedNotesService server;
+
+    setUp(() {
+      server = _VersionedNotesService(_testNote(content: 'A', updatedAt: 100));
+      GetIt.instance.unregister<NotesService>();
+      GetIt.instance.registerSingleton<NotesService>(server);
+      UserSession().id = 7;
+    });
+
+    tearDown(() => UserSession().id = null);
+
+    Future<EditDraft?> storedEdit() =>
+        GetIt.instance<DraftService>().loadEditDraft(userId: 7, noteId: 42);
+
+    String editorText(WidgetTester tester) =>
+        tester.widget<TextField>(editor).controller!.text;
+
+    List<int> sentVersions() =>
+        [for (final update in server.updates) update.baseVersion];
+
+    /// The save button shows an endless spinner while the dialog is open, so
+    /// `pumpAndSettle` cannot be used.
+    Future<void> pumpAnimations(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    Future<void> tap(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await pumpAnimations(tester);
+    }
+
+    /// Pushes the page, already in the editor, over a host page.
+    Future<void> open(
+      WidgetTester tester, {
+      bool fromDetailPage = true,
+      Locale locale = const Locale('en'),
+    }) async {
+      final provider = NotesProvider(server);
+      final linkedProvider = _NoopLinkedNotesProvider();
+      addTearDown(provider.dispose);
+      addTearDown(linkedProvider.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          key: UniqueKey(),
+          providers: [
+            ChangeNotifierProvider<NotesProvider>.value(value: provider),
+            ChangeNotifierProvider<LinkedNotesProvider>.value(
+              value: linkedProvider,
+            ),
+          ],
+          child: MaterialApp(
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: Text('host page')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(tester.element(find.text('host page'))).push(
+          MaterialPageRoute<void>(
+            builder: (_) => NoteDetail(
+              noteId: 42,
+              enterEditing: true,
+              fromDetailPage: fromDetailPage,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(editor, findsOneWidget);
+    }
+
+    Future<void> tapSave(WidgetTester tester) async {
+      // A message covers the button until it disappears.
+      while (find.byType(SnackBar).evaluate().isNotEmpty) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tap(tester, saveButton);
+    }
+
+    Future<void> save(WidgetTester tester, String content) async {
+      await tester.enterText(editor, content);
+      await tapSave(tester);
+    }
+
+    /// Opens the note, changes it elsewhere and saves [content].
+    Future<void> openConflict(
+      WidgetTester tester, {
+      String content = 'mine',
+      bool fromDetailPage = true,
+    }) async {
+      await open(tester, fromDetailPage: fromDetailPage);
+      server.change(content: 'theirs');
+      await save(tester, content);
+      expect(dialog, findsOneWidget);
+    }
+
+    /// The editor is usable, the edit is stored on [baseVersion], and Back asks.
+    Future<void> expectEditKept(
+      WidgetTester tester, {
+      String content = 'mine',
+      int baseVersion = 100,
+    }) async {
+      expect(dialog, findsNothing);
+      expect(editorText(tester), content);
+      expect((await storedEdit())?.content, content);
+      expect((await storedEdit())?.baseVersion, baseVersion);
+      // No spinner is left behind.
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved changes'), findsOneWidget);
+      await tap(tester, cancel);
+      expect(editorText(tester), content);
+    }
+
+    testWidgets('each save sends the version it is based on', (tester) async {
+      server.stored = _testNote(content: 'A');
+      await open(tester);
+      await save(tester, 'B');
+      await tap(tester, find.byIcon(Icons.edit));
+      await save(tester, 'C');
+
+      expect(sentVersions(), [0, 100]);
+      expect(server.stored.content, 'C');
+      expect(dialog, findsNothing);
+    });
+
+    testWidgets('a restored draft sends its stored version', (tester) async {
+      await open(tester);
+      await tester.enterText(editor, 'mine');
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      server.change(content: 'theirs');
+
+      await open(tester);
+      expect(editorText(tester), 'mine');
+      await tapSave(tester);
+
+      expect(sentVersions(), [100]);
+      expect(dialog, findsOneWidget);
+    });
+
+    for (final fromDetailPage in [true, false]) {
+      testWidgets(
+          'save as new note, opened from '
+          '${fromDetailPage ? 'the detail page' : 'a list'}', (tester) async {
+        await open(tester, fromDetailPage: fromDetailPage);
+        await tap(tester, find.text('M↓'));
+        server.change(content: 'theirs', isPrivate: true);
+        await save(tester, 'mine');
+        await tap(tester, saveAsNew);
+
+        expect(server.creates,
+            [(content: 'mine', isPrivate: false, isMarkdown: true)]);
+        expect(server.updates, hasLength(1));
+        expect(server.stored.content, 'theirs');
+        expect(find.text('Note saved successfully.'), findsOneWidget);
+        expect(editor, findsNothing);
+        expect(tester.widget<NoteView>(find.byType(NoteView)).note,
+            same(server.stored));
+        expect(find.text('Private'), findsOneWidget);
+        expect(await storedEdit(), isNull);
+
+        // The next edit starts from the version that is shown.
+        await tap(tester, find.byIcon(Icons.edit));
+        expect(editorText(tester), 'theirs');
+        await save(tester, 'later');
+        expect(sentVersions(), [100, 200]);
+        expect(server.stored.content, 'later');
+        expect(server.stored.isPrivate, isTrue);
+      });
+    }
+
+    testWidgets('text typed while the new note is created is kept',
+        (tester) async {
+      await openConflict(tester);
+      server.createGate = Completer<void>();
+      await tap(tester, saveAsNew);
+      await tester.enterText(editor, 'mine and more');
+      server.createGate!.complete();
+      await pumpAnimations(tester);
+
+      expect(server.creates.single.content, 'mine');
+      await expectEditKept(tester, content: 'mine and more');
+      await tapSave(tester);
+      expect(sentVersions(), [100, 100]);
+      expect(dialog, findsOneWidget);
+    });
+
+    testWidgets('leaving while the new note is created removes the draft',
+        (tester) async {
+      await openConflict(tester);
+      server.createGate = Completer<void>();
+      await tap(tester, saveAsNew);
+      await tester.pumpWidget(const SizedBox());
+      server.createGate!.complete();
+      await pumpAnimations(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(await storedEdit(), isNull);
+    });
+
+    testWidgets('overwrite saves once more with the fetched version',
+        (tester) async {
+      await openConflict(tester);
+      expect(changedText, findsOneWidget);
+      expect(publicWarning, findsNothing);
+      await tap(tester, overwrite);
+
+      expect(sentVersions(), [100, 200]);
+      expect(server.stored.content, 'mine');
+      expect(server.creates, isEmpty);
+      expect(find.text('Note successfully updated.'), findsOneWidget);
+      expect(editor, findsNothing);
+      expect(await storedEdit(), isNull);
+      expect(coordinator.notifyCalls, 1);
+    });
+
+    testWidgets('overwrite asks again after another change', (tester) async {
+      await openConflict(tester);
+      server.beforeUpdates.add(() => server.change(content: 'theirs again'));
+      await tap(tester, overwrite);
+      expect(dialog, findsOneWidget);
+      expect(server.stored.content, 'theirs again');
+
+      await tap(tester, overwrite);
+      expect(dialog, findsNothing);
+      expect(sentVersions(), [100, 200, 300]);
+      expect(server.stored.content, 'mine');
+    });
+
+    testWidgets('a note in the trash cannot be overwritten', (tester) async {
+      await open(tester);
+      server.change(isPrivate: true, toTrash: true);
+      await save(tester, 'mine');
+
+      expect(trashText, findsOneWidget);
+      expect(changedText, findsNothing);
+      expect(publicWarning, findsNothing);
+      expect(overwrite, findsNothing);
+
+      await tap(tester, saveAsNew);
+      expect(server.creates.single.content, 'mine');
+      expect(find.text('You are viewing a deleted note'), findsOneWidget);
+    });
+
+    testWidgets('warns when overwriting makes a private note public',
+        (tester) async {
+      await open(tester);
+      server.change(isPrivate: true);
+      await save(tester, 'mine');
+      expect(publicWarning, findsOneWidget);
+
+      await tap(tester, overwrite);
+      expect(server.stored.isPrivate, isFalse);
+    });
+
+    for (final MapEntry(key: name, value: dismiss)
+        in <String, Future<void> Function(WidgetTester)>{
+      'Cancel': (tester) => tester.tap(cancel),
+      'a tap outside': (tester) => tester.tapAt(const Offset(5, 5)),
+      'Back': (tester) => tester.binding.handlePopRoute(),
+    }.entries) {
+      testWidgets('$name keeps the edit and the next save asks again',
+          (tester) async {
+        await openConflict(tester);
+        await dismiss(tester);
+        await pumpAnimations(tester);
+        await expectEditKept(tester);
+
+        await tapSave(tester);
+        expect(dialog, findsOneWidget);
+        expect(sentVersions(), [100, 100]);
+        expect(server.stored.content, 'theirs');
+      });
+    }
+
+    testWidgets('a failed create keeps the edit', (tester) async {
+      await openConflict(tester);
+      server.failCreate = true;
+      await tap(tester, saveAsNew);
+      expect(find.textContaining('create failed'), findsOneWidget);
+      await expectEditKept(tester);
+    });
+
+    testWidgets('a failed overwrite keeps the edit', (tester) async {
+      await openConflict(tester);
+      server.failUpdate = true;
+      await tap(tester, overwrite);
+      expect(find.textContaining('update failed'), findsOneWidget);
+      await expectEditKept(tester);
+
+      await tapSave(tester);
+      expect(dialog, findsOneWidget);
+      expect(sentVersions(), [100, 200, 100]);
+    });
+
+    testWidgets('a failed fetch after the conflict keeps the edit',
+        (tester) async {
+      await open(tester);
+      server
+        ..change(content: 'theirs')
+        ..failGet = true;
+      await save(tester, 'mine');
+      expect(find.textContaining('get failed'), findsOneWidget);
+      await expectEditKept(tester);
+    });
+
+    testWidgets('a failed save that was stored is no conflict for a later edit',
+        (tester) async {
+      await open(tester);
+      server.loseUpdateResponse = true;
+      await save(tester, 'B');
+      await save(tester, 'C');
+
+      expect(dialog, findsNothing);
+      expect(sentVersions(), [100, 100, 200]);
+      expect(server.stored.content, 'C');
+      expect(editor, findsNothing);
+      expect(await storedEdit(), isNull);
+    });
+
+    testWidgets('a failed save that was stored, then a change elsewhere, asks',
+        (tester) async {
+      await open(tester);
+      server.loseUpdateResponse = true;
+      await save(tester, 'B');
+      server.change(content: 'theirs');
+      await save(tester, 'C');
+
+      expect(dialog, findsOneWidget);
+      expect(server.stored.content, 'theirs');
+    });
+
+    testWidgets('a failed overwrite that was stored is no conflict',
+        (tester) async {
+      await openConflict(tester);
+      server.loseUpdateResponse = true;
+      await tap(tester, overwrite);
+      expect(server.stored.content, 'mine');
+      await save(tester, 'mine 2');
+
+      expect(dialog, findsNothing);
+      expect(sentVersions(), [100, 200, 100, 300]);
+      expect(server.stored.content, 'mine 2');
+    });
+
+    testWidgets('asks when the note changes again during the automatic retry',
+        (tester) async {
+      await open(tester);
+      server.loseUpdateResponse = true;
+      await save(tester, 'B');
+
+      // The first request of this save is the conflict, the second the retry.
+      server.beforeUpdates
+          .addAll([() {}, () => server.change(content: 'theirs')]);
+      await save(tester, 'C');
+
+      expect(dialog, findsOneWidget);
+      expect(sentVersions(), [100, 100, 200]);
+      await tap(tester, overwrite);
+      expect(sentVersions(), [100, 100, 200, 300]);
+      expect(server.stored.content, 'C');
+    });
+
+    testWidgets('no dialog appears after the user has left', (tester) async {
+      await open(tester);
+      server
+        ..change(content: 'theirs')
+        ..updateGate = Completer<void>();
+      await save(tester, 'mine');
+      await tester.binding.handlePopRoute();
+      await pumpAnimations(tester);
+      await tester.tap(find.text('Yes'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(NoteDetail), findsOneWidget);
+
+      // The page is still in its exit animation.
+      server.updateGate!.complete();
+      await pumpAnimations(tester);
+      expect(find.byType(NoteDetail), findsNothing);
+      expect(dialog, findsNothing);
+      expect(server.updates, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (locale, title) in [
+      (const Locale('en'), 'Note changed elsewhere'),
+      (const Locale('zh'), '笔记已在别处更改'),
+    ]) {
+      testWidgets('the dialog fits a small phone in $locale', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 568));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await open(tester, locale: locale);
+        server.change(isPrivate: true);
+        await save(tester, 'mine');
+
+        expect(find.text(title), findsOneWidget);
+        expect(find.byType(TextButton), findsNWidgets(3));
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('published time re-renders when timezone data becomes ready',

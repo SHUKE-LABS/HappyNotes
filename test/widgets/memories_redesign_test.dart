@@ -208,8 +208,9 @@ class _MemoryNotesService extends NotesService {
     int noteId,
     String content,
     bool isPrivate,
-    bool isMarkdown,
-  ) async {
+    bool isMarkdown, {
+    required int baseVersion,
+  }) async {
     return updatedNote;
   }
 }

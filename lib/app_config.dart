@@ -213,6 +213,9 @@ class AppConfig {
   // duplicate request error, which shouldn't bother to show anything
   static int quietErrorCode = 105;
 
+  /// The note has changed since the version that an update is based on.
+  static const int noteChangedErrorCode = 118;
+
   static String get timezone {
     final override = _overrides[AppConstants.timezone];
     if (override != null) return override;
