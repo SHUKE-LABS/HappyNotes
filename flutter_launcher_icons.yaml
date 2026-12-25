@@ -1,8 +1,6 @@
-# dart run flutter_launcher_icons
-#
-# Then run `git checkout ios/Runner.xcodeproj/project.pbxproj`: 0.14.4 sets
-# ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS to "AppIcon"
-# there, and that must stay YES.
+# Regenerate with:
+#   dart run flutter_launcher_icons && perl -pi -e 's/(GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = )AppIcon;/$1YES;/' ios/Runner.xcodeproj/project.pbxproj
+# The second command repairs the one Xcode setting that 0.14.4 overwrites.
 #
 # The PNG inputs are 1024 px renders of assets/icon/source/*.svg:
 # app_icon.png from app-icon.svg, foreground.png from adaptive-foreground.svg.
