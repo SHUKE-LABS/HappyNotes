@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/entities/user.dart';
 import 'package:happy_notes/screens/settings/change_password_page.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
+
+import '../test_helpers/fake_notes_dio.dart';
+import '../test_helpers/seq_logger_setup.dart';
 
 class _FakeProfileController extends ProfileController {
   User? user;
@@ -41,6 +45,8 @@ User _user({bool hasPassword = true}) {
 }
 
 void main() {
+  setUpAll(setupSeqLoggerForTesting);
+
   testWidgets('shows the profile loading state', (tester) async {
     final loadingController = _FakeProfileController()..loading = true;
     await tester.pumpWidget(
@@ -107,5 +113,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Password changed successfully!'), findsOneWidget);
+  });
+
+  testWidgets('keeps the password page open when the API rejects the change',
+      (tester) async {
+    final dio = FakeNotesDio()
+      ..getResponse = {'successful': true, 'data': _user().toJson()}
+      ..postResponse = {
+        'successful': false,
+        'errorCode': 108,
+        'message': 'Old password is incorrect',
+      };
+    final controller = ProfileController(accountApi: AccountApi(dio: dio));
+    await tester.pumpWidget(
+      MaterialApp(home: ProfilePage(controller: controller)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Change Password'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'wrong-password');
+    await tester.enterText(fields.at(1), 'new-password');
+    await tester.enterText(fields.at(2), 'new-password');
+    await tester.tap(find.text('Update Password'));
+    // Past the route and snackbar animations, before the snackbar times out.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(ChangePasswordPage), findsOneWidget);
+    expect(find.text('Password changed successfully!'), findsNothing);
+    expect(
+      find.text('Failed to change password. Please check current password.'),
+      findsOneWidget,
+    );
+    String textOf(int index) =>
+        tester.widget<TextFormField>(fields.at(index)).controller!.text;
+    expect(textOf(0), 'wrong-password');
+    expect(textOf(1), 'new-password');
+    expect(textOf(2), 'new-password');
   });
 }

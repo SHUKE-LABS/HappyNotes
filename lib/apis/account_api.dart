@@ -75,12 +75,15 @@ class AccountApi {
     }
   }
 
-  Future<Response> changePassword(
+  /// Throws [ApiException] when the API rejects the change, which it reports
+  /// as HTTP 200 with `successful: false`.
+  Future<void> changePassword(
       String currentPassword, String newPassword) async {
-    return await _dio.post('/account/changePassword', data: {
+    final response = await _dio.post('/account/changePassword', data: {
       'CurrentPassword': currentPassword,
       'NewPassword': newPassword,
     });
+    _throwUnlessSuccessful(response.data);
   }
 
   Future<void> sendVerificationEmail() async {
