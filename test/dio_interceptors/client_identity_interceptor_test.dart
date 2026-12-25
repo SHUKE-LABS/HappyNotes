@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/dio_interceptors/client_identity_interceptor.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -26,7 +27,8 @@ PackageInfo _packageInfo() {
 
 Future<RequestOptions> _runInterceptor(
     ClientIdentityInterceptor interceptor) async {
-  final options = RequestOptions(path: '/test', method: 'GET');
+  final options = RequestOptions(
+      baseUrl: AppConfig.apiBaseUrl, path: '/test', method: 'GET');
   final handler = _CapturingRequestHandler();
   interceptor.onRequest(options, handler);
   return handler.completed.future;

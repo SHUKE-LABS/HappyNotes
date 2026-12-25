@@ -8,6 +8,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/apis/account_api.dart';
+import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/dio_interceptors/auth_interceptor.dart';
 import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/screens/account/forgot_password.dart';
@@ -94,7 +95,7 @@ void main() {
       ..registerSingleton<AccountService>(accountService)
       ..unregister<GoogleAuthService>()
       ..registerSingleton<GoogleAuthService>(googleAuthService);
-    final dio = Dio(BaseOptions(baseUrl: 'https://api.example.com'))
+    final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl))
       ..httpClientAdapter = adapter
       ..interceptors.add(AuthInterceptor());
     getIt
