@@ -2,11 +2,12 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.35.0 … v2.34.0 (2026-12-26)
+## v2.36.0 … v2.34.0 (2026-12-26)
 
 ### Features
 - feat: show more days and more text on the Memories tab (#308) (#309)
 - feat: one labelled, translucent add-note button on every page (#310) (#313)
+- feat: explain Add Memory and Add Comment on first use (#311) (#314)
 
 ## v2.33.3 … v2.32.0 (2026-12-25)
 
