@@ -73,7 +73,7 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
-  flutter_launcher_icons: ^0.13.1
+  flutter_launcher_icons: ^0.14.4
   cider: ^0.2.7
   mockito: ^5.4.4
   build_runner: ^2.4.11
