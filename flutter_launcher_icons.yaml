@@ -1,23 +1,28 @@
-# flutter pub run flutter_launcher_icons
+# dart run flutter_launcher_icons
+#
+# Then run `git checkout ios/Runner.xcodeproj/project.pbxproj`: 0.14.4 sets
+# ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS to "AppIcon"
+# there, and that must stay YES.
+#
+# The PNG inputs are 1024 px renders of assets/icon/source/*.svg:
+# app_icon.png from app-icon.svg, foreground.png from adaptive-foreground.svg.
 flutter_launcher_icons:
-  image_path: "assets/icon/ic_launcher.png"
+  image_path: "assets/icon/app_icon.png"
 
   android: "launcher_icon"
-  # image_path_android: "assets/icon/icon.png"
   min_sdk_android: 21 # android min sdk min:16, default 21
-  # adaptive_icon_background: "assets/icon/background.png"
-  # adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_background: "#FF7A45"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0
 
-  ios: false
-  # image_path_ios: "assets/icon/icon.png"
-  remove_alpha_channel_ios: true
+  ios: true
   remove_alpha_ios: true
 
   web:
     generate: true
     image_path: "assets/icon/app_icon.png"
-    background_color: "#6349de"
-    theme_color: "#6349de"
+    background_color: "#FF7A45"
+    theme_color: "#FF7A45"
 
   windows:
     generate: true
