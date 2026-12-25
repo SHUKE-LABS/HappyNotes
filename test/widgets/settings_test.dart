@@ -89,6 +89,10 @@ class StubAuthProvider extends ChangeNotifier implements AuthProvider {
       false;
 
   @override
+  Future<void> changePassword(
+      String currentPassword, String newPassword) async {}
+
+  @override
   Future<bool> deleteAccount({String? password}) async => false;
 
   @override

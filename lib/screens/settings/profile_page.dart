@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:happy_notes/screens/settings/change_password_page.dart';
@@ -14,7 +15,9 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => controller ?? ProfileController(),
+      create: (context) =>
+          controller ??
+          ProfileController(authProvider: context.read<AuthProvider>()),
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.l10n.profile),

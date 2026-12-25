@@ -75,15 +75,21 @@ class AccountApi {
     }
   }
 
+  /// Changes the password and ends the user's other sessions. Returns the new
+  /// token for this device, or null when the API is too old to end sessions.
+  ///
   /// Throws [ApiException] when the API rejects the change, which it reports
   /// as HTTP 200 with `successful: false`.
-  Future<void> changePassword(
+  Future<String?> changePassword(
       String currentPassword, String newPassword) async {
     final response = await _dio.post('/account/changePassword', data: {
       'CurrentPassword': currentPassword,
       'NewPassword': newPassword,
+      'EndOtherSessions': true,
     });
     _throwUnlessSuccessful(response.data);
+    final data = response.data['data'];
+    return data is Map ? data['token'] as String? : null;
   }
 
   Future<void> sendVerificationEmail() async {

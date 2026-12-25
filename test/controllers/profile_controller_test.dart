@@ -3,6 +3,7 @@ import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 
 import '../test_helpers/fake_notes_dio.dart';
+import '../test_helpers/fake_password_auth_provider.dart';
 import '../test_helpers/seq_logger_setup.dart';
 
 /// The real ProfileController and AccountApi on a fake Dio, past the profile
@@ -20,7 +21,11 @@ Future<ProfileController> _loadedController(
       },
     }
     ..postResponse = changePasswordResponse;
-  final controller = ProfileController(accountApi: AccountApi(dio: dio));
+  final accountApi = AccountApi(dio: dio);
+  final controller = ProfileController(
+    accountApi: accountApi,
+    authProvider: FakePasswordAuthProvider(accountApi),
+  );
   await pumpEventQueue();
 
   expect(controller.currentUser?.username, 'shuke');

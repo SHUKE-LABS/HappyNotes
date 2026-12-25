@@ -23,6 +23,9 @@ class AccountService {
   /// Whether the running settings request gets a 401, or null when none runs.
   Future<bool>? _settingsRejected;
 
+  /// Completes when the running password change ends. Null when none runs.
+  Future<void>? _passwordChange;
+
   AccountService({
     required AccountApi accountApi,
     required UserSettingsService userSettingsService,
@@ -82,6 +85,28 @@ class AccountService {
     throw ApiException(apiResult);
   }
 
+  /// Changes the password, which ends the user's other sessions, and stores
+  /// the token that replaces the current one. Returns that token, or null when
+  /// none was stored.
+  Future<String?> changePassword(
+      String currentPassword, String newPassword) async {
+    final int? userId = UserSession().id;
+    final done = Completer<void>();
+    _passwordChange = done.future;
+    try {
+      final String? token =
+          await _accountApi.changePassword(currentPassword, newPassword);
+      if (token == null || token.isEmpty) return null;
+      // The user can log out or switch accounts while the request runs.
+      if (_sessionToken == null || UserSession().id != userId) return null;
+      await _storeToken(token, loadSettings: false);
+      return token;
+    } finally {
+      _passwordChange = null;
+      done.complete();
+    }
+  }
+
   Future<dynamic> register(
       String username, String email, String password) async {
     var params = {'username': username, 'email': email, 'password': password};
@@ -94,10 +119,16 @@ class AccountService {
     return apiResult;
   }
 
-  Future<dynamic> _refreshToken() async {
+  Future<dynamic> _refreshToken(String currentToken) async {
     try {
       var apiResponse = (await _accountApi.refreshToken()).data;
       if (apiResponse['successful']) {
+        // A logout or a password change ends the session of [currentToken].
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getString(_tokenKey) != currentToken) {
+          SeqLogger.info('Discarded a refreshed token for an earlier session');
+          return;
+        }
         await _storeToken(apiResponse['data']['token'], loadSettings: false);
         SeqLogger.info('Token refreshed successfully');
       } else {
@@ -127,8 +158,10 @@ class AccountService {
       await _userSettingsService.clearPersistedSettings();
     }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_baseUrlKey, AppConfig.apiBaseUrl);
+    // The token goes first: setString updates the cache at once, so requests
+    // use the new token while the base URL is still being written.
     await prefs.setString(_tokenKey, token);
+    await prefs.setString(_baseUrlKey, AppConfig.apiBaseUrl);
     try {
       if (loadSettings) {
         await setUserSession(token: token);
@@ -185,6 +218,8 @@ class AccountService {
   Future<void> _announceSessionEnd(String token) async {
     // Other requests can get their 401 before the settings request does.
     if (await (_settingsRejected ?? Future<bool>.value(false))) return;
+    // A password change ends the session of the token that it replaces.
+    await _passwordChange;
     // An earlier session or a token that was refreshed since does not count.
     if (token == _sessionToken) _sessionEnded.add(null);
   }
@@ -246,7 +281,7 @@ class AccountService {
             SeqLogger.info(
                 'AccountService.getToken: Token needs refresh (${remainingTime.inDays} days remaining) - starting fire-and-forget refresh');
             // Fire-and-forget refresh for all platforms - cleaner and faster
-            _refreshTokenFireAndForget();
+            _refreshTokenFireAndForget(token);
           } else {
             SeqLogger.info(
                 'AccountService.getToken: Token is fresh, no refresh needed');
@@ -267,7 +302,7 @@ class AccountService {
 
   /// Fire-and-forget token refresh for all platforms
   /// This method starts token refresh in background without blocking the caller
-  void _refreshTokenFireAndForget() {
+  void _refreshTokenFireAndForget(String currentToken) {
     if (_refreshTokenInFlight != null) {
       return;
     }
@@ -275,7 +310,7 @@ class AccountService {
     // Use unawaited to explicitly indicate this is fire-and-forget
     // ignore: unawaited_futures
     _refreshTokenInFlight =
-        _refreshToken().timeout(const Duration(seconds: 30)).then(
+        _refreshToken(currentToken).timeout(const Duration(seconds: 30)).then(
       (value) {
         SeqLogger.info(
             'AccountService: Fire-and-forget token refresh completed successfully');

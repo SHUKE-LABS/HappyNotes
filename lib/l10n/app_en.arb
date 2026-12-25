@@ -99,6 +99,7 @@
   "newPassword": "New Password",
   "confirmNewPassword": "Confirm New Password",
   "updatePassword": "Update Password",
+  "changePasswordSignsOutOtherDevices": "Changing your password signs out your other devices.",
   "addAccount": "Get an API key",
   "apiKey": "{service} API Key",
   "syncMode": "Sync mode",
