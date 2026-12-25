@@ -32,6 +32,16 @@ class Util {
     return error?.toString() ?? fallback;
   }
 
+  /// How long ago [time] was, for example "5 min ago".
+  static String formatRelativeTime(DateTime time, AppLocalizations l10n) {
+    final diff = DateTime.now().difference(time);
+    if (diff.inSeconds < 60) return l10n.justNow;
+    if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours);
+    if (diff.inDays == 1) return l10n.yesterday;
+    return l10n.daysAgo(diff.inDays);
+  }
+
   static void showAlert(BuildContext context, String title, String message) {
     showDialog(
       context: context,

@@ -324,6 +324,7 @@
   "pleaseWriteSomething": "请输入内容",
   "failedToSaveNote": "保存笔记失败",
   "draftRestoredFrom": "草稿已恢复（{time}）",
+  "editRestoredNoteChanged": "草稿已恢复（{time}）。开始这次编辑后，笔记已被更改。",
   "justNow": "刚刚",
   "minutesAgo": "{minutes} 分钟前",
   "hoursAgo": "{hours} 小时前",

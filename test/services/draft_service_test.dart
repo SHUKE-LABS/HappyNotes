@@ -128,6 +128,107 @@ void main() {
     });
   });
 
+  group('unsaved edits', () {
+    Future<void> saveEdit(String content, {int userId = 1, int noteId = 42}) =>
+        service.saveEditDraft(
+          userId: userId,
+          noteId: noteId,
+          content: content,
+          isPrivate: true,
+          isMarkdown: false,
+          baseVersion: 100,
+        );
+
+    Future<String?> loadEdit({int userId = 1, int noteId = 42}) async =>
+        (await service.loadEditDraft(userId: userId, noteId: noteId))?.content;
+
+    test('keep every stored value', () async {
+      await saveEdit('edit');
+
+      final edit = await service.loadEditDraft(userId: 1, noteId: 42);
+      expect(edit?.content, 'edit');
+      expect(edit?.isPrivate, isTrue);
+      expect(edit?.isMarkdown, isFalse);
+      expect(edit?.baseVersion, 100);
+      expect(DateTime.now().difference(edit!.savedAt).inMinutes, 0);
+    });
+
+    test('are kept apart by user, by note and from the new-note draft',
+        () async {
+      await save('new note');
+      await saveEdit('user 1, note 42');
+      await saveEdit('user 1, note 43', noteId: 43);
+      await saveEdit('user 2, note 42', userId: 2);
+
+      await service.clearEditDraft(userId: 1, noteId: 42);
+
+      expect(await loadEdit(), isNull);
+      expect(await loadEdit(noteId: 43), 'user 1, note 43');
+      expect(await loadEdit(userId: 2), 'user 2, note 42');
+      expect(await loadAs(1), 'new note');
+    });
+
+    test('only the latest pending save of a note is written', () async {
+      await Future.wait(<Future<void>>[
+        saveEdit('older'),
+        saveEdit('other note', noteId: 43),
+        saveEdit('newer'),
+      ]);
+
+      expect(await loadEdit(), 'newer');
+      expect(await loadEdit(noteId: 43), 'other note');
+    });
+
+    test('clearing drops a pending save', () async {
+      await Future.wait(<Future<void>>[
+        saveEdit('edit'),
+        service.clearEditDraft(userId: 1, noteId: 42),
+      ]);
+
+      expect(await storedKeys(), isEmpty);
+    });
+
+    test('an unreadable entry is removed', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'happy_notes_edit_draft_1_42': 'not json',
+        // Readable as a draft, but without the version.
+        'happy_notes_edit_draft_1_43': _storedDraft('no version'),
+      });
+
+      expect(await loadEdit(), isNull);
+      expect(await loadEdit(noteId: 43), isNull);
+      expect(await storedKeys(), isEmpty);
+    });
+
+    test('do not tell listeners, which would reset the new-note page',
+        () async {
+      int calls = 0;
+      service.addListener(() => calls++);
+
+      await saveEdit('edit');
+      await loadEdit();
+      await service.clearEditDraft(userId: 1, noteId: 42);
+
+      expect(calls, 0);
+    });
+
+    test('clearing all drafts removes only those of that user', () async {
+      await save('new note');
+      await saveEdit('edit of 42');
+      await saveEdit('edit of 43', noteId: 43);
+      await saveEdit('from user 2', userId: 2);
+      await saveEdit('from user 11', userId: 11);
+      final Future<void> pendingSave = saveEdit('pending', noteId: 44);
+
+      await Future.wait(<Future<void>>[pendingSave, service.clearAllDrafts(1)]);
+
+      expect(await storedKeys(), <String>{
+        'happy_notes_edit_draft_2_42',
+        'happy_notes_edit_draft_11_42',
+      });
+    });
+  });
+
   test('without a user, nothing is read, written or removed', () async {
     final Map<String, Object> stored = <String, Object>{
       'happy_notes_draft': _storedDraft('old draft'),

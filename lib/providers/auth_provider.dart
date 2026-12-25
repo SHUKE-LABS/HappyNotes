@@ -222,10 +222,10 @@ class AuthProvider with ChangeNotifier {
 
     if (userId != null) {
       try {
-        await _draftService.clearDraft(userId: userId);
+        await _draftService.clearAllDrafts(userId);
       } catch (e, stackTrace) {
         SeqLogger.warning(
-          'Account deletion succeeded, but removing its draft failed: $e',
+          'Account deletion succeeded, but removing its drafts failed: $e',
           e,
           stackTrace,
         );
