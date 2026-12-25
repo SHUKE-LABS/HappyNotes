@@ -3,6 +3,7 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/components/tag_cloud.dart';
 import 'package:happy_notes/screens/components/controllers/tag_cloud_controller.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
+import 'package:happy_notes/screens/components/shared_fab.dart';
 import 'package:happy_notes/screens/tag_notes/tag_notes.dart';
 import 'package:happy_notes/dependency_injection.dart';
 import 'package:happy_notes/l10n/localizations.dart';
@@ -118,7 +119,12 @@ class MyTagsPageState extends State<MyTagsPage> {
       onRefresh: _loadTags,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          SharedFab.listClearance + MediaQuery.paddingOf(context).bottom,
+        ),
         child: TagCloud(
           tagData: _tagData!,
           onTagTap: _onTagTap,

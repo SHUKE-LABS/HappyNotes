@@ -5,6 +5,12 @@ import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
 
 class PaginationControls extends StatefulWidget {
+  /// The buttons and the space around them. An add button that floats over the
+  /// page moves up by this much, so that it does not cover them.
+  static const double height = _buttonHeight + 2 * _padding;
+  static const double _buttonHeight = 42;
+  static const double _padding = 8;
+
   final int currentPage;
   final int totalPages;
   final Function(int) navigateToPage;
@@ -71,7 +77,7 @@ class PaginationControlsState extends State<PaginationControls> {
         onLongPress: _showPageSelector,
         child: SizedBox(
           width: 120,
-          height: 42,
+          height: PaginationControls._buttonHeight,
           child: ElevatedButton(
             onPressed: onPressed,
             style: ElevatedButton.styleFrom(
@@ -146,7 +152,7 @@ class PaginationControlsState extends State<PaginationControls> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(8.0),
+          padding: const EdgeInsets.all(PaginationControls._padding),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

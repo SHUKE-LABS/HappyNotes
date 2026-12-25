@@ -7,6 +7,7 @@ import 'package:happy_notes/screens/components/shared_fab.dart';
 import '../new_note/new_note.dart';
 import 'linked_notes.dart';
 import 'markdown_body_here.dart';
+import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 
 class NoteView extends StatefulWidget {
@@ -61,36 +62,37 @@ class NoteViewState extends State<NoteView> {
                   linkedNotes: const [],
                   parentNote: widget.note,
                 ),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: SharedFab.listClearance),
+                ),
               ],
             ),
             Positioned(
               right: 16,
               bottom: 16,
-              child: Opacity(
-                opacity: 0.85,
-                child: SharedFab(
-                  icon: Icons.edit_outlined,
-                  isPrivate: widget.note.isPrivate,
-                  busy: false,
-                  mini: false,
-                  onPressed: () async {
-                    final navigator = Navigator.of(context);
-                    final linkedNotesProvider =
-                        context.read<LinkedNotesProvider>();
-                    final newNote = await navigator.push(
-                      MaterialPageRoute(
-                        builder: (context) => NewNote(
-                          isPrivate: widget.note.isPrivate,
-                          initialTag: '@${widget.note.id}',
-                        ),
+              child: SharedFab(
+                icon: Icons.add,
+                label: context.l10n.addComment,
+                isPrivate: widget.note.isPrivate,
+                busy: false,
+                mini: false,
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  final linkedNotesProvider =
+                      context.read<LinkedNotesProvider>();
+                  final newNote = await navigator.push(
+                    MaterialPageRoute(
+                      builder: (context) => NewNote(
+                        isPrivate: widget.note.isPrivate,
+                        initialTag: '@${widget.note.id}',
                       ),
-                    );
-                    if (newNote != null && mounted) {
-                      linkedNotesProvider.addLinkedNote(
-                          widget.note.id, newNote);
-                    }
-                  },
-                ),
+                    ),
+                  );
+                  if (newNote != null && mounted) {
+                    linkedNotesProvider.addLinkedNote(
+                        widget.note.id, newNote);
+                  }
+                },
               ),
             ),
           ],

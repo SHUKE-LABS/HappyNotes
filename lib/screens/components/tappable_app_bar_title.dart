@@ -23,7 +23,7 @@ class TappableAppBarTitle extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min, // Prevent Row from expanding
         children: [
-          Text(title),
+          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.all(4),

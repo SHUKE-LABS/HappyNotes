@@ -3,6 +3,7 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/screens/search/search_results_page.dart';
 import 'package:happy_notes/screens/memories/memories_on_day.dart';
 import 'package:happy_notes/screens/components/create_note_fab.dart';
+import 'package:happy_notes/screens/components/shared_fab.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_theme.dart';
 import '../../widgets/state_message.dart';
@@ -122,6 +123,7 @@ class SearchTabState extends State<SearchTab> {
             const SizedBox(height: 24),
             Expanded(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: SharedFab.listClearance),
                 child: Opacity(
                   opacity: 0.6,
                   child: StateMessage(

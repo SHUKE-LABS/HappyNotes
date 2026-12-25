@@ -175,6 +175,7 @@ class TrashBinPageState extends State<TrashBinPage> {
           child: NoteList(
             groupedNotes: trashProvider.groupedNotes,
             showDateHeader: true,
+            bottomClearance: 0,
             callbacks: ListItemCallbacks<Note>(
               onTap: _openNote,
               onDoubleTap: _openNote,

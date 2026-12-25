@@ -135,6 +135,8 @@
   "previousDay": "前一天",
   "nextDay": "后一天",
   "addMemory": "添加回忆",
+  "newNote": "新笔记",
+  "addComment": "添加评论",
   "dayNoteCount": "{count, plural, other {{count} 条笔记}}",
   "@dayNoteCount": {
     "placeholders": {
