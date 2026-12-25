@@ -3,8 +3,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../services/seq_logger.dart';
 import '../utils/client_platform.dart';
+import 'happy_notes_origin.dart';
 
-/// Adds the client identity required by the API request log.
+/// Adds the client identity required by the API request log. Requests to other
+/// servers are passed on unchanged.
 class ClientIdentityInterceptor extends Interceptor {
   final Future<PackageInfo> Function() _packageInfoLoader;
   final String _platform;
@@ -21,6 +23,10 @@ class ClientIdentityInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (!isHappyNotesRequest(options)) {
+      return handler.next(options);
+    }
+
     options.headers['X-Client-Platform'] = _platform;
 
     try {
