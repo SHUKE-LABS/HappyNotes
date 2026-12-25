@@ -5,6 +5,7 @@ import '../../models/note_model.dart';
 import '../../providers/linked_notes_provider.dart';
 import 'package:happy_notes/screens/components/shared_fab.dart';
 import '../new_note/new_note.dart';
+import '../new_note/new_note_hint.dart';
 import 'linked_notes.dart';
 import 'markdown_body_here.dart';
 import '../../l10n/localizations.dart';
@@ -85,6 +86,7 @@ class NoteViewState extends State<NoteView> {
                       builder: (context) => NewNote(
                         isPrivate: widget.note.isPrivate,
                         initialTag: '@${widget.note.id}',
+                        hint: NewNoteHint.comment,
                       ),
                     ),
                   );

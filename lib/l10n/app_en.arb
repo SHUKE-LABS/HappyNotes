@@ -577,4 +577,21 @@
   ,"noLinkedImportAccounts": "No linked Fanfou or Mastodon accounts"
   ,"linkImportAccountHint": "Link a Fanfou or Mastodon account in the Happy Notes app first."
   ,"failedToLoadImportAccounts": "Could not load linked accounts."
+  ,"addMemoryHint": "This note will be saved on {date}, not today. You choose the hour when you save."
+  ,"@addMemoryHint": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
+  ,"commentHint": "This is a new note for today. {noteLink} at the start links it to the note you were reading, so keep it in the text."
+  ,"@commentHint": {
+    "placeholders": {
+      "noteLink": {
+        "type": "String"
+      }
+    }
+  }
+  ,"gotIt": "Got it"
 }

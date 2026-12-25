@@ -16,6 +16,7 @@ import '../../utils/util.dart';
 import '../account/user_session.dart';
 import '../../entities/note.dart';
 import '../new_note/new_note.dart';
+import '../new_note/new_note_hint.dart';
 import '../note_detail/note_detail.dart';
 import '../components/note_list/note_list.dart';
 import '../components/note_list/note_list_callbacks.dart';
@@ -115,7 +116,11 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
     final newNote = await Navigator.push<Note>(
       context,
       MaterialPageRoute(
-        builder: (context) => NewNote(isPrivate: true, date: widget.date),
+        builder: (context) => NewNote(
+          isPrivate: true,
+          date: widget.date,
+          hint: _isToday() ? null : NewNoteHint.addMemory,
+        ),
       ),
     );
     if (newNote != null && mounted) {
