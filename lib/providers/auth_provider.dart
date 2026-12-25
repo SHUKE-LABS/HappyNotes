@@ -193,6 +193,17 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  /// Changes the password and signs out the user's other devices. The user
+  /// stays signed in here. Throws when the change fails.
+  Future<void> changePassword(
+      String currentPassword, String newPassword) async {
+    final String? newToken =
+        await _accountService.changePassword(currentPassword, newPassword);
+    if (newToken == null) return;
+    _token = newToken;
+    notifyListeners();
+  }
+
   Future<bool> deleteAccount({String? password}) async {
     // Logout clears the session, and it can change while the request runs.
     final int? userId = UserSession().id;

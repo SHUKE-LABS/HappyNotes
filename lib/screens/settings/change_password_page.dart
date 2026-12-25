@@ -132,7 +132,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   return null;
                 },
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 16),
+              Text(l10n.changePasswordSignsOutOtherDevices),
+              const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _isChangingPassword ? null : _submitChangePassword,
                 child: _isChangingPassword

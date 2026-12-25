@@ -22,6 +22,8 @@ import 'package:happy_notes/screens/account/login.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/main_menu.dart';
 import 'package:happy_notes/screens/new_note/new_note.dart';
+import 'package:happy_notes/screens/settings/change_password_page.dart';
+import 'package:happy_notes/screens/settings/profile_page.dart';
 import 'package:happy_notes/services/client_version_update_service.dart';
 import 'package:happy_notes/widgets/client_version_update_dialog.dart';
 import 'package:happy_notes/widgets/session_ended_dialog.dart';
@@ -55,12 +57,16 @@ class _FakeServer implements HttpClientAdapter {
   /// The token that the next sign-in returns.
   String? loginToken;
 
+  /// Every request, in the order sent.
+  final List<RequestOptions> requests = <RequestOptions>[];
+
   /// Answers per path. A path without one gets the default answer.
   final Map<String, Future<ResponseBody> Function()> answers = <String, Future<ResponseBody> Function()>{};
 
   @override
   Future<ResponseBody> fetch(
       RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    requests.add(options);
     final answer = answers[options.uri.path];
     if (answer != null) return answer();
 
@@ -187,7 +193,7 @@ void main() {
   }
 
   AuthProvider auth(WidgetTester tester) =>
-      Provider.of<AuthProvider>(tester.element(find.byType(HappyNotesApp)), listen: false);
+      Provider.of<AuthProvider>(tester.element(find.byType(HappyNotesApp, skipOffstage: false)), listen: false);
 
   testWidgets('several 401 responses show one dialog and still reach their callers', (tester) async {
     await openApp(tester);
@@ -366,6 +372,126 @@ void main() {
     expect(find.byType(Login), findsOneWidget);
     expect(dialog, findsNothing);
     expect(await storedToken(), isNull);
+  });
+
+  group('a password change', () {
+    const note = <String, dynamic>{
+      'id': 1,
+      'userId': 7,
+      'content': 'a note on Home',
+      'isPrivate': true,
+      'isLong': false,
+      'isMarkdown': false,
+      'createdAt': 1700000000,
+      'tags': <String>[],
+    };
+    late String newToken;
+
+    Future<ResponseBody> success(Object? data) async =>
+        _json(200, <String, dynamic>{'successful': true, 'data': data});
+
+    NavigatorState navigator(WidgetTester tester) => tester.state<NavigatorState>(find.byType(Navigator).first);
+
+    /// Opens Profile and submits the change-password page.
+    Future<void> changePassword(WidgetTester tester, Future<ResponseBody> Function() answer) async {
+      newToken = _tokenFor(7, 'after password change');
+      server.answers['/notes/myLatest/${AppConfig.pageSize}/1'] = () => success(<String, dynamic>{
+            'dataList': <dynamic>[note],
+            'totalCount': 1,
+          });
+      server.answers['/account/myInformation'] = () => success(<String, dynamic>{
+            'username': 'user7',
+            'email': 'user7@example.com',
+            'hasPassword': true,
+            'createdAt': 0,
+          });
+      server.answers['/account/changePassword'] = answer;
+      await openApp(tester);
+      expect(find.text('a note on Home'), findsOneWidget);
+
+      unawaited(navigator(tester).push(MaterialPageRoute<void>(builder: (_) => const ProfilePage())));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Change Password'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'current-password');
+      await tester.enterText(fields.at(1), 'new-password');
+      await tester.enterText(fields.at(2), 'new-password');
+      server.requests.clear();
+      await tester.tap(find.text('Update Password'));
+      // Past the route and snackbar animations, before the snackbar times out.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<void> expectCurrentToken(WidgetTester tester, String expected) async {
+      expect(await storedToken(), expected);
+      expect(auth(tester).token, expected);
+      unawaited(send('/checked'));
+      await tester.pumpAndSettle();
+      expect(server.requests.last.uri.path, '/checked');
+      expect(server.requests.last.headers['Authorization'], 'Bearer $expected');
+    }
+
+    testWidgets('continues with the returned token and keeps Home', (tester) async {
+      await changePassword(tester, () {
+        server.endedTokens.add(token);
+        return success(<String, dynamic>{'token': newToken});
+      });
+
+      expect(server.requests.single.data, <String, dynamic>{
+        'CurrentPassword': 'current-password',
+        'NewPassword': 'new-password',
+        'EndOtherSessions': true,
+      });
+      expect(find.text('Password changed successfully!'), findsWidgets);
+      navigator(tester).popUntil((route) => route.isFirst);
+      await tester.pumpAndSettle();
+      expect(find.byType(Login), findsNothing);
+      expect(find.text('a note on Home'), findsOneWidget);
+      expect(server.requests, hasLength(1), reason: 'Home must not reload');
+      await expectCurrentToken(tester, newToken);
+      expect(dialog, findsNothing);
+    });
+
+    testWidgets('keeps the token when the API returns none', (tester) async {
+      await changePassword(tester, () => success(null));
+
+      expect(find.text('Password changed successfully!'), findsWidgets);
+      await expectCurrentToken(tester, token);
+    });
+
+    testWidgets('keeps the token and shows the error when it fails', (tester) async {
+      await changePassword(
+          tester, () async => _json(200, <String, dynamic>{'successful': false, 'data': null}));
+
+      expect(find.byType(ChangePasswordPage), findsOneWidget);
+      expect(find.text('Failed to change password. Please check current password.'), findsOneWidget);
+      await expectCurrentToken(tester, token);
+    });
+
+    testWidgets('shows no dialog for a 401 that arrives before its answer', (tester) async {
+      final answer = Completer<ResponseBody>();
+      await changePassword(tester, () => answer.future);
+
+      server.endedTokens.add(token);
+      final status = send('/checked');
+      await tester.pump(const Duration(seconds: 1));
+      expect(await status, 401);
+      expect(dialog, findsNothing);
+
+      answer.complete(await success(<String, dynamic>{'token': newToken}));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      await expectCurrentToken(tester, newToken);
+    });
+
+    testWidgets('shows the dialog when its own session has ended', (tester) async {
+      await changePassword(tester, () async => _json(401, <String, dynamic>{}));
+
+      expect(dialog, findsOneWidget);
+      expect(await storedToken(), token);
+    });
   });
 
   testWidgets('a forced update is not covered or closed', (tester) async {

@@ -104,6 +104,10 @@ class _FakeAuthProvider extends ChangeNotifier implements AuthProvider {
   }
 
   @override
+  Future<void> changePassword(
+      String currentPassword, String newPassword) async {}
+
+  @override
   Future<bool> deleteAccount({String? password}) async => false;
 
   @override

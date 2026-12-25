@@ -7,6 +7,7 @@ import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 
 import '../test_helpers/fake_notes_dio.dart';
+import '../test_helpers/fake_password_auth_provider.dart';
 import '../test_helpers/seq_logger_setup.dart';
 
 class _FakeProfileController extends ProfileController {
@@ -124,7 +125,11 @@ void main() {
         'errorCode': 108,
         'message': 'Old password is incorrect',
       };
-    final controller = ProfileController(accountApi: AccountApi(dio: dio));
+    final accountApi = AccountApi(dio: dio);
+    final controller = ProfileController(
+      accountApi: accountApi,
+      authProvider: FakePasswordAuthProvider(accountApi),
+    );
     await tester.pumpWidget(
       MaterialApp(home: ProfilePage(controller: controller)),
     );

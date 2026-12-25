@@ -24,6 +24,14 @@ class FakeAccountApi extends AccountApi {
   String? deletePassword;
   bool deleteAccountShouldFail = false;
 
+  /// The response of the next refresh. Without one it answers after 50 ms.
+  Completer<Response>? refreshResponse;
+  Completer<String?>? passwordResponse;
+
+  @override
+  Future<String?> changePassword(String currentPassword, String newPassword) =>
+      passwordResponse!.future;
+
   @override
   Future<Response> login(Map<String, dynamic> params) async {
     return Response<dynamic>(
@@ -110,6 +118,7 @@ class FakeAccountApi extends AccountApi {
   @override
   Future<Response> refreshToken() async {
     refreshCalls++;
+    if (refreshResponse != null) return refreshResponse!.future;
     await Future<void>.delayed(const Duration(milliseconds: 50));
     return Response<dynamic>(
       requestOptions: RequestOptions(path: '/account/refreshToken'),
@@ -345,6 +354,94 @@ void main() {
       expect(prefs.getString('accessToken'), isNull);
       expect(prefs.getString('userSettings'), isNull);
       expect(UserSession().userSettings, isNull);
+    });
+  });
+  group('AccountService token replacement', () {
+    late FakeAccountApi accountApi;
+    late AccountService accountService;
+
+    Future<String?> storedToken() async =>
+        (await SharedPreferences.getInstance()).getString('accessToken');
+
+    Response refreshed() => Response<dynamic>(
+          requestOptions: RequestOptions(path: '/account/refreshToken'),
+          data: {
+            'successful': true,
+            'data': {'token': 'refreshed-token'},
+          },
+        );
+
+    setUp(() async {
+      setupSeqLoggerForTesting();
+      SharedPreferences.setMockInitialValues({'accessToken': 'stored-token'});
+      accountApi = FakeAccountApi()
+        ..refreshResponse = Completer<Response>()
+        ..passwordResponse = Completer<String?>();
+      accountService = AccountService(
+        accountApi: accountApi,
+        userSettingsService: FakeUserSettingsService(),
+        tokenUtils: FakeTokenUtils(),
+      );
+      // Starts the refresh.
+      await accountService.restoreUserSession(
+          token: await accountService.getToken());
+      expect(accountApi.refreshCalls, 1);
+    });
+
+    tearDown(() {
+      UserSession().id = null;
+      UserSession().email = null;
+      UserSession().userSettings = null;
+    });
+
+    test('a refresh stores its token while the session is unchanged', () async {
+      accountApi.refreshResponse!.complete(refreshed());
+      await pumpEventQueue();
+
+      expect(await storedToken(), 'refreshed-token');
+    });
+
+    test('a refresh answered after a password change is discarded', () async {
+      final change = accountService.changePassword('current', 'new-password');
+      accountApi.passwordResponse!.complete('password-token');
+      expect(await change, 'password-token');
+
+      accountApi.refreshResponse!.complete(refreshed());
+      await pumpEventQueue();
+
+      expect(await storedToken(), 'password-token');
+    });
+
+    test('a password change wins over a refresh answered before it', () async {
+      final change = accountService.changePassword('current', 'new-password');
+      accountApi.refreshResponse!.complete(refreshed());
+      await pumpEventQueue();
+      expect(await storedToken(), 'refreshed-token');
+
+      accountApi.passwordResponse!.complete('password-token');
+
+      expect(await change, 'password-token');
+      expect(await storedToken(), 'password-token');
+    });
+
+    test('a refresh answered after a logout stores no token', () async {
+      await accountService.logout();
+
+      accountApi.refreshResponse!.complete(refreshed());
+      await pumpEventQueue();
+
+      expect(await storedToken(), isNull);
+      expect(UserSession().id, isNull);
+    });
+
+    test('a password change answered after a logout stores no token', () async {
+      final change = accountService.changePassword('current', 'new-password');
+      await accountService.logout();
+
+      accountApi.passwordResponse!.complete('password-token');
+
+      expect(await change, isNull);
+      expect(await storedToken(), isNull);
     });
   });
   group('AccountService sign-in with the settings request', () {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/screens/settings/change_password_page.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 
@@ -65,6 +66,26 @@ void main() {
     await submit();
     expect(find.text('Passwords do not match'), findsOneWidget);
   });
+
+  for (final (locale, text) in <(Locale, String)>[
+    (
+      const Locale('en'),
+      'Changing your password signs out your other devices.'
+    ),
+    (const Locale('zh'), '修改密码后，其他设备将退出登录。'),
+  ]) {
+    testWidgets('warns about other devices in ${locale.languageCode}',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ChangePasswordPage(controller: _FakeProfileController()),
+      ));
+
+      expect(find.text(text), findsOneWidget);
+    });
+  }
 
   testWidgets('pops on success', (tester) async {
     final controller = _FakeProfileController();

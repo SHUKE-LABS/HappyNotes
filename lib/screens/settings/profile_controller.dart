@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:happy_notes/services/seq_logger.dart'; // Import ChangeNotifier
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/entities/user.dart';
+import 'package:happy_notes/providers/auth_provider.dart';
 
 class ProfileController extends ChangeNotifier {
   final AccountApi _accountApi;
+  final AuthProvider? _authProvider;
 
   // State variables
   User? _currentUser;
@@ -17,8 +19,10 @@ class ProfileController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
 
   // Constructor - Fetch user info immediately
-  ProfileController({AccountApi? accountApi})
-      : _accountApi = accountApi ?? AccountApi() {
+  // [changePassword] needs an [authProvider].
+  ProfileController({AccountApi? accountApi, AuthProvider? authProvider})
+      : _accountApi = accountApi ?? AccountApi(),
+        _authProvider = authProvider {
     fetchUserInfo();
   }
 
@@ -40,7 +44,6 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
-  // Placeholder for changePassword - will need current/new password args
   Future<bool> changePassword(
       String currentPassword, String newPassword) async {
     _isLoading = true;
@@ -48,7 +51,7 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
     bool success = false;
     try {
-      await _accountApi.changePassword(currentPassword, newPassword);
+      await _authProvider!.changePassword(currentPassword, newPassword);
       // Optionally re-fetch user info or assume success
       // _errorMessage should only be set on failure
       success = true;
