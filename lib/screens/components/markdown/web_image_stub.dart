@@ -3,7 +3,8 @@ import '../../../l10n/localizations.dart';
 import '../../../theme/happy_colors.dart';
 import 'image_sizing.dart';
 
-// Stub implementation for non-web platforms
+// Stub implementation for non-web platforms.
+// Only gallery tiles report a failed load through onError.
 Widget createWebImage(
   String src,
   VoidCallback? onTap,
@@ -12,6 +13,7 @@ Widget createWebImage(
   bool isGalleryTile = false,
   bool isLoneImage = false,
   ImageProvider<Object>? imageProvider,
+  VoidCallback? onError,
 }) {
   if (isFullScreen) {
     return Image.network(
@@ -27,8 +29,12 @@ Widget createWebImage(
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        errorBuilder: (context, error, stackTrace) =>
-            _failedImage(context, src),
+        errorBuilder: (context, error, stackTrace) {
+          if (onError == null) return _failedImage(context, src);
+          // This runs during a build, when the caller cannot rebuild.
+          WidgetsBinding.instance.addPostFrameCallback((_) => onError());
+          return const SizedBox.shrink();
+        },
       ),
       onTap,
       onLongPress,

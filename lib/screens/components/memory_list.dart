@@ -9,9 +9,14 @@ import '../../theme/happy_theme.dart';
 import '../../utils/timezone_helper.dart';
 import '../../widgets/sparrow.dart';
 import 'memory_list_item.dart';
-import 'note_number_pill.dart';
 
 class MemoryList extends StatelessWidget {
+  static const double _gap = 8;
+  static const double _twoColumnWidth = 700;
+
+  /// The height of the add button, its margin and some clear space.
+  static const double _addButtonClearance = 80;
+
   final List<Note> notes;
   final Future<void> Function()? onRefresh;
   final DateTime Function()? now;
@@ -38,23 +43,61 @@ class MemoryList extends StatelessWidget {
       notesByDate.putIfAbsent(dateKey, () => <Note>[]).add(note);
     }
 
+    final dateKeys = notesByDate.keys.toList();
+
     return RefreshIndicator(
       onRefresh: onRefresh ?? () async {},
-      child: ListView.builder(
-        padding: const EdgeInsets.only(top: 4, bottom: 24),
-        itemCount: notesByDate.length,
-        itemBuilder: (context, index) {
-          final dateKey = notesByDate.keys.elementAt(index);
-          final dayNotes = notesByDate[dateKey]!;
-          final date = DateTime.parse(dateKey);
-          return _MemoryPostcard(
-            date: date,
-            notes: dayNotes,
-            relativeLabel: _formatDate(context, date),
-            onOpenDay: () => _navigateToMemoriesOnDay(context, date),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= _twoColumnWidth ? 2 : 1;
+          return ListView.separated(
+            padding: EdgeInsets.fromLTRB(
+              12,
+              4,
+              12,
+              _addButtonClearance + MediaQuery.paddingOf(context).bottom,
+            ),
+            itemCount: (dateKeys.length / columns).ceil(),
+            separatorBuilder: (context, index) => const SizedBox(height: _gap),
+            itemBuilder: (context, index) {
+              if (columns == 1) {
+                return _buildPostcard(context, dateKeys[index], notesByDate);
+              }
+              final first = index * 2;
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _buildPostcard(context, dateKeys[first], notesByDate),
+                    ),
+                    const SizedBox(width: _gap),
+                    Expanded(
+                      child: first + 1 < dateKeys.length
+                          ? _buildPostcard(context, dateKeys[first + 1], notesByDate)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              );
+            },
           );
         },
       ),
+    );
+  }
+
+  Widget _buildPostcard(
+    BuildContext context,
+    String dateKey,
+    Map<String, List<Note>> notesByDate,
+  ) {
+    final date = DateTime.parse(dateKey);
+    return MemoryPostcard(
+      date: date,
+      notes: notesByDate[dateKey]!,
+      relativeLabel: _formatDate(context, date),
+      onOpenDay: () => _navigateToMemoriesOnDay(context, date),
     );
   }
 
@@ -90,13 +133,15 @@ class MemoryList extends StatelessWidget {
   }
 }
 
-class _MemoryPostcard extends StatelessWidget {
-  const _MemoryPostcard({
+/// One day of memories. A tap anywhere on it opens the day.
+class MemoryPostcard extends StatelessWidget {
+  const MemoryPostcard({
+    Key? key,
     required this.date,
     required this.notes,
     required this.relativeLabel,
     required this.onOpenDay,
-  });
+  }) : super(key: key);
 
   final DateTime date;
   final List<Note> notes;
@@ -106,75 +151,46 @@ class _MemoryPostcard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = happyColors(context);
-    final locale = Localizations.localeOf(context).toString();
 
-    return Transform.rotate(
-      angle: -0.026,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpenDay,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: [
-              BoxShadow(
-                color: colors.ink.withValues(alpha: 0.14),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onOpenDay,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: [
+            BoxShadow(
+              color: colors.ink.withValues(alpha: 0.10),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _AirmailStripe(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PostcardHeader(
+                      date: date,
+                      notes: notes,
+                      relativeLabel: relativeLabel,
+                    ),
+                    for (final note in notes) ...[
+                      const SizedBox(height: 4),
+                      MemoryListItem(note: note),
+                    ],
+                  ],
+                ),
               ),
             ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Stack(
-              children: [
-                const Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: _AirmailStripe(),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _PostcardHeader(
-                        date: date,
-                        relativeLabel: relativeLabel,
-                        locale: locale,
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.only(top: 10),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(
-                              color: colors.line,
-                              style: BorderStyle.solid,
-                            ),
-                          ),
-                        ),
-                        child: Column(
-                          children: notes
-                              .map(
-                                (note) => MemoryListItem(
-                                  note: note,
-                                  onTap: onOpenDay,
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      _PostcardFooter(notes: notes),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -182,116 +198,77 @@ class _MemoryPostcard extends StatelessWidget {
   }
 }
 
+/// The sparrow, the relative label and the date, with the note count at the
+/// right. Large text moves the label and the date to lines of their own.
 class _PostcardHeader extends StatelessWidget {
   const _PostcardHeader({
     required this.date,
+    required this.notes,
     required this.relativeLabel,
-    required this.locale,
   });
 
+  static const double _height = 24;
+
   final DateTime date;
+  final List<Note> notes;
   final String relativeLabel;
-  final String locale;
 
   @override
   Widget build(BuildContext context) {
     final colors = happyColors(context);
-    final dateText = DateFormat.yMMMd(locale).format(date);
-    final postmarkDate =
-        '${DateFormat('dd.MM', locale).format(date)}\n${date.year}';
-
-    return SizedBox(
-      height: 78,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      relativeLabel,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colors.accent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      dateText,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  color: colors.accentSoft,
-                  borderRadius: HappyTheme.compactRadius,
-                  border: Border.all(color: colors.accent, width: 1.5),
-                ),
-                child: const Center(
-                  child: Sparrow(pose: SparrowPose.happy, size: 52),
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            right: 58,
-            top: 32,
-            child: _Postmark(label: context.l10n.appTitle, date: postmarkDate),
-          ),
-        ],
-      ),
+    final locale = Localizations.localeOf(context).toString();
+    final isPrivate = notes.first.isPrivate;
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.2);
+    final dayNoteCount = notes.fold<int>(
+      0,
+      (count, note) => count + (note.dayNoteCount ?? 1),
     );
-  }
-}
 
-class _Postmark extends StatelessWidget {
-  const _Postmark({required this.label, required this.date});
-
-  final String label;
-  final String date;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = happyColors(context);
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: colors.ink.withValues(alpha: 0.45)),
-      ),
-      transform: Matrix4.rotationZ(-0.2),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _height),
+      child: Row(
         children: [
-          Text(
-            label.toUpperCase(),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: colors.ink.withValues(alpha: 0.6),
-              fontFamily: 'Space Mono',
-              fontSize: 7,
-              height: 1.05,
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                // The sparrow draws itself larger than its size in dark mode.
+                const SizedBox.square(
+                  dimension: _height,
+                  child: FittedBox(
+                    child: Sparrow(pose: SparrowPose.happy, size: _height),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: isPrivate ? colors.privateSoft : colors.accentSoft,
+                    borderRadius: HappyTheme.pillRadius,
+                  ),
+                  child: Text(
+                    relativeLabel,
+                    style: labelStyle?.copyWith(
+                      color: isPrivate ? colors.privateAccent : colors.accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  DateFormat.yMMMd(locale).format(date),
+                  style: labelStyle?.copyWith(color: colors.muted),
+                ),
+              ],
             ),
           ),
+          const SizedBox(width: 8),
           Text(
-            date,
-            textAlign: TextAlign.center,
+            context.l10n.dayNoteCount(dayNoteCount),
             style: TextStyle(
-              color: colors.ink.withValues(alpha: 0.6),
+              color: colors.muted,
               fontFamily: 'Space Mono',
-              fontSize: 8,
-              height: 1.05,
+              fontSize: 10,
             ),
           ),
         ],
@@ -318,53 +295,6 @@ class _AirmailStripe extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _PostcardFooter extends StatelessWidget {
-  const _PostcardFooter({required this.notes});
-
-  final List<Note> notes;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = happyColors(context);
-    final dayNoteCount = notes.fold<int>(
-      0,
-      (count, note) => count + (note.dayNoteCount ?? 1),
-    );
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: Text(
-            context.l10n.dayNoteCount(dayNoteCount),
-            style: TextStyle(
-              color: colors.muted,
-              fontFamily: 'Space Mono',
-              fontSize: 10,
-            ),
-          ),
-        ),
-        Flexible(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: Wrap(
-              spacing: 6,
-              children: notes.map((note) {
-                return NoteNumberPill(
-                  noteId: note.id,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
