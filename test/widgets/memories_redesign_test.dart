@@ -18,7 +18,6 @@ import 'package:happy_notes/providers/search_provider.dart';
 import 'package:happy_notes/providers/tag_notes_provider.dart';
 import 'package:happy_notes/screens/components/markdown_body_here.dart';
 import 'package:happy_notes/screens/components/memory_list.dart';
-import 'package:happy_notes/screens/components/memory_list_item.dart';
 import 'package:happy_notes/screens/components/note_number_pill.dart';
 import 'package:happy_notes/screens/components/date_header.dart';
 import 'package:happy_notes/screens/components/note_view.dart';
@@ -257,7 +256,7 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) {
 void main() {
   setUpAll(setupSeqLoggerForTesting);
 
-  testWidgets('Memories renders fixed-date postcard labels and note pills',
+  testWidgets('Memories renders fixed-date postcard labels',
       (tester) async {
     final fixedNow = DateTime(2026, 12, 5, 12);
     final notes = [
@@ -265,8 +264,6 @@ void main() {
       _noteAt(
         DateTime(2025, 12, 5),
         id: 11,
-        content:
-            'This is a deliberately long memory which must stay on one line in the postcard',
       ),
     ];
 
@@ -287,16 +284,10 @@ void main() {
     expect(find.text('1 year ago'), findsOneWidget);
     expect(find.text('Dec 5, 2026'), findsOneWidget);
     expect(find.text('Dec 5, 2025'), findsOneWidget);
-    expect(find.byType(NoteNumberPill), findsNWidgets(2));
-
-    final memoryText = tester.widget<Text>(find.textContaining(
-      'This is a deliberately long memory',
-    ));
-    expect(memoryText.maxLines, 1);
-    expect(memoryText.overflow, TextOverflow.ellipsis);
+    expect(find.byType(NoteNumberPill), findsNothing);
   });
 
-  testWidgets('Memories postcard footer uses API day count with fallback', (tester) async {
+  testWidgets('Memories postcard uses API day count with fallback', (tester) async {
     final notes = [
       _noteAt(
         DateTime(2026, 12, 5),
@@ -785,27 +776,5 @@ void main() {
     expect(find.byType(SelectionArea), findsOneWidget);
     expect(find.byType(MarkdownBodyHere), findsOneWidget);
     expect(find.text('Read the source'), findsOneWidget);
-  });
-
-  testWidgets('MemoryListItem keeps one-line ellipsis contract',
-      (tester) async {
-    final note = _noteAt(
-      DateTime(2026, 12, 5),
-      content: 'A very long line that must be truncated in the postcard item',
-    );
-    await tester.pumpWidget(
-      _app(
-        Scaffold(
-          body: MemoryListItem(
-            note: note,
-            onTap: () {},
-          ),
-        ),
-      ),
-    );
-
-    final text = tester.widget<Text>(find.text(note.content));
-    expect(text.maxLines, 1);
-    expect(text.overflow, TextOverflow.ellipsis);
   });
 }

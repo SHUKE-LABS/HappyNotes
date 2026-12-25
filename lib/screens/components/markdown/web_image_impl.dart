@@ -13,13 +13,15 @@ String _nextWebImageViewId(String src, String mode) {
   return 'image-${src.hashCode}-$mode-${DateTime.now().microsecondsSinceEpoch}-$sequence';
 }
 
-// Web implementation using HTML elements to bypass CORS
+// Web implementation using HTML elements to bypass CORS.
+// Only gallery tiles report a failed load through onError.
 Widget createWebImage(
     String src, VoidCallback? onTap, VoidCallback? onLongPress,
     {bool isFullScreen = false,
     bool isGalleryTile = false,
     bool isLoneImage = false,
-    ImageProvider<Object>? imageProvider}) {
+    ImageProvider<Object>? imageProvider,
+    VoidCallback? onError}) {
   if (isFullScreen) {
     // In fullscreen mode, add zoom functionality
     final viewId = _nextWebImageViewId(src, 'fullscreen');
@@ -221,7 +223,7 @@ Widget createWebImage(
   }
 
   if (isGalleryTile) {
-    return _createGalleryImage(src, onTap, onLongPress);
+    return _createGalleryImage(src, onTap, onLongPress, onError);
   }
 
   if (isLoneImage) {
@@ -297,6 +299,7 @@ Widget _createGalleryImage(
   String src,
   VoidCallback? onTap,
   VoidCallback? onLongPress,
+  VoidCallback? onError,
 ) {
   final viewId = _nextWebImageViewId(src, 'gallery');
 
@@ -315,6 +318,7 @@ Widget _createGalleryImage(
       ..style.objectPosition = 'center'
       ..style.cursor = 'pointer'
       ..style.display = 'block'
+      ..onError.listen((_) => onError?.call())
       ..onContextMenu.listen((event) {
         if (!AppConfig.isIOSWeb) {
           event.preventDefault();
