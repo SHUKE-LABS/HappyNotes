@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'forgot_password.dart';
 import 'login_controller.dart';
 import 'package:happy_notes/screens/account/registration.dart';
 import '../../l10n/localizations.dart';
@@ -38,6 +39,18 @@ class _LoginState extends State<Login> {
     _formModel.onSubmittingStateChanged = null;
     _formModel.dispose();
     super.dispose();
+  }
+
+  void _openForgotPassword() {
+    final String loginName = _formModel.emailController.text.trim();
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (context) => ForgotPassword(
+          initialEmail: loginName.contains('@') ? loginName : '',
+        ),
+      ),
+    );
   }
 
   @override
@@ -113,6 +126,18 @@ class _LoginState extends State<Login> {
                     child: _isSubmitting
                         ? CircularProgressIndicator(color: colors.surface)
                         : Text(l10n.submit),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: HappyTheme.pillRadius,
+                      ),
+                    ),
+                    // Disabled during a sign-in for the same reason as the
+                    // Registration link below.
+                    onPressed: _isSubmitting ? null : _openForgotPassword,
+                    child: Text(l10n.forgotPassword),
                   ),
                   if (_formModel.googleSignInAvailable ||
                       _formModel.appleSignInAvailable) ...[

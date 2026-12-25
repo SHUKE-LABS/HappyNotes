@@ -81,6 +81,7 @@ final _submit = find.byKey(const ValueKey('e2e-login-submit'));
 
 final _wrongPassword =
     ApiException({'errorCode': 101, 'message': 'Wrong password'});
+const _registerText = "Don't have an account? Register here";
 const _wrongPasswordText = 'Wrong password (101)';
 
 /// Real pages and a real AuthProvider; only the services below it are mocked.
@@ -229,8 +230,8 @@ void main() {
         .thenAnswer((_) => pending.future);
     await pumpPage(tester, const InitialPage());
     await tester.enterText(_username, 'shuke');
-    await tester.ensureVisible(find.byType(TextButton));
-    await tester.tap(find.byType(TextButton));
+    await tester.ensureVisible(find.text(_registerText));
+    await tester.tap(find.text(_registerText));
     await tester.pumpAndSettle();
 
     final fields = find.descendant(
@@ -338,7 +339,8 @@ void main() {
     when(accountService.login('shuke', 'pass'))
         .thenAnswer((_) => pending.future);
     await pumpPage(tester, const InitialPage());
-    TextButton registerLink() => tester.widget(find.byType(TextButton));
+    TextButton registerLink() =>
+        tester.widget(find.widgetWithText(TextButton, _registerText));
     expect(registerLink().onPressed, isNotNull);
 
     await tester.enterText(_username, 'shuke');

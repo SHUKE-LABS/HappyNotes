@@ -234,7 +234,7 @@ void main() {
     await pumpApp(tester, authProvider, quickActions);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(TextButton));
+    await tester.tap(find.text("Don't have an account? Register here"));
     await tester.pumpAndSettle();
     expect(find.byType(Registration), findsOneWidget);
 

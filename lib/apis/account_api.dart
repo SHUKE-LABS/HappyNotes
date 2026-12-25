@@ -85,7 +85,24 @@ class AccountApi {
 
   Future<void> sendVerificationEmail() async {
     final response = await _dio.post('/Account/SendVerificationEmail');
-    final result = response.data;
+    _throwUnlessSuccessful(response.data);
+  }
+
+  /// Asks for a mail with a link that sets a new password. The API gives the
+  /// same answer whether or not an account uses [email].
+  Future<void> requestPasswordReset(String email) async {
+    final options = Options(
+      headers: {'AllowAnonymous': true},
+    );
+    final response = await _dio.post(
+      '/Account/RequestPasswordReset',
+      data: {'email': email},
+      options: options,
+    );
+    _throwUnlessSuccessful(response.data);
+  }
+
+  void _throwUnlessSuccessful(dynamic result) {
     if (result is Map && result['successful'] == true) return;
 
     if (result is Map) {
