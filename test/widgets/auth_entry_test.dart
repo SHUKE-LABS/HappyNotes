@@ -356,7 +356,7 @@ void main() {
     await tester.pumpWidget(_app(const Login(title: 'Login'), authProvider));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(TextButton).last);
+    await tester.tap(find.text("Don't have an account? Register here"));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Registration'), findsOneWidget);
@@ -462,7 +462,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(TextButton));
+    await tester.tap(find.text("Don't have an account? Register here"));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(Registration), findsOneWidget);
