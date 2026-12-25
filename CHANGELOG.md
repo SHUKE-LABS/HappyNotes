@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.32.3 … v2.32.0 (2026-12-25)
+## v2.33.0 … v2.32.0 (2026-12-25)
 
 ### Features
 - feat: request a password reset from the login page (#290) (#293)
+- feat: sign out other devices when the password is changed (#297) (#302)
 
 ### Fixes
 - fix: report a rejected password change as a failure (#294) (#299)
