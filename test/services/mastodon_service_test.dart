@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +16,12 @@ import '../test_helpers/seq_logger_setup.dart';
 class FakeMastodonUserAccountApi extends MastodonUserAccountApi {
   Map<String, dynamic> setStateResponse = {'successful': true};
   List<List<Map<String, dynamic>>> getAllResponses = [[]];
-  var setStateCalls = 0;
+  final states = <String>[];
   var getAllCalls = 0;
 
   @override
   Future<Response<dynamic>> setState(String state) async {
-    setStateCalls++;
+    states.add(state);
     return _response(setStateResponse);
   }
 
@@ -115,7 +116,7 @@ void main() {
       ),
     );
 
-    expect(api.setStateCalls, 1);
+    expect(api.states, hasLength(1));
     expect(opened, isFalse);
   });
 
@@ -134,6 +135,45 @@ void main() {
     expect(accounts.single.instanceUrl, instanceUrl);
     expect(opened, hasLength(1));
     expect(api.getAllCalls, 2);
+  });
+
+  group('OAuth state', () {
+    late List<Uri> opened;
+
+    Future<void> authorize() =>
+        service.authorize(instanceUrl, (url) async => opened.add(url));
+
+    setUp(() {
+      opened = <Uri>[];
+      api.getAllResponses = [
+        [_accountJson(instanceUrl)],
+      ];
+    });
+
+    test('carries at least 128 bits in URL-safe characters', () async {
+      await authorize();
+
+      final state = api.states.single;
+      expect(state, matches(RegExp(r'^[A-Za-z0-9_-]+$')));
+      expect(
+        base64Url.decode(base64Url.normalize(state)).length * 8,
+        greaterThanOrEqualTo(128),
+      );
+    });
+
+    test('is the same in setState and the authorize URL', () async {
+      await authorize();
+
+      expect(opened.single.queryParameters['state'], api.states.single);
+    });
+
+    test('differs between two authorize calls', () async {
+      await authorize();
+      await authorize();
+
+      expect(api.states, hasLength(2));
+      expect(api.states.first, isNot(api.states.last));
+    });
   });
 
   test('stops polling and reports a timeout', () async {
