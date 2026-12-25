@@ -4,7 +4,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/components/note_edit.dart';
 import 'package:provider/provider.dart';
+import '../../app_config.dart';
 import '../../entities/note.dart';
+import '../../exceptions/api_exception.dart';
 import '../../models/note_model.dart';
 import '../../services/dialog_services.dart';
 import '../../services/draft_service.dart';
@@ -76,6 +78,10 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
   /// Set once the user has given up the edit. A save that is still running must
   /// not store it again.
   bool _editDiscarded = false;
+
+  /// The values of saves that failed. One of them can have reached the server
+  /// all the same, which shows when the fetched note equals it.
+  final Set<_EditableValues> _failedSaves = {};
 
   @override
   void initState() {
@@ -304,22 +310,20 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final colors = happyColors(context);
     final successMessage = context.l10n.noteUpdated;
-    final notesService = locator<NotesService>();
     final coordinator = locator<NoteUpdateCoordinator>();
-    // The editor can still change while the request runs.
-    final submitted = _editorValues(noteModel);
 
     try {
-      SeqLogger.info(
-          'NoteDetail._saveNote calling NotesService.update for noteId=$noteId');
-      final updatedNote = await notesService.update(
-        noteId,
-        submitted.content,
-        submitted.isPrivate,
-        submitted.isMarkdown,
-      );
+      final update = await _sendUpdate(noteId, noteModel);
+      if (update == null) {
+        if (mounted) setState(() => _isSaving = false);
+        return;
+      }
+      final (:submitted, :updatedNote) = update;
       _savedValues = submitted;
-      note = updatedNote ?? note;
+      if (updatedNote != null) {
+        note = updatedNote;
+        _failedSaves.clear();
+      }
       // An edit made while the request ran now builds on the saved version.
       _editBaseVersion = _versionOf(note!);
       _syncStoredEdit(noteModel);
@@ -364,6 +368,121 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       // Don't pop on error - let user retry
     }
   }
+
+  /// Sends the edit to the server. When the note was changed on another device,
+  /// asks the user what to do.
+  ///
+  /// Returns the saved values with the server's answer, or null when the note
+  /// was not updated because the user chose otherwise or has left.
+  Future<({_EditableValues submitted, Note? updatedNote})?> _sendUpdate(
+    int noteId,
+    NoteModel noteModel,
+  ) async {
+    final notesService = locator<NotesService>();
+    // The editor can still change while a request runs.
+    var submitted = _editorValues(noteModel);
+    // Kept apart from _editBaseVersion, which must not change before a save
+    // succeeds: otherwise the next save would overwrite without asking.
+    var baseVersion = _editBaseVersion;
+    var isResent = false;
+
+    while (true) {
+      try {
+        SeqLogger.info(
+            'NoteDetail._sendUpdate calling NotesService.update for noteId=$noteId');
+        final updatedNote = await notesService.update(
+          noteId,
+          submitted.content,
+          submitted.isPrivate,
+          submitted.isMarkdown,
+          baseVersion: baseVersion,
+        );
+        return (submitted: submitted, updatedNote: updatedNote);
+      } catch (e) {
+        if (ApiException.errorCodeOf(e) != AppConfig.noteChangedErrorCode) {
+          _failedSaves.add(submitted);
+          rethrow;
+        }
+      }
+
+      if (!_isOpen) return null;
+      final serverNote = await notesService.get(noteId);
+      if (!mounted || !_isOpen) return null;
+
+      if (!isResent && _failedSaves.contains(_noteValues(serverNote))) {
+        // The change is this page's own: that save did reach the server.
+        isResent = true;
+        baseVersion = _versionOf(serverNote);
+        continue;
+      }
+
+      final choice = await DialogService.showNoteConflictDialog(
+        context,
+        inTrash: serverNote.isDeleted,
+        makesPublic: serverNote.isPrivate && !noteModel.isPrivate,
+      );
+      if (!mounted) return null;
+      switch (choice) {
+        case NoteConflictChoice.cancel:
+          return null;
+        case NoteConflictChoice.saveAsNewNote:
+          await _saveAsNewNote(noteModel, serverNote);
+          return null;
+        case NoteConflictChoice.overwrite:
+          submitted = _editorValues(noteModel);
+          baseVersion = _versionOf(serverNote);
+      }
+    }
+  }
+
+  /// Creates a note from the edit, then shows [serverNote], the current version
+  /// of the note that was edited.
+  Future<void> _saveAsNewNote(NoteModel noteModel, Note serverNote) async {
+    final notesProvider = Provider.of<NotesProvider>(context, listen: false);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final colors = happyColors(context);
+    final l10n = context.l10n;
+    final submitted = _editorValues(noteModel);
+
+    final createdNote = await notesProvider.addNote(
+      submitted.content,
+      isPrivate: submitted.isPrivate,
+      isMarkdown: submitted.isMarkdown,
+    );
+    if (createdNote == null) {
+      if (!mounted) return;
+      Util.showError(
+          scaffoldMessenger, notesProvider.addError ?? l10n.failedToSaveNote);
+      return;
+    }
+
+    // Text typed while the request ran is in neither note, so it stays in the
+    // editor as an edit of the old version.
+    final hasNewerEdit = _editorValues(noteModel) != submitted;
+    if (!hasNewerEdit) {
+      _savedValues = submitted;
+      _syncStoredEdit(noteModel);
+    }
+    if (!mounted) return;
+    Util.showSaveSuccess(scaffoldMessenger, l10n.noteSavedSuccessfully,
+        colors: colors);
+    if (hasNewerEdit) return;
+
+    setState(() {
+      note = serverNote;
+      _savedValues = _noteValues(serverNote);
+      _editBaseVersion = _versionOf(serverNote);
+      _failedSaves.clear();
+      _isEditing = false;
+    });
+    noteModel
+      ..content = serverNote.content
+      ..isPrivate = serverNote.isPrivate
+      ..isMarkdown = serverNote.isMarkdown;
+  }
+
+  /// Whether the user has not left this page. It may be covered by a dialog.
+  bool get _isOpen => mounted && (ModalRoute.of(context)?.isActive ?? true);
 
   /// Whether `pop` closes this page. It closes the topmost route, which is
   /// another one while a dialog is open or once the user has left this page.

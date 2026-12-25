@@ -574,7 +574,8 @@ void main() {
       await provider.loadMemoriesForDate(day);
       final hold = server.holdLists[day] = Completer<void>();
       final load = provider.loadMemoriesForDate(day);
-      final edited = (await server.update(1, 'edited', false, false))!;
+      final edited = (await server.update(1, 'edited', false, false,
+          baseVersion: 0))!;
       provider.updateMemoryForDate(day, edited);
       hold.complete();
       await load;

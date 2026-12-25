@@ -184,7 +184,7 @@ void main() {
         user: initialNotes[0].user,
         tags: initialNotes[0].tags,
       );
-      when(mockNotesService.update(1, 'Updated content', false, false))
+      when(mockNotesService.update(1, 'Updated content', false, false, baseVersion: 0))
           .thenAnswer((_) async => updatedNote); // Returns complete note
 
       // Initial load
@@ -217,7 +217,8 @@ void main() {
       expect(provider.notes.first.content, 'Performance test content');
 
       // Should not have triggered any additional API calls
-      verifyNever(mockNotesService.update(any, any, any, any));
+      verifyNever(mockNotesService.update(any, any, any, any,
+          baseVersion: anyNamed('baseVersion')));
     });
 
     test('should handle listener notifications efficiently', () async {

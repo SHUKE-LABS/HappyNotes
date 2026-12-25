@@ -2,7 +2,46 @@ import 'package:flutter/material.dart';
 import '../l10n/localizations.dart';
 import '../widgets/happy_dialog.dart';
 
+/// What to do with an edit of a note that was changed on another device.
+enum NoteConflictChoice { saveAsNewNote, overwrite, cancel }
+
 class DialogService {
+  /// Asks what to do with an edit of a note that has changed since it began.
+  ///
+  /// A note [inTrash] cannot be overwritten. [makesPublic] warns that
+  /// overwriting publishes a note that is private now. Closing the dialog
+  /// without an answer is [NoteConflictChoice.cancel].
+  static Future<NoteConflictChoice> showNoteConflictDialog(
+    BuildContext context, {
+    required bool inTrash,
+    required bool makesPublic,
+  }) async {
+    final l10n = context.l10n;
+    final choice = await showDialog<NoteConflictChoice>(
+      context: context,
+      builder: (dialogContext) {
+        TextButton button(String label, NoteConflictChoice choice) =>
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(choice),
+              child: Text(label),
+            );
+        return HappyDialog(
+          title: l10n.noteConflictTitle,
+          content: Text([
+            inTrash ? l10n.noteConflictInTrash : l10n.noteConflictChanged,
+            if (makesPublic && !inTrash) l10n.noteConflictMakesPublic,
+          ].join('\n\n')),
+          actions: [
+            button(l10n.cancel, NoteConflictChoice.cancel),
+            if (!inTrash) button(l10n.overwrite, NoteConflictChoice.overwrite),
+            button(l10n.saveAsNewNote, NoteConflictChoice.saveAsNewNote),
+          ],
+        );
+      },
+    );
+    return choice ?? NoteConflictChoice.cancel;
+  }
+
   static Future<bool?> showUnsavedChangesDialog(BuildContext context) {
     final l10n = context.l10n;
     return showConfirmDialog(

@@ -56,7 +56,8 @@ class FakeListServer extends FakeNotesServer {
   }
 
   @override
-  Future<Note?> update(int noteId, String content, bool isPrivate, bool isMarkdown) async =>
+  Future<Note?> update(int noteId, String content, bool isPrivate, bool isMarkdown,
+          {required int baseVersion}) async =>
       _change(noteId, (note) => note.copyWith(content: content, isPrivate: isPrivate, isMarkdown: isMarkdown));
 
   @override

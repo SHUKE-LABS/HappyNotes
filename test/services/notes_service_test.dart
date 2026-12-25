@@ -43,6 +43,23 @@ void main() {
   });
 
   group('NotesService.update', () {
+    test('sends the version that the edit started from', () async {
+      fakeDio.putResponse = {
+        'successful': false,
+        'errorCode': AppConfig.quietErrorCode,
+      };
+
+      await notesService.update(42, 'content', true, false, baseVersion: 123);
+
+      expect(fakeDio.lastPutData, {
+        'id': 42,
+        'content': 'content',
+        'isPrivate': true,
+        'isMarkdown': false,
+        'baseVersion': 123,
+      });
+    });
+
     test('returns the parsed Note when the API call succeeds', () async {
       fakeDio.putResponse = {
         'successful': true,
@@ -58,7 +75,7 @@ void main() {
         },
       };
 
-      final result = await notesService.update(42, 'updated content', false, false);
+      final result = await notesService.update(42, 'updated content', false, false, baseVersion: 0);
 
       expect(result, isNotNull);
       expect(result!.id, 42);
@@ -73,7 +90,7 @@ void main() {
       };
 
       expect(
-        () => notesService.update(42, 'content', false, false),
+        () => notesService.update(42, 'content', false, false, baseVersion: 0),
         throwsA(isA<ApiException>()),
       );
     });
@@ -84,7 +101,7 @@ void main() {
         'errorCode': AppConfig.quietErrorCode,
       };
 
-      final result = await notesService.update(42, 'content', false, false);
+      final result = await notesService.update(42, 'content', false, false, baseVersion: 0);
 
       expect(result, isNull);
     });
@@ -133,7 +150,7 @@ void main() {
           type: DioExceptionType.connectionError,
         );
 
-    Future<Note?> update() => notesService.update(42, secret, true, false);
+    Future<Note?> update() => notesService.update(42, secret, true, false, baseVersion: 0);
 
     Future<Note> post() => notesService.post(NoteModel()
       ..content = secret
