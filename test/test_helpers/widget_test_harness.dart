@@ -30,9 +30,14 @@ void registerTestMocks() {
 
 /// Initializes DI and wraps [child] in the full provider tree as in main.dart.
 /// Use in widget tests to ensure all dependencies are registered.
+///
+/// Set [wrapInMaterialApp] to false when [child] is the whole app and the test
+/// sets the platform's start route, because an outer [MaterialApp] reads that
+/// route too.
 Widget buildWidgetTestHarness(
   Widget child, {
   AppleAuthService? appleAuthService,
+  bool wrapInMaterialApp = true,
 }) {
   di.init();
   setupSeqLoggerForTesting();
@@ -68,6 +73,6 @@ Widget buildWidgetTestHarness(
         ),
       ),
     ],
-    child: MaterialApp(home: child),
+    child: wrapInMaterialApp ? MaterialApp(home: child) : child,
   );
 }

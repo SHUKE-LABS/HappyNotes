@@ -339,6 +339,15 @@ class HappyNotesState extends State<HappyNotesApp> {
     quickActions!.initialize(_handleQuickAction);
   }
 
+  /// Shows the main menu if already logged in, otherwise the login page.
+  Widget _buildHome(BuildContext context) {
+    return widget.home ??
+        InitialPage(
+          mainMenuKey: mainMenuKey,
+          onAuthenticatedShellReady: _onAuthenticatedShellReady,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final localeProvider = context.watch<LocaleProvider?>();
@@ -358,12 +367,11 @@ class HappyNotesState extends State<HappyNotesApp> {
       theme: HappyTheme.light(bodyFontFamily: AppConfig.fontFamily),
       darkTheme: HappyTheme.dark(bodyFontFamily: AppConfig.fontFamily),
       themeMode: themeModeProvider?.themeMode ?? ThemeMode.system,
-      // Show main menu if already logged in, otherwise show login page
-      home: widget.home ??
-          InitialPage(
-            mainMenuKey: mainMenuKey,
-            onAuthenticatedShellReady: _onAuthenticatedShellReady,
-          ),
+      // MaterialApp does not accept `home` together with
+      // `onGenerateInitialRoutes`.
+      routes: {Navigator.defaultRouteName: _buildHome},
+      onGenerateInitialRoutes: (initialRoute) =>
+          generateInitialAppRoutes(initialRoute, home: _buildHome),
       onGenerateRoute: generateAppRoute,
       navigatorObservers: [UserSession.routeObserver, popupRouteObserver],
     );
