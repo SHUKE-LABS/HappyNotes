@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.33.0 … v2.32.0 (2026-12-25)
+## v2.33.1 … v2.32.0 (2026-12-25)
 
 ### Features
 - feat: request a password reset from the login page (#290) (#293)
@@ -12,6 +12,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: report a rejected password change as a failure (#294) (#299)
 - fix: send the session token only to HappyNotes servers (#295) (#300)
 - fix: ask the user to sign in again when the session ends (#296) (#301)
+- fix: use an unguessable OAuth state for Mastodon linking (#298) (#303)
 
 ## v2.31.2 … v2.30.0 (2026-12-24)
 
