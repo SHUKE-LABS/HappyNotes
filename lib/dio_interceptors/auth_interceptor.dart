@@ -4,6 +4,8 @@ import '../services/account_service.dart';
 import 'happy_notes_origin.dart';
 
 class AuthInterceptor extends Interceptor {
+  static const String _bearerPrefix = 'Bearer ';
+
   final accountService = locator<AccountService>();
   @override
   void onRequest(
@@ -18,8 +20,23 @@ class AuthInterceptor extends Interceptor {
 
     final token = await accountService.getToken();
     if (token != null) {
-      options.headers['Authorization'] = 'Bearer $token';
+      options.headers['Authorization'] = '$_bearerPrefix$token';
     }
     return handler.next(options);
+  }
+
+  /// Reports a token that the API rejects. The error still reaches the caller.
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final options = err.requestOptions;
+    if (err.response?.statusCode == 401 &&
+        !options.headers.containsKey('AllowAnonymous') &&
+        isHappyNotesApiRequest(options)) {
+      final authorization = options.headers['Authorization'];
+      if (authorization is String && authorization.startsWith(_bearerPrefix)) {
+        accountService.reportRejectedToken(authorization.substring(_bearerPrefix.length));
+      }
+    }
+    handler.next(err);
   }
 }

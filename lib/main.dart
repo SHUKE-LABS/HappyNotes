@@ -22,8 +22,10 @@ import 'package:happy_notes/screens/main_menu.dart';
 import 'package:happy_notes/screens/navigation/bottom_navigation.dart';
 import 'package:happy_notes/screens/new_note/new_note.dart';
 import 'package:happy_notes/services/note_update_coordinator.dart';
+import 'package:happy_notes/services/account_service.dart';
 import 'package:happy_notes/services/client_version_update_service.dart';
 import 'package:happy_notes/widgets/client_version_update_dialog.dart';
+import 'package:happy_notes/widgets/session_ended_dialog.dart';
 import 'package:quick_actions/quick_actions.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -170,9 +172,13 @@ class HappyNotesState extends State<HappyNotesApp> {
   final GlobalKey<MainMenuState> mainMenuKey = GlobalKey<MainMenuState>();
   bool _takeNotePending = false;
   Route<void>? _takeNoteRoute;
+  StreamSubscription<void>? _sessionEndedSubscription;
+  bool _sessionDialogOpen = false;
+  bool _forcedUpdateOpen = false;
 
   @override
   void dispose() {
+    unawaited(_sessionEndedSubscription?.cancel());
     popupRouteObserver.reset();
     super.dispose();
   }
@@ -180,6 +186,12 @@ class HappyNotesState extends State<HappyNotesApp> {
   @override
   void initState() {
     super.initState();
+    if (di.locator.isRegistered<AccountService>()) {
+      _sessionEndedSubscription = di
+          .locator<AccountService>()
+          .sessionEnded
+          .listen((_) => unawaited(_askToSignInAgain()));
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_initializeAfterFirstFrame());
       unawaited(_checkForClientUpdate());
@@ -210,6 +222,7 @@ class HappyNotesState extends State<HappyNotesApp> {
     final navigator = navigatorKey.currentState;
     if (navigator == null) return;
 
+    _forcedUpdateOpen = prompt.isForced;
     await showDialog<void>(
       context: navigator.context,
       barrierDismissible: !prompt.isForced,
@@ -218,6 +231,39 @@ class HappyNotesState extends State<HappyNotesApp> {
 
     if (!prompt.isForced && mounted) {
       await service.dismissSoftUpdate(prompt);
+    }
+  }
+
+  /// Tells the user that the session has ended. Signing out is left to the
+  /// user, because it discards an unsaved edit of an existing note.
+  Future<void> _askToSignInAgain() async {
+    // Returning to the first route would also close a forced update dialog.
+    if (!mounted || _sessionDialogOpen || _forcedUpdateOpen) return;
+
+    final authProvider = context.read<AuthProvider?>();
+    final navigator = navigatorKey.currentState;
+    if (authProvider == null || navigator == null) return;
+    if (!authProvider.isInitialized || !authProvider.isAuthenticated) return;
+
+    _sessionDialogOpen = true;
+    final bool? signIn;
+    try {
+      signIn = await showDialog<bool>(
+        context: navigator.context,
+        barrierDismissible: false,
+        builder: (_) => const SessionEndedDialog(),
+      );
+    } finally {
+      _sessionDialogOpen = false;
+    }
+    if (signIn != true || !navigator.mounted) return;
+
+    navigator.popUntil((route) => route.isFirst);
+    try {
+      await authProvider.logout();
+    } catch (error, stackTrace) {
+      SeqLogger.severe('Failed to sign out after the session ended: $error',
+          error, stackTrace);
     }
   }
 

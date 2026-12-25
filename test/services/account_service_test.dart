@@ -468,6 +468,62 @@ void main() {
       });
     });
 
+    group('a rejected token', () {
+      late int announcements;
+      late Completer<Response> settingsResponse;
+
+      setUp(() async {
+        announcements = 0;
+        settingsResponse = Completer<Response>();
+        settingsApi.onGetAll = () => settingsResponse.future;
+        final subscription = accountService.sessionEnded.listen((_) => announcements++);
+        addTearDown(subscription.cancel);
+        await accountService.restoreUserSession(token: 'current-token');
+      });
+
+      test('is announced only when it belongs to the current session', () async {
+        accountService.reportRejectedToken('earlier-token');
+        await pumpEventQueue();
+        expect(announcements, 0);
+
+        accountService.reportRejectedToken('current-token');
+        await pumpEventQueue();
+        expect(announcements, 1);
+
+        await accountService.logout();
+        accountService.reportRejectedToken('current-token');
+        await pumpEventQueue();
+        expect(announcements, 1);
+      });
+
+      test('is not announced when the running settings request gets a 401 too', () async {
+        final refresh = expectLater(
+            accountService.refreshUserSettings(token: 'current-token'), throwsA(isA<DioException>()));
+        accountService.reportRejectedToken('current-token');
+        await pumpEventQueue();
+
+        settingsResponse.completeError(badResponse(401));
+        await refresh;
+        await pumpEventQueue();
+
+        expect(announcements, 0);
+      });
+
+      test('is announced once the running settings request fails otherwise', () async {
+        final refresh = expectLater(
+            accountService.refreshUserSettings(token: 'current-token'), throwsA(isA<DioException>()));
+        accountService.reportRejectedToken('current-token');
+        await pumpEventQueue();
+        expect(announcements, 0);
+
+        settingsResponse.completeError(badResponse(500));
+        await refresh;
+        await pumpEventQueue();
+
+        expect(announcements, 1);
+      });
+    });
+
     test('a token that cannot be decoded still fails the sign-in', () async {
       tokenUtils.decodeShouldFail = true;
 

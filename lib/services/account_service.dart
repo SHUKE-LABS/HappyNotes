@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/app_config.dart';
@@ -15,6 +17,11 @@ class AccountService {
   Future<void>? _refreshTokenInFlight;
   int _sessionVersion = 0;
   String? _sessionToken;
+  final StreamController<void> _sessionEnded =
+      StreamController<void>.broadcast();
+
+  /// Whether the running settings request gets a 401, or null when none runs.
+  Future<bool>? _settingsRejected;
 
   AccountService({
     required AccountApi accountApi,
@@ -164,14 +171,45 @@ class AccountService {
     await _userSettingsService.loadPersistedSettings();
   }
 
+  /// Emits when the API rejects the token of the current session.
+  ///
+  /// Stays silent when the settings request of [refreshUserSettings] gets the
+  /// 401: its caller then ends the session itself.
+  Stream<void> get sessionEnded => _sessionEnded.stream;
+
+  /// Tells the service that the API answered a request with [token] with 401.
+  void reportRejectedToken(String token) {
+    unawaited(_announceSessionEnd(token));
+  }
+
+  Future<void> _announceSessionEnd(String token) async {
+    // Other requests can get their 401 before the settings request does.
+    if (await (_settingsRejected ?? Future<bool>.value(false))) return;
+    // An earlier session or a token that was refreshed since does not count.
+    if (token == _sessionToken) _sessionEnded.add(null);
+  }
+
   Future<bool> refreshUserSettings({String? token}) async {
     final expectedSessionVersion = _sessionVersion;
     final expectedToken = token ?? _sessionToken;
-    await _userSettingsService.getAll(
-      shouldApply: () =>
-          _sessionVersion == expectedSessionVersion &&
-          _sessionToken == expectedToken,
-    );
+    final rejected = Completer<bool>();
+    final rejectedFuture = _settingsRejected = rejected.future;
+    var isRejected = false;
+    try {
+      await _userSettingsService.getAll(
+        shouldApply: () =>
+            _sessionVersion == expectedSessionVersion &&
+            _sessionToken == expectedToken,
+      );
+    } on DioException catch (e) {
+      isRejected = e.response?.statusCode == 401;
+      rethrow;
+    } finally {
+      if (identical(_settingsRejected, rejectedFuture)) {
+        _settingsRejected = null;
+      }
+      rejected.complete(isRejected);
+    }
     return _sessionVersion == expectedSessionVersion &&
         _sessionToken == expectedToken;
   }
