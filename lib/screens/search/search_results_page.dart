@@ -90,6 +90,8 @@ class _SearchResultsPageState extends State<SearchResultsPage>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isDesktop = MediaQuery.sizeOf(context).width >= 600;
+    final hasPaginationBar = isDesktop &&
+        context.select<SearchProvider, bool>((provider) => provider.totalPages > 1);
     return Scaffold(
       key: const ValueKey<String>('e2e-search-results-page'),
       appBar: AppBar(
@@ -143,9 +145,14 @@ class _SearchResultsPageState extends State<SearchResultsPage>
           );
         },
       ),
-      floatingActionButton: CreateNoteFAB(
-        isPrivate: AppConfig.privateNoteOnlyIsEnabled,
-        heroTag: 'fab_search',
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: hasPaginationBar ? PaginationControls.height : 0,
+        ),
+        child: CreateNoteFAB(
+          isPrivate: AppConfig.privateNoteOnlyIsEnabled,
+          heroTag: 'fab_search',
+        ),
       ),
     );
   }

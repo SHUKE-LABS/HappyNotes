@@ -111,6 +111,8 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     UserSession().isDesktop = MediaQuery.of(context).size.width >= 600;
+    final hasPaginationBar = UserSession().isDesktop &&
+        context.select<NotesProvider, bool>((provider) => provider.totalPages > 1);
     return Scaffold(
       appBar: AppBar(
         actions: [
@@ -157,42 +159,47 @@ class HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ],
       ),
-      floatingActionButton: CreateNoteFAB(
-        key: const ValueKey<String>('e2e-new-note-entry'),
-        isPrivate: AppConfig.privateNoteOnlyIsEnabled,
-        heroTag: 'fab_home',
-        onPressed: () async {
-          final scaffoldMessenger = ScaffoldMessenger.of(context);
-          final colors = happyColors(context);
-          final provider = Provider.of<NotesProvider>(context, listen: false);
-          final Note? savedNote = await Navigator.push<Note>(
-            context,
-            MaterialPageRoute(
-              builder: (context) => NewNote(
-                isPrivate: AppConfig.privateNoteOnlyIsEnabled,
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: hasPaginationBar ? PaginationControls.height : 0,
+        ),
+        child: CreateNoteFAB(
+          key: const ValueKey<String>('e2e-new-note-entry'),
+          isPrivate: AppConfig.privateNoteOnlyIsEnabled,
+          heroTag: 'fab_home',
+          onPressed: () async {
+            final scaffoldMessenger = ScaffoldMessenger.of(context);
+            final colors = happyColors(context);
+            final provider = Provider.of<NotesProvider>(context, listen: false);
+            final Note? savedNote = await Navigator.push<Note>(
+              context,
+              MaterialPageRoute(
+                builder: (context) => NewNote(
+                  isPrivate: AppConfig.privateNoteOnlyIsEnabled,
+                ),
               ),
-            ),
-          );
-          if (!mounted) return;
-          if (savedNote != null) {
-            if (provider.currentPage == 1) {
-              if (_scrollController.hasClients &&
-                  _scrollController.offset > 0) {
-                _scrollController.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
+            );
+            if (!mounted) return;
+            if (savedNote != null) {
+              if (provider.currentPage == 1) {
+                if (_scrollController.hasClients &&
+                    _scrollController.offset > 0) {
+                  _scrollController.animateTo(
+                    0,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                  );
+                }
+              } else {
+                Util.showSaveSuccess(
+                  scaffoldMessenger,
+                  l10n.noteSavedSuccessfully,
+                  colors: colors,
                 );
               }
-            } else {
-              Util.showSaveSuccess(
-                scaffoldMessenger,
-                l10n.noteSavedSuccessfully,
-                colors: colors,
-              );
             }
-          }
-        },
+          },
+        ),
       ),
     );
   }

@@ -23,16 +23,16 @@ HappyNotes allows you to upload photos, but once a photo is successfully uploade
 This means that even if a note is private, the photos in it are public. This eliminates the possibility of private photo leaks from the source! Simply don't upload private photos. Remember: The cloud brings convenience but reduces security.
 
 **Creating Notes with the Floating Action Button (FAB):**
-- **Home Page**: FAB with badge showing lock icon (🔒) for private notes / globe icon (🌍) for public notes
+- **Home Page**: "New Note" button with badge showing lock icon (🔒) for private notes / globe icon (🌍) for public notes
   - Default visibility is private; can be changed in Settings
-- **Memories on a Day Page**: FAB with lock icon badge for adding private notes to that specific date
-- **Note Detail Page**: FAB inherits parent note's visibility - creates linked notes (@noteId) with same public/private setting
+- **Memories on a Day Page**: "Add Memory" button with lock icon badge for adding private notes to that specific date
+- **Note Detail Page**: "Add Comment" button inherits parent note's visibility - creates linked notes (@noteId) with same public/private setting
 - Photos are hosted on HappyNotes' image server, and anyone who knows the image URL can access your photos. Important thing to say three times: **Please do not upload private photos. Please do not upload private photos. Please do not upload private photos**.
 
 ### Supports viewing notes/diaries by day
 
 - Want to know how you spent your birthday last year? Tap the `My Notes title`, enter a date, and you'll go straight to that day's notes. Want to see the day before? HappyNotes allows you to browse the previous and next day from any day's note page. It's like your paper notebook, flip to a certain day, keep flipping forward for the next day, or backward for the previous day.
-- There's actually a bonus here! When you enter a date, besides seeing the notes for that date, HappyNotes also allows you to add any number of additional notes on that day. There's a + button in the bottom right corner of the note list for a particular day. Clicking that button allows you to write a new note for that date. Before submitting, you must select an hour (or click OK to use the current hour). The date will be that day, and the hour will be the one you selected, while minutes and seconds will use the current time. For example, if you're adding a note on the page for January 1, 1989, and you select hour 15 (3 PM) at 12:34:56 current time, the note will be published at 15:34:56 on January 1, 1989. I hope I've made myself clear.
+- There's actually a bonus here! When you enter a date, besides seeing the notes for that date, HappyNotes also allows you to add any number of additional notes on that day. There's an "Add Memory" button in the bottom right corner of the note list for a particular day. Clicking that button allows you to write a new note for that date. Before submitting, you must select an hour (or click OK to use the current hour). The date will be that day, and the hour will be the one you selected, while minutes and seconds will use the current time. For example, if you're adding a note on the page for January 1, 1989, and you select hour 15 (3 PM) at 12:34:56 current time, the note will be published at 15:34:56 on January 1, 1989. I hope I've made myself clear.
 
 ### Supports viewing notes by Tag
 

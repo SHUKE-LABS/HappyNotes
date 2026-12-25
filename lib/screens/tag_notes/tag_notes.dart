@@ -101,6 +101,8 @@ class TagNotesState extends State<TagNotes> with RouteAware {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     UserSession().isDesktop = MediaQuery.of(context).size.width >= 600;
+    final hasPaginationBar = UserSession().isDesktop &&
+        context.select<TagNotesProvider, bool>((provider) => provider.totalPages > 1);
 
     return Scaffold(
       appBar: AppBar(
@@ -150,38 +152,43 @@ class TagNotesState extends State<TagNotes> with RouteAware {
           );
         },
       ),
-      floatingActionButton: CreateNoteFAB(
-        isPrivate: AppConfig.privateNoteOnlyIsEnabled,
-        heroTag: 'fab_tag',
-        onPressed: () async {
-          final scaffoldMessenger = ScaffoldMessenger.of(context);
-          final colors = happyColors(context);
-          final tagProvider = context.read<TagNotesProvider>();
-          final Note? savedNote = await Navigator.push<Note>(
-            context,
-            MaterialPageRoute(
-              builder: (context) => NewNote(
-                isPrivate: AppConfig.privateNoteOnlyIsEnabled,
-                initialTag: widget.tag,
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(
+          bottom: hasPaginationBar ? PaginationControls.height : 0,
+        ),
+        child: CreateNoteFAB(
+          isPrivate: AppConfig.privateNoteOnlyIsEnabled,
+          heroTag: 'fab_tag',
+          onPressed: () async {
+            final scaffoldMessenger = ScaffoldMessenger.of(context);
+            final colors = happyColors(context);
+            final tagProvider = context.read<TagNotesProvider>();
+            final Note? savedNote = await Navigator.push<Note>(
+              context,
+              MaterialPageRoute(
+                builder: (context) => NewNote(
+                  isPrivate: AppConfig.privateNoteOnlyIsEnabled,
+                  initialTag: widget.tag,
+                ),
               ),
-            ),
-          );
+            );
 
-          if (savedNote != null && mounted) {
-            final noteContainsTag = savedNote.tags?.contains(widget.tag) ?? false;
-            if (noteContainsTag && _isOwnList(tagProvider) && tagProvider.currentPage == 1) {
-              // Optimistically insert the note at the top.
-              tagProvider.insertNoteIfOnFirstPage(savedNote);
-            } else {
-              // Fallback to success feedback when no in-place insert is applied.
-              Util.showSaveSuccess(
-                scaffoldMessenger,
-                l10n.noteSavedSuccessfully,
-                colors: colors,
-              );
+            if (savedNote != null && mounted) {
+              final noteContainsTag = savedNote.tags?.contains(widget.tag) ?? false;
+              if (noteContainsTag && _isOwnList(tagProvider) && tagProvider.currentPage == 1) {
+                // Optimistically insert the note at the top.
+                tagProvider.insertNoteIfOnFirstPage(savedNote);
+              } else {
+                // Fallback to success feedback when no in-place insert is applied.
+                Util.showSaveSuccess(
+                  scaffoldMessenger,
+                  l10n.noteSavedSuccessfully,
+                  colors: colors,
+                );
+              }
             }
-          }
-        },
+          },
+        ),
       ),
     );
   }

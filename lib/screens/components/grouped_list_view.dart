@@ -16,6 +16,9 @@ class GroupedListView<T> extends StatefulWidget {
   final bool isAutoLoading;
   final bool pullUpToLoadEnabled;
 
+  /// Empty space below the last item, for a button that floats over the list.
+  final double bottomClearance;
+
   // Pull-down functionality
   final Future<void> Function()? onLoadPrevious;
   final bool canAutoLoadPrevious;
@@ -35,6 +38,7 @@ class GroupedListView<T> extends StatefulWidget {
     this.canAutoLoadNext = false,
     this.isAutoLoading = false,
     this.pullUpToLoadEnabled = false,
+    this.bottomClearance = 0,
     this.onLoadPrevious,
     this.canAutoLoadPrevious = false,
     this.pullDownToLoadEnabled = false,
@@ -72,6 +76,9 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
           physics: (widget.pullUpToLoadEnabled || widget.pullDownToLoadEnabled)
               ? const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics())
               : null,
+          padding: EdgeInsets.only(
+            bottom: widget.bottomClearance + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: _calculateItemCount(sortedDates),
           itemBuilder: (context, index) => _buildItem(context, index, sortedDates),
         ),

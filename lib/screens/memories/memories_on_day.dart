@@ -220,13 +220,15 @@ class MemoriesOnDayState extends State<MemoriesOnDay> with RouteAware {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          DateFormatHelper.format(
-                            widget.date,
-                            locale,
-                            UserDateFormat.memoriesDayHeader,
+                        Flexible(
+                          child: Text(
+                            DateFormatHelper.format(
+                              widget.date,
+                              locale,
+                              UserDateFormat.memoriesDayHeader,
+                            ),
+                            style: dateStyle,
                           ),
-                          style: dateStyle,
                         ),
                         if (_isToday()) ...[
                           const SizedBox(width: 8),

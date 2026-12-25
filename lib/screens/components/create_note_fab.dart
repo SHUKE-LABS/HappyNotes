@@ -44,6 +44,7 @@ class CreateNoteFAB extends StatelessWidget {
   Widget build(BuildContext context) {
     return SharedFab(
       icon: Icons.add,
+      label: context.l10n.newNote,
       isPrivate: isPrivate,
       busy: false,
       mini: false,

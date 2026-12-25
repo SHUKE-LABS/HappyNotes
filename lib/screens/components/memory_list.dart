@@ -9,13 +9,11 @@ import '../../theme/happy_theme.dart';
 import '../../utils/timezone_helper.dart';
 import '../../widgets/sparrow.dart';
 import 'memory_list_item.dart';
+import 'shared_fab.dart';
 
 class MemoryList extends StatelessWidget {
   static const double _gap = 8;
   static const double _twoColumnWidth = 700;
-
-  /// The height of the add button, its margin and some clear space.
-  static const double _addButtonClearance = 80;
 
   final List<Note> notes;
   final Future<void> Function()? onRefresh;
@@ -55,7 +53,7 @@ class MemoryList extends StatelessWidget {
               12,
               4,
               12,
-              _addButtonClearance + MediaQuery.paddingOf(context).bottom,
+              SharedFab.listClearance + MediaQuery.paddingOf(context).bottom,
             ),
             itemCount: (dateKeys.length / columns).ceil(),
             separatorBuilder: (context, index) => const SizedBox(height: _gap),

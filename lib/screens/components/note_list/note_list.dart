@@ -6,6 +6,7 @@ import '../../../entities/note.dart';
 import '../../../providers/note_list_provider.dart';
 import '../date_header.dart';
 import '../grouped_list_view.dart';
+import '../shared_fab.dart';
 import '../../memories/memories_on_day.dart';
 import 'note_list_item.dart';
 import 'note_list_callbacks.dart';
@@ -18,6 +19,9 @@ class NoteList extends StatelessWidget {
   final bool showDateHeader;
   final ScrollController? scrollController;
 
+  /// Empty space below the last note. A page without an add button passes 0.
+  final double bottomClearance;
+
   const NoteList({
     super.key,
     required this.groupedNotes,
@@ -26,6 +30,7 @@ class NoteList extends StatelessWidget {
     this.config = const ListItemConfig(),
     this.showDateHeader = false,
     this.scrollController,
+    this.bottomClearance = SharedFab.listClearance,
   });
 
   @override
@@ -67,6 +72,7 @@ class NoteList extends StatelessWidget {
       isAutoLoading: provider.isAutoLoading,
       onLoadMore: provider.autoLoadNext,
       pullUpToLoadEnabled: isMobile,
+      bottomClearance: bottomClearance,
 
       // Pull-down functionality
       canAutoLoadPrevious: provider.canAutoLoadPrevious(),
