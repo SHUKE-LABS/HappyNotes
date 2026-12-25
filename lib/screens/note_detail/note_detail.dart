@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:happy_notes/screens/components/note_edit.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../entities/note.dart';
 import '../../models/note_model.dart';
 import '../../services/dialog_services.dart';
+import '../../services/draft_service.dart';
 import '../../services/notes_services.dart';
 import '../account/user_session.dart';
 import '../components/note_view.dart';
@@ -61,6 +63,20 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
   /// differs from them.
   _EditableValues? _savedValues;
 
+  /// Whose unsaved edit is stored on this device, or null when the note belongs
+  /// to someone else.
+  int? _editOwnerId;
+
+  /// The version of the note that the current edit began from.
+  int _editBaseVersion = 0;
+
+  /// The unsaved edit as last stored, or null when none is.
+  ({_EditableValues values, int baseVersion})? _storedEdit;
+
+  /// Set once the user has given up the edit. A save that is still running must
+  /// not store it again.
+  bool _editDiscarded = false;
+
   @override
   void initState() {
     _isEditing = widget.enterEditing ?? false;
@@ -93,19 +109,155 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     );
 
     if (!mounted) return;
+    if (fetchedNote == null) {
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
+      return;
+    }
+
+    EditDraft? edit;
+    if (fetchedNote.userId == UserSession().id) {
+      _editOwnerId = fetchedNote.userId;
+      edit = await _loadStoredEdit(fetchedNote);
+      if (!mounted) return;
+    }
+
     setState(() {
       _isLoading = false;
-      if (fetchedNote != null) {
-        _savedValues = (
-          content: fetchedNote.content,
-          isPrivate: fetchedNote.isPrivate,
-          isMarkdown: fetchedNote.isMarkdown,
-        );
-        note = fetchedNote;
-      } else {
-        _loadFailed = true;
+      note = fetchedNote;
+      _savedValues = _noteValues(fetchedNote);
+      _editBaseVersion = _versionOf(fetchedNote);
+      if (edit != null) {
+        _editBaseVersion = edit.baseVersion;
+        _storedEdit =
+            (values: _draftValues(edit), baseVersion: edit.baseVersion);
+        if (!_isEditing) {
+          _isEditing = true;
+          _editingFromDetailPage = true;
+        }
       }
     });
+    if (edit != null) _showEditRestored(edit, fetchedNote);
+  }
+
+  /// The stored edit of [fetchedNote], if it still changes anything.
+  Future<EditDraft?> _loadStoredEdit(Note fetchedNote) async {
+    final int userId = fetchedNote.userId;
+    final int noteId = fetchedNote.id;
+    final edit = await _tryDraftStorage(
+      (drafts) => drafts.loadEditDraft(userId: userId, noteId: noteId),
+    );
+    if (edit == null || _draftValues(edit) != _noteValues(fetchedNote)) {
+      return edit;
+    }
+    await _tryDraftStorage(
+      (drafts) => drafts.clearEditDraft(userId: userId, noteId: noteId),
+    );
+    return null;
+  }
+
+  void _showEditRestored(EditDraft edit, Note fetchedNote) {
+    // The page's Scaffold, which shows the message, is built in this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l10n = context.l10n;
+      final time = Util.formatRelativeTime(edit.savedAt, l10n);
+      Util.showInfo(
+        ScaffoldMessenger.of(context),
+        edit.baseVersion == _versionOf(fetchedNote)
+            ? l10n.draftRestoredFrom(time)
+            : l10n.editRestoredNoteChanged(time),
+      );
+    });
+  }
+
+  /// Runs [operation]. A storage failure is only logged: it must not keep the
+  /// user from opening, saving or leaving the note.
+  Future<T?> _tryDraftStorage<T>(
+    Future<T> Function(DraftService drafts) operation,
+  ) async {
+    try {
+      return await operation(locator<DraftService>());
+    } catch (e, stackTrace) {
+      SeqLogger.warning(
+          'NoteDetail: storage of the unsaved edit failed: $e', e, stackTrace);
+      return null;
+    }
+  }
+
+  /// Stores the edit in [noteModel], or removes the stored one when nothing
+  /// differs from the saved values any more.
+  void _syncStoredEdit(NoteModel noteModel) {
+    final int? userId = _editOwnerId;
+    if (userId == null || _editDiscarded) return;
+    final int noteId = note!.id;
+    final values = _editorValues(noteModel);
+
+    if (values == _savedValues) {
+      _editBaseVersion = _versionOf(note!);
+      if (_storedEdit == null) return;
+      _storedEdit = null;
+      unawaited(_tryDraftStorage(
+        (drafts) => drafts.clearEditDraft(userId: userId, noteId: noteId),
+      ));
+      return;
+    }
+
+    final edit = (values: values, baseVersion: _editBaseVersion);
+    if (edit == _storedEdit) return;
+    _storedEdit = edit;
+    unawaited(_tryDraftStorage(
+      (drafts) => drafts.saveEditDraft(
+        userId: userId,
+        noteId: noteId,
+        content: values.content,
+        isPrivate: values.isPrivate,
+        isMarkdown: values.isMarkdown,
+        baseVersion: edit.baseVersion,
+      ),
+    ));
+  }
+
+  /// Removes the stored edit for good, because the user has given it up.
+  void _discardStoredEdit() {
+    final int? userId = _editOwnerId;
+    if (userId == null) return;
+    _editDiscarded = true;
+    _storedEdit = null;
+    final int noteId = note!.id;
+    unawaited(_tryDraftStorage(
+      (drafts) => drafts.clearEditDraft(userId: userId, noteId: noteId),
+    ));
+  }
+
+  /// Changes whenever the note is updated, deleted or restored on the server.
+  static int _versionOf(Note note) =>
+      max(note.updatedAt ?? 0, note.deletedAt ?? 0);
+
+  static _EditableValues _noteValues(Note note) => (
+        content: note.content,
+        isPrivate: note.isPrivate,
+        isMarkdown: note.isMarkdown,
+      );
+
+  static _EditableValues _draftValues(Draft draft) => (
+        content: draft.content,
+        isPrivate: draft.isPrivate,
+        isMarkdown: draft.isMarkdown,
+      );
+
+  /// Starts with the restored edit, if there is one, or else the loaded note.
+  NoteModel _createNoteModel() {
+    final values = _storedEdit?.values ?? _savedValues!;
+    final noteModel = NoteModel(
+      content: values.content,
+      isPrivate: values.isPrivate,
+      isMarkdown: values.isMarkdown,
+    );
+    noteModel.addListener(() => _syncStoredEdit(noteModel));
+    return noteModel;
   }
 
   _EditableValues _editorValues(NoteModel noteModel) => (
@@ -167,13 +319,15 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
         submitted.isMarkdown,
       );
       _savedValues = submitted;
+      note = updatedNote ?? note;
+      // An edit made while the request ran now builds on the saved version.
+      _editBaseVersion = _versionOf(note!);
+      _syncStoredEdit(noteModel);
 
       if (updatedNote != null) {
         SeqLogger.info(
             'NoteDetail._saveNote success: updated note ${updatedNote.id}');
 
-        // Update local note for UI consistency
-        note = updatedNote;
         widget.onNoteSaved?.call(updatedNote);
 
         // Notify all relevant providers about the note update
@@ -224,6 +378,7 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
     final result = await notesProvider.deleteNote(note?.id ?? widget.noteId!);
 
     if (result.isSuccess) {
+      _discardStoredEdit();
       if (_isCurrentRoute) navigator.pop(true);
       if (mounted) {
         Util.showInfo(scaffoldMessenger, context.l10n.noteDeleted);
@@ -257,9 +412,11 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       final noteModel = context.read<NoteModel>();
       final navigator = Navigator.of(context);
 
-      if (!_isEditing ||
-          _editorValues(noteModel) == _savedValues ||
+      final hasUnsavedEdit =
+          _isEditing && _editorValues(noteModel) != _savedValues;
+      if (!hasUnsavedEdit ||
           (await DialogService.showUnsavedChangesDialog(context) ?? false)) {
+        if (hasUnsavedEdit) _discardStoredEdit();
         // Return null when user cancels without saving
         navigator.pop(null);
         return true;
@@ -289,13 +446,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
       );
     }
 
-    var noteModel = NoteModel();
-    noteModel.isPrivate = note?.isPrivate ?? true;
-    noteModel.isMarkdown = note?.isMarkdown ?? false;
-    noteModel.content = note?.content ?? '';
-
     return ChangeNotifierProvider(
-        create: (_) => noteModel,
+        create: (_) => _createNoteModel(),
         builder: (context, child) {
           // Set _saveNoteHandler here, before the Scaffold is built, so the FAB
           // always receives a non-null onSave regardless of Consumer build order.
@@ -445,7 +597,8 @@ class NoteDetailState extends State<NoteDetail> with RouteAware {
                               Expanded(
                                 child: _isEditing
                                     ? NoteEdit(
-                                        note: note!,
+                                        // Without `note`, which would replace a
+                                        // restored edit in the NoteModel.
                                         onSubmit: _saveNoteHandler,
                                         isSaving: _isSaving,
                                       )

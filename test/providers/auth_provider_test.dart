@@ -557,6 +557,25 @@ void main() {
             <String, String?>{'happy_notes_draft_2': otherDraft});
       });
 
+      test('successful deletion removes only the unsaved edits of that user',
+          () async {
+        await signInAsUser1(<String, Object>{
+          'happy_notes_edit_draft_1_42': 'edit of user 1',
+          'happy_notes_edit_draft_1_43': 'edit of user 1',
+          'happy_notes_edit_draft_2_42': 'edit of user 2',
+          'happy_notes_edit_draft_11_42': 'edit of user 11',
+        });
+        when(mockAccountService.deleteAccount(password: 'pw'))
+            .thenAnswer((_) async => {});
+
+        expect(await authProvider.deleteAccount(password: 'pw'), isTrue);
+
+        expect(await readDrafts(), <String, String?>{
+          'happy_notes_edit_draft_2_42': 'edit of user 2',
+          'happy_notes_edit_draft_11_42': 'edit of user 11',
+        });
+      });
+
       test('successful deletion uses the user who requested it', () async {
         await signInAsUser1(<String, Object>{
           'happy_notes_draft_1': 'draft of user 1',
@@ -595,9 +614,10 @@ void main() {
         expect(await readDrafts(), drafts);
       });
 
-      test('logout keeps the draft', () async {
+      test('logout keeps the draft and the unsaved edits', () async {
         const drafts = <String, Object>{
           'happy_notes_draft_1': 'draft of user 1',
+          'happy_notes_edit_draft_1_42': 'edit of user 1',
         };
         await signInAsUser1(drafts);
 

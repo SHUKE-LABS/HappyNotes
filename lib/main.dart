@@ -235,7 +235,7 @@ class HappyNotesState extends State<HappyNotesApp> {
   }
 
   /// Tells the user that the session has ended. Signing out is left to the
-  /// user, because it discards an unsaved edit of an existing note.
+  /// user, because it closes every page, also one that is being edited.
   Future<void> _askToSignInAgain() async {
     // Returning to the first route would also close a forced update dialog.
     if (!mounted || _sessionDialogOpen || _forcedUpdateOpen) return;

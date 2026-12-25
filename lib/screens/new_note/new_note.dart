@@ -116,8 +116,8 @@ class NewNoteState extends State<NewNote> {
         if (mounted) {
           Util.showInfo(
             ScaffoldMessenger.of(context),
-            context.l10n
-                .draftRestoredFrom(_formatRelativeTime(context, draft.savedAt)),
+            context.l10n.draftRestoredFrom(
+                Util.formatRelativeTime(draft.savedAt, context.l10n)),
           );
         }
       });
@@ -129,17 +129,6 @@ class NewNoteState extends State<NewNote> {
   Future<void> _clearOwnDraft() async {
     await _draftCheck;
     if (_ownsDraft) await _draftService.clearDraft();
-  }
-
-  String _formatRelativeTime(BuildContext context, DateTime savedAt) {
-    final l10n = context.l10n;
-    final now = DateTime.now();
-    final diff = now.difference(savedAt);
-    if (diff.inSeconds < 60) return l10n.justNow;
-    if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes);
-    if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours);
-    if (diff.inDays == 1) return l10n.yesterday;
-    return l10n.daysAgo(diff.inDays);
   }
 
   /// Handle SaveNoteResult from controller

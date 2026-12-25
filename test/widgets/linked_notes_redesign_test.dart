@@ -13,6 +13,7 @@ import 'package:happy_notes/screens/components/note_view.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 Note _note({int id = 11, int userId = 7, String content = 'linked note'}) {
@@ -86,6 +87,9 @@ Widget _app({
 }
 
 void main() {
+  // An opened note reads its unsaved edit from the storage.
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
   testWidgets('linked notes expose loading, error, and empty states',
       (tester) async {
     final parent = _note(id: 1, content: 'parent');

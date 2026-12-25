@@ -21,6 +21,7 @@ import 'package:happy_notes/screens/components/note_view.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/note_detail/note_detail.dart';
 import 'package:happy_notes/screens/trash_bin/trash_bin_page.dart';
+import 'package:happy_notes/services/draft_service.dart';
 import 'package:happy_notes/services/note_update_coordinator.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/entities/user_settings.dart';
@@ -28,6 +29,7 @@ import 'package:happy_notes/utils/operation_result.dart';
 import 'package:happy_notes/utils/timezone_helper.dart';
 import 'package:happy_notes/widgets/state_message.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test_helpers/fake_notes_dio.dart';
 import '../test_helpers/seq_logger_setup.dart';
@@ -84,6 +86,8 @@ class _ControlledNotesService extends NotesService {
 /// `update` waits for the test to finish it through [save].
 class _PendingSaveNotesService extends NotesService {
   late Completer<Note?> save;
+  final List<({String content, bool isPrivate, bool isMarkdown})> submitted =
+      [];
 
   @override
   Future<Note?> update(
@@ -92,10 +96,39 @@ class _PendingSaveNotesService extends NotesService {
     bool isPrivate,
     bool isMarkdown,
   ) {
+    submitted
+        .add((content: content, isPrivate: isPrivate, isMarkdown: isMarkdown));
     // Created here, not in setUp, so that pumping the tester runs its callbacks.
     save = Completer<Note?>();
     return save.future;
   }
+}
+
+class _FailingEditDraftService extends DraftService {
+  @override
+  Future<EditDraft?> loadEditDraft({
+    required int userId,
+    required int noteId,
+  }) async =>
+      throw Exception('storage unavailable');
+
+  @override
+  Future<void> saveEditDraft({
+    required int userId,
+    required int noteId,
+    required String content,
+    required bool isPrivate,
+    required bool isMarkdown,
+    required int baseVersion,
+  }) async =>
+      throw Exception('storage unavailable');
+
+  @override
+  Future<void> clearEditDraft({
+    required int userId,
+    required int noteId,
+  }) async =>
+      throw Exception('storage unavailable');
 }
 
 class _NoopLinkedNotesProvider extends LinkedNotesProvider {
@@ -150,6 +183,8 @@ class _DeferredAssetBundle extends CachingAssetBundle {
 }
 
 Note _testNote({
+  int id = 42,
+  int? updatedAt,
   String content = 'original content',
   int? deletedAt,
   int userId = 7,
@@ -157,7 +192,8 @@ Note _testNote({
   bool isMarkdown = false,
 }) =>
     Note(
-      id: 42,
+      id: id,
+      updatedAt: updatedAt,
       userId: userId,
       content: content,
       isPrivate: false,
@@ -175,6 +211,7 @@ Map<String, dynamic> _noteJson(Note note) => {
       'isLong': note.isLong,
       'isMarkdown': note.isMarkdown,
       'createdAt': note.createdAt,
+      'updatedAt': note.updatedAt,
       'deletedAt': note.deletedAt,
     };
 
@@ -187,6 +224,7 @@ void main() {
 
   setUp(() async {
     setupSeqLoggerForTesting();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     await dotenv.load(fileName: '.env');
     await GetIt.instance.reset();
     di.init();
@@ -974,6 +1012,395 @@ void main() {
         });
       });
     }
+  });
+
+  group('unsaved edit', () {
+    final editor = find.byKey(const ValueKey<String>('e2e-note-editor'));
+    final saveButton = find.byKey(const ValueKey<String>('e2e-note-save'));
+    final privacyButton =
+        find.byKey(const ValueKey<String>('e2e-note-privacy'));
+    final markdownButton = find.text('M↓');
+    final restoredMessage = find.text('Draft restored from just now');
+    final changedMessage = find.text('Draft restored from just now. '
+        'The note was changed after this edit began.');
+    final loaded = _testNote(content: 'A', updatedAt: 100);
+
+    late _PendingSaveNotesService service;
+
+    setUp(() {
+      service = _PendingSaveNotesService();
+      GetIt.instance.unregister<NotesService>();
+      GetIt.instance.registerSingleton<NotesService>(service);
+      UserSession().id = 7;
+    });
+
+    tearDown(() => UserSession().id = null);
+
+    Future<Set<String>> storedKeys() async =>
+        (await SharedPreferences.getInstance()).getKeys();
+
+    Future<EditDraft?> storedEdit({int noteId = 42}) =>
+        GetIt.instance<DraftService>().loadEditDraft(userId: 7, noteId: noteId);
+
+    /// Lets animations end and a message disappear. The save button may show an
+    /// endless spinner, so `pumpAndSettle` cannot be used while a save runs.
+    Future<void> pumpAnimations(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    /// Replaces the whole app, so an earlier page is disposed without Back.
+    Future<_BehaviorNotesProvider> open(
+      WidgetTester tester,
+      Note note, {
+      bool enterEditing = true,
+      OperationResult<void>? deleteResult,
+    }) async {
+      final provider = _BehaviorNotesProvider(note, deleteResult: deleteResult);
+      addTearDown(provider.dispose);
+      await pumpBehaviorNoteDetail(
+        tester,
+        provider,
+        note,
+        enterEditing: enterEditing,
+        fromDetailPage: true,
+      );
+      return provider;
+    }
+
+    Future<void> closeApp(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      expect(find.byType(NoteDetail), findsNothing);
+    }
+
+    /// Opens [loaded], types [content] and closes the app.
+    Future<void> leaveEdit(WidgetTester tester, String content) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, content);
+      await tester.pumpAndSettle();
+      await closeApp(tester);
+    }
+
+    Future<void> tapAndSettle(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> answerLeaveDialog(WidgetTester tester, String answer) async {
+      await tester.binding.handlePopRoute();
+      await pumpAnimations(tester);
+      expect(find.text('Unsaved changes'), findsOneWidget);
+      await tester.tap(find.text(answer));
+      await pumpAnimations(tester);
+    }
+
+    Future<void> confirmDelete(WidgetTester tester) async {
+      await tapAndSettle(tester, find.byType(PopupMenuButton<String>));
+      await tapAndSettle(tester, find.text('Delete'));
+      await tapAndSettle(tester, find.text('Yes'));
+    }
+
+    String editorText(WidgetTester tester) =>
+        tester.widget<TextField>(editor).controller!.text;
+
+    final edits = <String,
+        ({
+      Future<void> Function(WidgetTester) make,
+      ({String content, bool isPrivate, bool isMarkdown}) result,
+    })>{
+      'text': (
+        make: (tester) => tester.enterText(editor, 'B'),
+        result: (content: 'B', isPrivate: false, isMarkdown: false),
+      ),
+      'private setting': (
+        make: (tester) => tester.tap(privacyButton),
+        result: (content: 'A', isPrivate: true, isMarkdown: false),
+      ),
+      'Markdown setting': (
+        make: (tester) => tester.tap(markdownButton),
+        result: (content: 'A', isPrivate: false, isMarkdown: true),
+      ),
+    };
+    for (final MapEntry(key: name, value: edit) in edits.entries) {
+      for (final enterEditing in [true, false]) {
+        for (final changedSince in [false, true]) {
+          testWidgets(
+              'of the $name is restored in '
+              '${enterEditing ? 'edit' : 'view'} mode'
+              '${changedSince ? ' after the note was changed' : ''}',
+              (tester) async {
+            await open(tester, loaded);
+            await edit.make(tester);
+            await tester.pumpAndSettle();
+            await closeApp(tester);
+
+            await open(
+              tester,
+              changedSince
+                  ? _testNote(content: 'server text', updatedAt: 200)
+                  : loaded,
+              enterEditing: enterEditing,
+            );
+            expect(editorText(tester), edit.result.content);
+            expect(restoredMessage, changedSince ? findsNothing : findsOne);
+            expect(changedMessage, changedSince ? findsOne : findsNothing);
+
+            // The message covers the save button.
+            await tester.pump(const Duration(seconds: 5));
+            await tester.pumpAndSettle();
+            await tester.tap(saveButton);
+            await tester.pump();
+            expect(service.submitted, [edit.result]);
+            service.save.complete(null);
+            await tester.pumpAndSettle();
+            expect(await storedKeys(), isEmpty);
+          });
+        }
+      }
+    }
+
+    testWidgets('that is restored still asks on Back', (tester) async {
+      await leaveEdit(tester, 'B');
+      await open(tester, loaded);
+
+      await answerLeaveDialog(tester, 'Cancel');
+      expect(editorText(tester), 'B');
+      expect((await storedEdit())?.content, 'B');
+    });
+
+    testWidgets('is reported as outdated after the note was deleted elsewhere',
+        (tester) async {
+      await leaveEdit(tester, 'B');
+      await open(
+          tester, _testNote(content: 'A', updatedAt: 100, deletedAt: 200));
+
+      expect(editorText(tester), 'B');
+      expect(changedMessage, findsOneWidget);
+    });
+
+    testWidgets('keeps its base version when it is continued', (tester) async {
+      final changed = _testNote(content: 'server text', updatedAt: 200);
+      await leaveEdit(tester, 'B');
+      await open(tester, changed);
+      await tester.enterText(editor, 'C');
+      await tester.pumpAndSettle();
+      await closeApp(tester);
+
+      await open(tester, changed);
+      expect(editorText(tester), 'C');
+      expect(changedMessage, findsOneWidget);
+    });
+
+    for (final enterEditing in [true, false]) {
+      testWidgets(
+          'is not stored by opening the editor in '
+          '${enterEditing ? 'edit' : 'view'} mode', (tester) async {
+        await open(tester, loaded, enterEditing: enterEditing);
+        if (!enterEditing) await tapAndSettle(tester, find.byIcon(Icons.edit));
+        expect(editorText(tester), 'A');
+        expect(await storedKeys(), isEmpty);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(await storedKeys(), isEmpty);
+      });
+    }
+
+    testWidgets('is not stored by reopening the editor after a save',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B ');
+      await tester.tap(saveButton);
+      await tester.pump();
+      // The server may answer with other text than was submitted.
+      service.save.complete(_testNote(content: 'B', updatedAt: 200));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tapAndSettle(tester, find.byIcon(Icons.edit));
+      expect(editor, findsOneWidget);
+      expect(await storedKeys(), isEmpty);
+    });
+
+    testWidgets('is removed when the saved text is typed again',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.pumpAndSettle();
+      expect((await storedEdit())?.content, 'B');
+
+      await tester.enterText(editor, 'A');
+      await tester.pumpAndSettle();
+      expect(await storedKeys(), isEmpty);
+    });
+
+    testWidgets('is removed on load when the note already has it',
+        (tester) async {
+      await leaveEdit(tester, 'B');
+      await open(tester, _testNote(content: 'B', updatedAt: 200),
+          enterEditing: false);
+
+      expect(find.byType(NoteView), findsOneWidget);
+      expect(restoredMessage, findsNothing);
+      expect(changedMessage, findsNothing);
+      expect(await storedKeys(), isEmpty);
+    });
+
+    testWidgets('is removed by a save and kept by a failed one',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.tap(saveButton);
+      await tester.pump();
+      service.save.completeError(Exception('timeout'));
+      await tester.pumpAndSettle();
+      expect((await storedEdit())?.content, 'B');
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(saveButton);
+      await tester.pump();
+      service.save.complete(_testNote(content: 'B', updatedAt: 200));
+      await tester.pumpAndSettle();
+      expect(await storedKeys(), isEmpty);
+    });
+
+    testWidgets('is removed by a confirmed leave and kept by a cancelled one',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+
+      await answerLeaveDialog(tester, 'Cancel');
+      expect((await storedEdit())?.content, 'B');
+
+      await answerLeaveDialog(tester, 'Yes');
+      expect(await storedKeys(), isEmpty);
+    });
+
+    for (final succeeds in [true, false]) {
+      testWidgets('is ${succeeds ? 'removed by a' : 'kept by a failed'} delete',
+          (tester) async {
+        final provider = await open(
+          tester,
+          loaded,
+          deleteResult: succeeds ? null : OperationResult.error('no network'),
+        );
+        await tester.enterText(editor, 'B');
+        await confirmDelete(tester);
+
+        expect(provider.deleteCalls, 1);
+        expect((await storedEdit())?.content, succeeds ? isNull : 'B');
+      });
+    }
+
+    testWidgets('typed while a save runs is stored on the saved version',
+        (tester) async {
+      final saved = _testNote(content: 'B', updatedAt: 200);
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.enterText(editor, 'C');
+      service.save.complete(saved);
+      await tester.pumpAndSettle();
+      expect((await storedEdit())?.content, 'C');
+      expect((await storedEdit())?.baseVersion, 200);
+      await closeApp(tester);
+
+      await open(tester, saved);
+      expect(editorText(tester), 'C');
+      expect(restoredMessage, findsOneWidget);
+    });
+
+    testWidgets('typed back to the old text while a save runs is stored',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.enterText(editor, 'A');
+      service.save.complete(_testNote(content: 'B', updatedAt: 200));
+      await tester.pumpAndSettle();
+
+      expect((await storedEdit())?.content, 'A');
+    });
+
+    testWidgets('given up while a save runs is not stored by that save',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.enterText(editor, 'C');
+      await answerLeaveDialog(tester, 'Yes');
+      service.save.complete(_testNote(content: 'B', updatedAt: 200));
+      await tester.pumpAndSettle();
+
+      expect(await storedKeys(), isEmpty);
+    });
+
+    testWidgets('is removed by a save that ends after the page was closed',
+        (tester) async {
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.tap(saveButton);
+      await tester.pump();
+      await closeApp(tester);
+      UserSession().id = null;
+      service.save.complete(_testNote(content: 'B', updatedAt: 200));
+      await tester.pumpAndSettle();
+
+      expect(await storedKeys(), isEmpty);
+    });
+
+    testWidgets('of two notes is kept apart', (tester) async {
+      final other = _testNote(id: 43, content: 'A', updatedAt: 100);
+      await leaveEdit(tester, 'edit of 42');
+      await open(tester, other);
+      expect(editorText(tester), 'A');
+      expect(restoredMessage, findsNothing);
+      await tester.enterText(editor, 'edit of 43');
+      await tester.pumpAndSettle();
+      await closeApp(tester);
+
+      await open(tester, loaded);
+      expect(editorText(tester), 'edit of 42');
+      await open(tester, other);
+      expect(editorText(tester), 'edit of 43');
+    });
+
+    testWidgets('is shown to its author only', (tester) async {
+      await leaveEdit(tester, 'B');
+
+      UserSession().id = 8;
+      await open(tester, loaded, enterEditing: false);
+      expect(find.byType(NoteView), findsOneWidget);
+      expect(restoredMessage, findsNothing);
+      await closeApp(tester);
+
+      UserSession().id = 7;
+      await open(tester, loaded, enterEditing: false);
+      expect(editorText(tester), 'B');
+      expect(restoredMessage, findsOneWidget);
+    });
+
+    testWidgets('does not block the page when the storage fails',
+        (tester) async {
+      GetIt.instance.unregister<DraftService>();
+      GetIt.instance
+          .registerSingleton<DraftService>(_FailingEditDraftService());
+      await open(tester, loaded);
+      await tester.enterText(editor, 'B');
+      await tester.tap(saveButton);
+      await tester.pump();
+      service.save.complete(_testNote(content: 'B', updatedAt: 200));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Note successfully updated.'), findsOneWidget);
+      expect(find.byType(NoteView), findsOneWidget);
+    });
   });
 
   testWidgets('published time re-renders when timezone data becomes ready',
