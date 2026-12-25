@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.34.0 (2026-12-26)
+
+### Features
+- feat: show more days and more text on the Memories tab (#308) (#309)
+
 ## v2.33.3 … v2.32.0 (2026-12-25)
 
 ### Features
