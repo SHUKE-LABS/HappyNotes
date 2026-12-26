@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.37.3 … v2.34.0 (2026-12-26)
+## v2.38.0 … v2.34.0 (2026-12-26)
 
 ### Features
 - feat: show more days and more text on the Memories tab (#308) (#309)
 - feat: one labelled, translucent add-note button on every page (#310) (#313)
 - feat: explain Add Memory and Add Comment on first use (#311) (#314)
 - feat: sparrow app icon on every platform (#312) (#315)
+- feat: paste on iOS without the permission question (#320) (#321)
 
 ### Fixes
 - fix: one back from a shared note reaches home (#316) (#317)
