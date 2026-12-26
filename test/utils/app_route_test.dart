@@ -31,4 +31,27 @@ void main() {
 
     expect(route, isA<MaterialPageRoute<dynamic>>());
   });
+
+  group('generateInitialAppRoutes', () {
+    List<String?> startRoutes(String initialRoute, {required bool isWeb}) => [
+          for (final route in generateInitialAppRoutes(
+            initialRoute,
+            home: (_) => const SizedBox(),
+            isWeb: isWeb,
+          ))
+            route.settings.name,
+        ];
+
+    test('puts only home below the linked page', () {
+      expect(startRoutes('/note/42', isWeb: true), ['/', '/note/42']);
+      expect(startRoutes('/note', isWeb: true), ['/', '/note']);
+      expect(startRoutes('/import', isWeb: true), ['/', '/import']);
+    });
+
+    test('opens home only when no page is linked', () {
+      expect(startRoutes('/', isWeb: true), ['/']);
+      expect(startRoutes('/unknown', isWeb: true), ['/']);
+      expect(startRoutes('/import', isWeb: false), ['/']);
+    });
+  });
 }

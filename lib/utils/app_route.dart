@@ -39,3 +39,26 @@ Route<dynamic>? generateAppRoute(
 
   return generatePublicNoteRoute(settings, notesService: notesService);
 }
+
+/// Builds the pages the app starts with: home, plus the page [initialRoute]
+/// names, if any.
+///
+/// Flutter's default also adds a page for each leading part of the path, so
+/// `/note/42` would get a not-found page for `/note` below the note.
+List<Route<dynamic>> generateInitialAppRoutes(
+  String initialRoute, {
+  required WidgetBuilder home,
+  bool? isWeb,
+}) {
+  final linkedRoute = generateAppRoute(
+    RouteSettings(name: initialRoute),
+    isWeb: isWeb,
+  );
+  return [
+    MaterialPageRoute<dynamic>(
+      settings: const RouteSettings(name: Navigator.defaultRouteName),
+      builder: home,
+    ),
+    if (linkedRoute != null) linkedRoute,
+  ];
+}
