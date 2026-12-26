@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.39.0 (2026-12-27)
+
+### Features
+- feat: reach Import history from Settings (#325) (#326)
+
 ## v2.38.2 … v2.34.0 (2026-12-26)
 
 ### Features
