@@ -1,11 +1,11 @@
 {
-    "name": "happy_notes",
-    "short_name": "happy_notes",
+    "name": "Happy Notes",
+    "short_name": "Happy Notes",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FF7A45",
     "theme_color": "#FF7A45",
-    "description": "A new Flutter project.",
+    "description": "Capture happy moments, revisit them by day, and find them with tags and search.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
