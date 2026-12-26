@@ -106,6 +106,16 @@ jobs:
             printf 'keyPassword=%s\n' "${KEYSTORE_PASSWORD}"
           } > android/key.properties
 
+      - name: Link Rust libraries for 16 KB memory pages
+        # Google Play requires this. irondash_engine_context 0.6.0-dev.0, the
+        # newest version, does not set it. Flutter build hooks do not receive
+        # RUSTFLAGS, so the setting goes to Cargo's user configuration.
+        run: |
+          mkdir -p ~/.cargo
+          for target in aarch64-linux-android x86_64-linux-android; do
+            printf '[target.%s]\nrustflags = ["-C", "link-arg=-Wl,-z,max-page-size=16384"]\n' "${target}"
+          done >> ~/.cargo/config.toml
+
       - name: Build release APK
         env:
           RELEASE_TAG: ${{ inputs.tag }}
@@ -123,6 +133,15 @@ jobs:
           flutter build appbundle --release \
             --build-name="${RELEASE_TAG#v}" \
             --build-number="${build_number}"
+
+      - name: Check 16 KB memory page support
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git show "origin/${DEFAULT_BRANCH}:bin/check-android-page-size.py" > "${RUNNER_TEMP}/check-android-page-size.py"
+          python3 "${RUNNER_TEMP}/check-android-page-size.py" \
+            build/app/outputs/bundle/release/app-release.aab \
+            build/app/outputs/flutter-apk/app-release.apk
 
       - name: Prepare Play release notes
         if: ${{ inputs.release_notes != '' }}
