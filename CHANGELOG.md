@@ -2,11 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.40.0 … v2.39.0 (2026-12-27)
+## v2.40.1 … v2.39.0 (2026-12-27)
 
 ### Features
 - feat: reach Import history from Settings (#325) (#326)
 - feat: export my notes from Settings (#324) (#330)
+
+### Fixes
+- fix: label Fanfou's "All" sync option as public notes (#327) (#331)
 
 ## v2.38.2 … v2.34.0 (2026-12-26)
 
