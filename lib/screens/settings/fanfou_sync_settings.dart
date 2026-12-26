@@ -190,7 +190,7 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
 
   String _syncTypeText(int syncType, AppLocalizations l10n) {
     return switch (syncType) {
-      1 => l10n.allNotes,
+      1 => l10n.allPublicNotes,
       2 => l10n.publicNotesOnly,
       3 => l10n.notesWithServiceTag('Fanfou'),
       _ => l10n.unknown,

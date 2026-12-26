@@ -12,6 +12,7 @@ import 'package:happy_notes/entities/fanfou_user_account.dart';
 import 'package:happy_notes/entities/mastodon_user_account.dart';
 import 'package:happy_notes/entities/telegram_settings.dart';
 import 'package:happy_notes/exceptions/api_exception.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/screens/settings/add_fanfou_user_account.dart';
 import 'package:happy_notes/screens/settings/add_mastodon_user_account.dart';
 import 'package:happy_notes/screens/settings/ember_sync_settings.dart';
@@ -397,6 +398,27 @@ void main() {
     expect(find.byType(SubscriptionPaywall), findsNothing);
     expect(find.textContaining('subscription required'), findsOneWidget);
   });
+
+  for (final (languageCode, label) in [('en', 'All public notes'), ('zh', '全部公开笔记')]) {
+    testWidgets('Fanfou labels the All option as public notes in $languageCode', (tester) async {
+      GetIt.instance.registerSingleton<FanfouSyncSettingsController>(
+        GateFanfouController([_fanfouAccount()]),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(languageCode),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const FanfouSyncSettings(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = tester.element(find.byType(FanfouSyncSettings)).l10n;
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(l10n.allNotes), findsNothing);
+    });
+  }
 
   testWidgets('Fanfou add shows its description and handles authorization errors', (tester) async {
     final service = RecordingFanfouService(error: _entitlementError);
