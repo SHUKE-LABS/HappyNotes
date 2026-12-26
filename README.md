@@ -59,6 +59,10 @@ Private, soft-deleted, malformed, and nonexistent IDs all show the same not-foun
 
 Settings -> Import history imports past posts from a linked Fanfou or Mastodon account. The import page is part of the web app only: the web app opens it directly, and the other apps open `https://happynotes.shukelabs.com/import` in the browser, where you sign in as usual. Imported notes start private, photos are re-hosted, and the page shows resumable imported/skipped/failed progress. The import does not post notes back to its source account. Link the source account in the app first.
 
+### Exporting your notes
+
+Settings -> Export my notes downloads all your notes, private ones too, as one ZIP file on every plan. It first asks for your password or, for an account without one, a new Google or Apple sign-in. The web app downloads the file in the browser; the other apps open the system share sheet. The ZIP holds `notes.json` with every note and one Markdown file per year. Photos stay as links, and notes in the trash are left out.
+
 ### Supports uploading or pasting images
 
 - Currently, you need to enable Markdown support in the note editing interface to upload images. Just tap the Markdown switch below the edit box to turn this feature on/off. You can also turn Markdown support on/off in Settings -> Markdown.

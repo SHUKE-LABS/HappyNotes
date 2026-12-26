@@ -25,6 +25,7 @@ import 'package:happy_notes/providers/theme_mode_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
 import 'package:happy_notes/screens/import/import_page.dart';
+import 'package:happy_notes/screens/settings/export_notes_page.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 import 'package:happy_notes/screens/settings/settings_controller.dart';
@@ -1129,6 +1130,52 @@ void main() {
           });
         }
       });
+    }
+
+    for (final (locale, title, description) in const [
+      (Locale('en'), 'Export my notes', 'Download all your notes as a ZIP file'),
+      (Locale('zh'), '导出我的笔记', '将所有笔记下载为 ZIP 文件'),
+    ]) {
+      for (final plan in EntitlementPlan.values) {
+        testWidgets(
+            'the export entry opens its page on the ${plan.name} plan in ${locale.languageCode}',
+            (tester) async {
+          final entitlements =
+              _provider(_FakeEntitlementService(result: _status(plan)));
+          addTearDown(entitlements.dispose);
+          await entitlements.refreshStatus();
+          expect(entitlements.status?.plan, plan);
+          await tester.pumpWidget(
+            MultiProvider(
+              providers: [
+                ChangeNotifierProvider<AuthProvider>.value(
+                    value: _AuthenticatedAuthProvider()),
+                ChangeNotifierProvider<EntitlementProvider?>.value(
+                    value: entitlements),
+              ],
+              child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Settings(
+                  accountApi:
+                      _FakeAccountApi(user: _settingsUser(emailVerified: true)),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(find.text(description), 200,
+              scrollable: find.byType(Scrollable).first);
+          await tester.ensureVisible(find.text(title));
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text(title));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(ExportNotesPage), findsOneWidget);
+        });
+      }
     }
 
     test('the web address follows configuration, without a trailing slash', () {
