@@ -125,13 +125,22 @@ class NoteEditController {
     caseSensitive: false,
   );
 
-  Future<void> pasteFromClipboard(
-      BuildContext context, NoteModel noteModel) async {
+  Future<void> pasteFromClipboard(BuildContext context, NoteModel noteModel) =>
+      _paste(context, noteModel, clipboardService.readClipboardContent);
+
+  /// Pastes [content] that the platform has already handed over.
+  Future<void> pasteContent(BuildContext context, NoteModel noteModel,
+          ClipboardContent content) =>
+      _paste(context, noteModel, () async => content);
+
+  Future<void> _paste(BuildContext context, NoteModel noteModel,
+      Future<ClipboardContent> Function() readContent) async {
+    if (noteModel.isPasting) return;
     final scaffoldMessengerState = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     try {
       noteModel.setPasting(true);
-      final clipboardContent = await clipboardService.readClipboardContent();
+      final clipboardContent = await readContent();
 
       if (clipboardContent.imageBytes != null) {
         await imageService.uploadClipboardImage(

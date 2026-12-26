@@ -38,6 +38,7 @@ import 'utils/popup_route_observer.dart';
 import 'utils/timezone_helper.dart';
 import 'l10n/localizations.dart';
 import 'theme/happy_theme.dart';
+import 'services/clipboard_service.dart';
 
 void main() async {
   // Ensure Flutter binding is initialized
@@ -61,6 +62,8 @@ void main() async {
 
   // Initialize logging
   SeqLogger.initialize();
+
+  await di.locator<ClipboardService>().initialize();
 
   // Native clients keep the existing initialized-before-render behavior. Web
   // starts this load after the first frame below so the asset is not on the

@@ -8,6 +8,7 @@ import 'package:happy_notes/apis/note_tag_api.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/models/note_model.dart';
 import 'package:happy_notes/screens/components/controllers/html_to_markdown_converter.dart';
+import 'package:happy_notes/screens/components/ios_paste_button.dart';
 import 'package:happy_notes/screens/components/markdown_toolbar.dart';
 import 'package:happy_notes/screens/components/note_edit.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
@@ -212,6 +213,114 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       noteModel.dispose();
     }
+  });
+
+  group('paste button choice', () {
+    const channel = MethodChannel(ClipboardService.pasteControlId);
+    late List<int> createdViews;
+
+    /// Pumps the editor as it starts on [platform], where the native side
+    /// answers [supported].
+    Future<NoteModel> pumpEditor(
+      WidgetTester tester,
+      TargetPlatform platform, {
+      required bool supported,
+    }) async {
+      debugDefaultTargetPlatformOverride = platform;
+      createdViews = [];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (_) async => supported);
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views,
+          (call) async {
+        if (call.method == 'create') {
+          createdViews.add((call.arguments as Map)['id'] as int);
+        }
+        return null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
+      });
+
+      await clipboardService.initialize();
+      final noteModel = NoteModel(isMarkdown: true);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: HappyTheme.light(),
+          home: Scaffold(
+            body: ChangeNotifierProvider<NoteModel>.value(
+              value: noteModel,
+              child: const NoteEdit(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      return noteModel;
+    }
+
+    for (final (platform, supported, usesSystemButton) in [
+      (TargetPlatform.iOS, true, true),
+      (TargetPlatform.iOS, false, false),
+      (TargetPlatform.android, true, false),
+      (TargetPlatform.macOS, true, false),
+    ]) {
+      testWidgets('$platform, supported: $supported', (tester) async {
+        try {
+          final noteModel =
+              await pumpEditor(tester, platform, supported: supported);
+
+          expect(find.byType(IosPasteButton),
+              usesSystemButton ? findsOneWidget : findsNothing);
+          expect(find.byIcon(Icons.paste),
+              usesSystemButton ? findsNothing : findsOneWidget);
+
+          await tester.pumpWidget(const SizedBox());
+          noteModel.dispose();
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      });
+    }
+
+    testWidgets('system button pastes, keeps focus and yields to the spinner',
+        (tester) async {
+      try {
+        final noteModel =
+            await pumpEditor(tester, TargetPlatform.iOS, supported: true);
+        expect(noteModel.focusNode.hasFocus, isTrue);
+
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          '${ClipboardService.pasteControlId}_${createdViews.single}',
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('paste', {'text': 'from iOS'}),
+          ),
+          null,
+        );
+        await tester.pump();
+
+        expect(noteModel.content, 'from iOS');
+        expect(clipboardService.readCount, 0);
+        expect(noteModel.focusNode.hasFocus, isTrue);
+
+        noteModel.setPasting(true);
+        await tester.pump();
+        expect(find.byType(IosPasteButton), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byTooltip('Paste'),
+            matching: find.byType(CircularProgressIndicator),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.pumpWidget(const SizedBox());
+        noteModel.dispose();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 
   testWidgets('switches toolbar geometry and placement by width and platform',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -12,9 +13,11 @@ import 'package:happy_notes/services/image_service.dart';
 
 class FakeClipboardService extends ClipboardService {
   ClipboardContent nextContent = const ClipboardContent();
+  int readCount = 0;
 
   @override
   Future<ClipboardContent> readClipboardContent() async {
+    readCount++;
     return nextContent;
   }
 }
@@ -313,6 +316,104 @@ void main() {
         find.textContaining('Try Ctrl+V, or use HTTPS/localhost.'),
         findsOneWidget,
       );
+      expect(noteModel.isPasting, isFalse);
+    });
+  });
+
+  group('NoteEditController.pasteContent', () {
+    late FakeClipboardService clipboardService;
+    late FakeImageService imageService;
+    late NoteEditController controller;
+    late NoteModel noteModel;
+
+    setUp(() {
+      clipboardService = FakeClipboardService();
+      imageService = FakeImageService();
+      controller = NoteEditController(
+        imageService: imageService,
+        clipboardService: clipboardService,
+        htmlToMarkdownConverter: HtmlToMarkdownConverter(),
+      );
+      noteModel = NoteModel(isMarkdown: true, content: 'Hello world');
+      controller.textController.value = const TextEditingValue(
+        text: 'Hello world',
+        selection: TextSelection.collapsed(offset: 6),
+      );
+    });
+
+    tearDown(() {
+      controller.dispose();
+      noteModel.dispose();
+    });
+
+    Future<BuildContext> pumpContext(WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: SizedBox(key: Key('host')))),
+      );
+      return tester.element(find.byKey(const Key('host')));
+    }
+
+    testWidgets('inserts text at the cursor without a clipboard read',
+        (tester) async {
+      final context = await pumpContext(tester);
+
+      await controller.pasteContent(
+          context, noteModel, const ClipboardContent(text: 'new '));
+
+      expect(noteModel.content, 'Hello newworld');
+      expect(controller.textController.selection.baseOffset, 9);
+      expect(clipboardService.readCount, 0);
+      expect(noteModel.isPasting, isFalse);
+    });
+
+    testWidgets('converts html to markdown', (tester) async {
+      final context = await pumpContext(tester);
+
+      await controller.pasteContent(
+        context,
+        noteModel,
+        const ClipboardContent(text: 'new', html: '<strong>new</strong>'),
+      );
+
+      expect(noteModel.content, 'Hello **new**world');
+    });
+
+    testWidgets('reports content it cannot use', (tester) async {
+      final context = await pumpContext(tester);
+
+      await controller.pasteContent(
+          context, noteModel, const ClipboardContent());
+      await tester.pump();
+
+      expect(find.text('No valid content found in clipboard.'), findsOneWidget);
+      expect(noteModel.content, 'Hello world');
+      expect(noteModel.isPasting, isFalse);
+    });
+
+    testWidgets('ignores further pastes while an image uploads',
+        (tester) async {
+      final context = await pumpContext(tester);
+      final upload = Completer<void>();
+      var uploads = 0;
+      imageService.pasteImageHandler = (_, onSuccess, __) async {
+        uploads++;
+        await upload.future;
+        onSuccess('![image](u)');
+      };
+      final image = ClipboardContent(imageBytes: Uint8List.fromList([1]));
+
+      final first = controller.pasteContent(context, noteModel, image);
+      expect(noteModel.isPasting, isTrue);
+      await controller.pasteContent(context, noteModel, image);
+      await controller.pasteFromClipboard(context, noteModel);
+
+      expect(uploads, 1);
+      expect(clipboardService.readCount, 0);
+      expect(noteModel.isPasting, isTrue);
+
+      upload.complete();
+      await first;
+      expect(noteModel.content, 'Hello ![image](u)world');
       expect(noteModel.isPasting, isFalse);
     });
   });

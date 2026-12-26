@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../services/clipboard_service.dart';
 import '../../utils/util.dart';
 import 'controllers/markdown_format_service.dart';
+import 'ios_paste_button.dart';
 import '../../l10n/localizations.dart';
 import '../../theme/happy_colors.dart';
 import '../../theme/happy_theme.dart';
@@ -19,6 +21,10 @@ class MarkdownToolbar extends StatelessWidget {
   final VoidCallback onTagPressed;
   final VoidCallback? onImageUpload;
   final VoidCallback? onPaste;
+
+  /// Receives content from the system paste button. When set, that button
+  /// replaces the one that calls [onPaste].
+  final ValueChanged<ClipboardContent>? onSystemPaste;
   final bool isUploading;
   final bool isPasting;
   final bool isSmallScreen;
@@ -38,6 +44,7 @@ class MarkdownToolbar extends StatelessWidget {
     required this.onTagPressed,
     this.onImageUpload,
     this.onPaste,
+    this.onSystemPaste,
     this.isUploading = false,
     this.isPasting = false,
     this.isSmallScreen = false,
@@ -128,7 +135,17 @@ class MarkdownToolbar extends StatelessWidget {
                       padding: padding,
                     ),
                     // Paste
-                    if (onPaste != null && Util.isPasteBoardSupported())
+                    if (onSystemPaste != null && !isPasting)
+                      IosPasteButton(
+                        width: iconSize - 2 + padding * 2,
+                        foregroundColor: colors.muted,
+                        backgroundColor: colors.surface,
+                        onPaste: (content) {
+                          onSystemPaste!(content);
+                          _refocusEditor();
+                        },
+                      )
+                    else if (onPaste != null && Util.isPasteBoardSupported())
                       _buildButton(
                         tooltip: l10n.paste,
                         icon: Icons.paste,
