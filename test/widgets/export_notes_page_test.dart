@@ -15,6 +15,7 @@ import 'package:happy_notes/services/google_auth_service.dart';
 import 'package:happy_notes/services/note_export_service.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../test_helpers/fake_sign_in_services.dart';
 import '../test_helpers/seq_logger_setup.dart';
 
 class _FakeAccountApi extends AccountApi {
@@ -44,41 +45,11 @@ class _FakeExportService implements NoteExportService {
   }
 }
 
-class _FakeGoogleAuthService extends GoogleAuthService {
-  _FakeGoogleAuthService({this.available = true});
-
-  final bool available;
-  Future<String?> Function() signIn = () async => 'google-token';
-
-  @override
-  bool get isAvailable => available;
-
-  @override
-  Future<String?> signInWithButton() => signIn();
-
-  @override
-  Widget buildWebSignInButton({required ValueChanged<String> onIdToken}) =>
-      TextButton(onPressed: () => onIdToken('web-token'), child: const Text('web google'));
-}
-
-class _FakeAppleAuthService extends AppleAuthService {
-  _FakeAppleAuthService({this.available = false});
-
-  final bool available;
-
-  @override
-  bool get isAvailable => available;
-
-  @override
-  Future<AppleAuthCredential?> signInWithButton() async =>
-      const AppleAuthCredential(identityToken: 'apple-token', authorizationCode: 'code');
-}
-
 ApiException _apiError(int code) => ApiException({'successful': false, 'errorCode': code, 'message': 'raw $code'});
 
 void main() {
   late _FakeExportService exportService;
-  late _FakeGoogleAuthService google;
+  late FakeGoogleAuthService google;
 
   setUpAll(setupSeqLoggerForTesting);
   setUp(() => exportService = _FakeExportService());
@@ -93,11 +64,11 @@ void main() {
     Locale locale = const Locale('en'),
     _FakeAccountApi? accountApi,
   }) async {
-    google = _FakeGoogleAuthService(available: googleAvailable);
+    google = FakeGoogleAuthService(available: googleAvailable);
     locator
       ..registerSingleton<NoteExportService>(exportService)
       ..registerSingleton<GoogleAuthService>(google)
-      ..registerSingleton<AppleAuthService>(_FakeAppleAuthService(available: appleAvailable));
+      ..registerSingleton<AppleAuthService>(FakeAppleAuthService(available: appleAvailable));
     final navigatorKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(MaterialApp(
       navigatorKey: navigatorKey,

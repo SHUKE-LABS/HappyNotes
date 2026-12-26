@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:happy_notes/screens/settings/new_password_fields.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
@@ -92,45 +93,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                 },
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _newPasswordController,
-                decoration: InputDecoration(
-                  labelText: l10n.newPassword,
-                  border: const OutlineInputBorder(
-                    borderRadius: HappyTheme.inputRadius,
-                  ),
-                ),
-                obscureText: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return l10n.pleaseEnterNewPassword;
-                  }
-                  // Add more complex password rules if needed
-                  if (value.length < 6) {
-                    return l10n.passwordMinLengthShort;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _confirmPasswordController,
-                decoration: InputDecoration(
-                  labelText: l10n.confirmNewPassword,
-                  border: const OutlineInputBorder(
-                    borderRadius: HappyTheme.inputRadius,
-                  ),
-                ),
-                obscureText: true,
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return l10n.pleaseConfirmNewPassword;
-                  }
-                  if (value != _newPasswordController.text) {
-                    return l10n.passwordsDoNotMatch;
-                  }
-                  return null;
-                },
+              NewPasswordFields(
+                newPasswordController: _newPasswordController,
+                confirmPasswordController: _confirmPasswordController,
               ),
               const SizedBox(height: 16),
               Text(l10n.changePasswordSignsOutOtherDevices),

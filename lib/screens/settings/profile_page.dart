@@ -3,6 +3,7 @@ import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:happy_notes/screens/settings/change_password_page.dart';
+import 'package:happy_notes/screens/settings/set_password_page.dart';
 import 'package:happy_notes/utils/util.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
@@ -28,7 +29,8 @@ class ProfilePage extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             }
 
-            if (controller.errorMessage != null) {
+            if (controller.errorMessage != null &&
+                controller.currentUser == null) {
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
@@ -72,33 +74,21 @@ class ProfilePage extends StatelessWidget {
                         subtitle: Text(user.email),
                       ),
                     ),
-                    if (user.hasPassword) ...[
-                      const SizedBox(height: 12),
-                      Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          leading: Icon(Icons.password,
-                              color: happyColors(context).accent),
-                          title: Text(context.l10n.changePassword),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () async {
-                            final result = await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => ChangePasswordPage(
-                                      controller: controller)),
-                            );
-
-                            if (result == true && context.mounted) {
-                              Util.showInfo(
-                                ScaffoldMessenger.of(context),
+                    const SizedBox(height: 12),
+                    user.hasPassword
+                        ? _passwordCard(
+                            context,
+                            title: context.l10n.changePassword,
+                            page: ChangePasswordPage(controller: controller),
+                            doneMessage:
                                 context.l10n.passwordChangedSuccessfully,
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                    ],
+                          )
+                        : _passwordCard(
+                            context,
+                            title: context.l10n.setPassword,
+                            page: SetPasswordPage(controller: controller),
+                            doneMessage: context.l10n.passwordSetSuccessfully,
+                          ),
                   ],
                 ),
               );
@@ -107,6 +97,33 @@ class ProfilePage extends StatelessWidget {
             return Center(child: Text(context.l10n.somethingWentWrong));
           },
         ),
+      ),
+    );
+  }
+
+  /// Opens [page], and shows [doneMessage] when it pops with true.
+  Widget _passwordCard(
+    BuildContext context, {
+    required String title,
+    required Widget page,
+    required String doneMessage,
+  }) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(Icons.password, color: happyColors(context).accent),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => page),
+          );
+
+          if (result == true && context.mounted) {
+            Util.showInfo(ScaffoldMessenger.of(context), doneMessage);
+          }
+        },
       ),
     );
   }

@@ -2,9 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:happy_notes/services/seq_logger.dart'; // Import ChangeNotifier
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/entities/user.dart';
+import 'package:happy_notes/exceptions/api_exception.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 
 class ProfileController extends ChangeNotifier {
+  static const int passwordAlreadySetErrorCode = 122;
+
   final AccountApi _accountApi;
   final AuthProvider? _authProvider;
 
@@ -66,5 +69,26 @@ class ProfileController extends ChangeNotifier {
       notifyListeners();
     }
     return success;
+  }
+
+  /// Sets the first password of the loaded user, confirmed by a fresh Google or
+  /// Apple [idToken]. Throws when that fails.
+  Future<void> setPassword(String newPassword, String idToken) async {
+    try {
+      await _accountApi.setPassword(newPassword, idToken);
+    } catch (e) {
+      SeqLogger.severe('Error setting password: $e');
+      if (ApiException.errorCodeOf(e) == passwordAlreadySetErrorCode) {
+        _markPasswordSet();
+      }
+      rethrow;
+    }
+    _markPasswordSet();
+  }
+
+  void _markPasswordSet() {
+    _currentUser?.hasPassword = true;
+    // The person can leave the profile while the request runs.
+    if (hasListeners) notifyListeners();
   }
 }

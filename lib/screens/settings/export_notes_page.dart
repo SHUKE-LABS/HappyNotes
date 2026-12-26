@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../apis/account_api.dart';
 import '../../apis/note_export_api.dart';
@@ -9,11 +8,10 @@ import '../../dependency_injection.dart';
 import '../../entities/user.dart';
 import '../../exceptions/api_exception.dart';
 import '../../l10n/localizations.dart';
-import '../../services/apple_auth_service.dart';
-import '../../services/google_auth_service.dart';
 import '../../services/note_export_service.dart';
 import '../../services/seq_logger.dart';
 import '../../utils/util.dart';
+import 'fresh_sign_in.dart';
 
 /// Exports all the user's notes. Every export first asks for the password or,
 /// for an account without one, a new Google or Apple sign-in.
@@ -27,20 +25,18 @@ class ExportNotesPage extends StatefulWidget {
   State<ExportNotesPage> createState() => _ExportNotesPageState();
 }
 
-class _ExportNotesPageState extends State<ExportNotesPage> {
-  static const int _invalidIdToken = 109;
+class _ExportNotesPageState extends State<ExportNotesPage> with FreshSignIn {
   static const int _exportAlreadyRunning = 120;
-  static const int _identityNotConfirmed = 121;
 
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
   final _cancelToken = CancelToken();
-  final _googleAuthService = locator<GoogleAuthService>();
-  final _appleAuthService = locator<AppleAuthService>();
 
   User? _user;
   bool _profileFailed = false;
-  bool _isBusy = false;
+
+  @override
+  bool get isWeb => widget.isWeb;
 
   @override
   void initState() {
@@ -66,8 +62,8 @@ class _ExportNotesPageState extends State<ExportNotesPage> {
   }
 
   Future<void> _exportWithPassword() async {
-    if (_isBusy || !_formKey.currentState!.validate()) return;
-    await _runBusy(() async {
+    if (isBusy || !_formKey.currentState!.validate()) return;
+    await runBusy(() async {
       try {
         await _export(ExportConfirmation.password(_passwordController.text));
       } finally {
@@ -76,31 +72,8 @@ class _ExportNotesPageState extends State<ExportNotesPage> {
     });
   }
 
-  /// Exports once [signIn] returns an ID token; null means the person closed
-  /// the sign-in.
-  Future<void> _exportWithSignIn(Future<String?> Function() signIn, String signInFailed) async {
-    if (_isBusy) return;
-    await _runBusy(() async {
-      final String? idToken;
-      try {
-        idToken = await signIn();
-      } catch (_) {
-        if (mounted) Util.showError(ScaffoldMessenger.of(context), signInFailed);
-        return;
-      }
-      if (idToken == null || !mounted) return;
-      await _export(ExportConfirmation.idToken(idToken));
-    });
-  }
-
-  Future<void> _runBusy(Future<void> Function() action) async {
-    setState(() => _isBusy = true);
-    try {
-      await action();
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
+  @override
+  Future<void> onFreshSignIn(String idToken) => _export(ExportConfirmation.idToken(idToken));
 
   Future<void> _export(ExportConfirmation confirmation) async {
     final center = (context.findRenderObject()! as RenderBox).size.center(Offset.zero);
@@ -121,12 +94,12 @@ class _ExportNotesPageState extends State<ExportNotesPage> {
   String _errorMessage(Object error) {
     final l10n = context.l10n;
     switch (ApiException.errorCodeOf(error)) {
-      case _invalidIdToken:
-        return l10n.exportSignInMismatch;
+      case invalidIdTokenErrorCode:
+        return l10n.signInMismatch;
       case _exportAlreadyRunning:
         return l10n.exportAlreadyRunning;
-      case _identityNotConfirmed:
-        return _user!.hasPassword ? l10n.exportWrongPassword : l10n.exportSignInMismatch;
+      case identityNotConfirmedErrorCode:
+        return _user!.hasPassword ? l10n.exportWrongPassword : l10n.signInMismatch;
     }
     if (error is DioException && error.response == null) return l10n.serverUnreachable;
     return l10n.exportFailed;
@@ -144,7 +117,7 @@ class _ExportNotesPageState extends State<ExportNotesPage> {
           children: [
             _card([Text(l10n.exportNotesPageDescription)]),
             const SizedBox(height: 16),
-            _card(_isBusy ? _progress(l10n) : _confirmation(l10n)),
+            _card(isBusy ? _progress(l10n) : _confirmation(l10n)),
           ],
         ),
       ),
@@ -174,7 +147,7 @@ class _ExportNotesPageState extends State<ExportNotesPage> {
     }
     final user = _user;
     if (user == null) return const [Center(child: CircularProgressIndicator())];
-    return user.hasPassword ? _passwordForm(l10n) : _signInButtons(l10n);
+    return user.hasPassword ? _passwordForm(l10n) : _signInConfirmation(l10n);
   }
 
   List<Widget> _passwordForm(AppLocalizations l10n) => [
@@ -199,36 +172,6 @@ class _ExportNotesPageState extends State<ExportNotesPage> {
         ),
       ];
 
-  List<Widget> _signInButtons(AppLocalizations l10n) {
-    final google = _googleAuthService.isAvailable;
-    final apple = _appleAuthService.isAvailable;
-    if (!google && !apple) return [Text(l10n.exportSignInUnavailable)];
-
-    return [
-      Text(l10n.exportConfirmWithSignIn),
-      if (google) ...[
-        const SizedBox(height: 16),
-        if (widget.isWeb)
-          _googleAuthService.buildWebSignInButton(
-            onIdToken: (idToken) => _exportWithSignIn(() async => idToken, l10n.googleSignInFailed),
-          )
-        else
-          ElevatedButton(
-            onPressed: () => _exportWithSignIn(_googleAuthService.signInWithButton, l10n.googleSignInFailed),
-            child: Text(l10n.signInWithGoogle),
-          ),
-      ],
-      if (apple) ...[
-        const SizedBox(height: 16),
-        SignInWithAppleButton(
-          onPressed: () => _exportWithSignIn(
-            () async => (await _appleAuthService.signInWithButton())?.identityToken,
-            l10n.appleSignInFailed,
-          ),
-          text: l10n.signInWithApple,
-          iconAlignment: SignInWithAppleIconAlignment.left,
-        ),
-      ],
-    ];
-  }
+  List<Widget> _signInConfirmation(AppLocalizations l10n) =>
+      canSignIn ? [Text(l10n.exportConfirmWithSignIn), ...signInButtons()] : [Text(l10n.exportSignInUnavailable)];
 }

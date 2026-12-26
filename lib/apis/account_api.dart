@@ -3,6 +3,20 @@ import '../entities/user.dart';
 import '../dio_client.dart';
 import '../exceptions/api_exception.dart';
 
+/// The body of [AccountApi.setPassword].
+///
+/// A class, not a map: the debug request log prints the body with [toString],
+/// which must not show the password or the token.
+class _SetPasswordRequest {
+  final String _newPassword;
+  final String _idToken;
+
+  const _SetPasswordRequest(this._newPassword, this._idToken);
+
+  Map<String, dynamic> toJson() =>
+      {'newPassword': _newPassword, 'idToken': _idToken};
+}
+
 class AccountApi {
   final Dio? _injectedDio;
 
@@ -90,6 +104,17 @@ class AccountApi {
     _throwUnlessSuccessful(response.data);
     final data = response.data['data'];
     return data is Map ? data['token'] as String? : null;
+  }
+
+  /// Sets the first password of an account that has none, confirmed by a fresh
+  /// Google or Apple [idToken] of that account. The session stays as it is.
+  ///
+  /// Throws [ApiException] when the API refuses, which it reports as HTTP 200
+  /// with `successful: false`.
+  Future<void> setPassword(String newPassword, String idToken) async {
+    final response = await _dio.post('/Account/SetPassword',
+        data: _SetPasswordRequest(newPassword, idToken));
+    _throwUnlessSuccessful(response.data);
   }
 
   Future<void> sendVerificationEmail() async {
