@@ -137,7 +137,6 @@ class MarkdownToolbar extends StatelessWidget {
                     // Paste
                     if (onSystemPaste != null && !isPasting)
                       IosPasteButton(
-                        width: iconSize - 2 + padding * 2,
                         foregroundColor: colors.muted,
                         backgroundColor: colors.surface,
                         onPaste: (content) {

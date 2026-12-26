@@ -85,6 +85,9 @@ private final class PasteTargetView: UIView {
     configuration.baseBackgroundColor = Self.color(params["background"])
 
     let control = UIPasteControl(configuration: configuration)
+    // The other toolbar icons do not grow with the text size either. An icon too
+    // big for its button leaves it blank and dead.
+    control.maximumContentSizeCategory = .large
     control.target = self
     control.frame = bounds
     control.autoresizingMask = [.flexibleWidth, .flexibleHeight]

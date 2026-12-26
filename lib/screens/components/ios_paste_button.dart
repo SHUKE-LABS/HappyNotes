@@ -7,14 +7,12 @@ import '../../services/clipboard_service.dart';
 /// iOS treats a tap on it as consent and hands over the clipboard without
 /// asking. Show it only if [ClipboardService.hasSystemPasteControl] is true.
 class IosPasteButton extends StatefulWidget {
-  final double width;
   final Color foregroundColor;
   final Color backgroundColor;
   final ValueChanged<ClipboardContent> onPaste;
 
   const IosPasteButton({
     super.key,
-    required this.width,
     required this.foregroundColor,
     required this.backgroundColor,
     required this.onPaste,
@@ -25,6 +23,9 @@ class IosPasteButton extends StatefulWidget {
 }
 
 class _IosPasteButtonState extends State<IosPasteButton> {
+  /// iOS draws a blank, dead button at 28 wide, so small screens use this too.
+  static const double _width = 34;
+
   MethodChannel? _channel;
 
   void _onPlatformViewCreated(int id) {
@@ -50,7 +51,7 @@ class _IosPasteButtonState extends State<IosPasteButton> {
     final foreground = widget.foregroundColor.toARGB32();
     final background = widget.backgroundColor.toARGB32();
     return SizedBox(
-      width: widget.width,
+      width: _width,
       child: UiKitView(
         // Colours are fixed at creation, so a theme change needs a new view.
         key: ValueKey<(int, int)>((foreground, background)),
