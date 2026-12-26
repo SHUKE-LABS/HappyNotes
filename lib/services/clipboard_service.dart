@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 import 'seq_logger.dart';
 
@@ -42,10 +43,42 @@ abstract class ClipboardReaderHandle {
 }
 
 class ClipboardService {
+  /// Names the native paste control: its view type and its method channel.
+  static const String pasteControlId = 'happynotes/paste_control';
+
   final ClipboardPlatformAdapter platformAdapter;
+
+  bool _hasSystemPasteControl = false;
+
+  /// Whether the platform offers a system-drawn paste button (iOS 16+), which
+  /// pastes without the permission question that a clipboard read triggers.
+  bool get hasSystemPasteControl => _hasSystemPasteControl;
 
   ClipboardService({ClipboardPlatformAdapter? platformAdapter})
       : platformAdapter = platformAdapter ?? SuperClipboardPlatformAdapter();
+
+  /// Detects the system paste button. Call once before the first frame.
+  Future<void> initialize() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      _hasSystemPasteControl = await const MethodChannel(pasteControlId)
+              .invokeMethod<bool>('isSupported') ??
+          false;
+    } catch (error, stackTrace) {
+      SeqLogger.warning('Paste control check failed', error, stackTrace);
+    }
+  }
+
+  /// Converts the payload sent by the native paste control.
+  static ClipboardContent contentFromPasteControl(
+      Map<Object?, Object?> payload) {
+    final image = payload['image'];
+    return ClipboardContent(
+      text: _normalizeString(payload['text']),
+      html: _normalizeString(payload['html']),
+      imageBytes: image is Uint8List ? image : null,
+    );
+  }
 
   Future<ClipboardContent> readClipboardContent() async {
     final reader = await platformAdapter.readClipboard();
@@ -68,7 +101,7 @@ class ClipboardService {
     );
   }
 
-  String? _normalizeString(dynamic value) {
+  static String? _normalizeString(dynamic value) {
     if (value is! String) {
       return null;
     }

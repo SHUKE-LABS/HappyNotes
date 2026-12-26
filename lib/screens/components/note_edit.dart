@@ -93,6 +93,10 @@ class NoteEditState extends State<NoteEdit> {
             noteEditController.pickAndUploadImage(context, noteModel),
         onPaste: () async =>
             await noteEditController.pasteFromClipboard(context, noteModel),
+        onSystemPaste: noteEditController.clipboardService.hasSystemPasteControl
+            ? (content) =>
+                noteEditController.pasteContent(context, noteModel, content)
+            : null,
         isUploading: noteModel.isUploading,
         isPasting: noteModel.isPasting,
         isSmallScreen: isSmallScreen,

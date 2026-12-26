@@ -1,7 +1,9 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/services/clipboard_service.dart';
+
+import '../test_helpers/seq_logger_setup.dart';
 
 class FakeClipboardPlatformAdapter implements ClipboardPlatformAdapter {
   ClipboardReaderHandle? nextReader;
@@ -34,6 +36,8 @@ class FakeClipboardReaderHandle implements ClipboardReaderHandle {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('ClipboardService', () {
     late FakeClipboardPlatformAdapter adapter;
     late ClipboardService service;
@@ -91,6 +95,84 @@ void main() {
 
       expect(content.html, '<p>Hello</p>');
       expect(content.imageBytes, Uint8List.fromList(<int>[1, 2, 3]));
+    });
+  });
+
+  group('system paste control', () {
+    const channel = MethodChannel(ClipboardService.pasteControlId);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late int queries;
+
+    setUpAll(setupSeqLoggerForTesting);
+
+    void answer(Object? Function() reply) {
+      queries = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'isSupported');
+        queries++;
+        return reply();
+      });
+    }
+
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    for (final supported in [true, false]) {
+      test('reports $supported when iOS answers $supported', () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+        answer(() => supported);
+        final service = ClipboardService();
+
+        await service.initialize();
+
+        expect(service.hasSystemPasteControl, supported);
+      });
+    }
+
+    test('is unavailable when the native check fails', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      answer(() => throw PlatformException(code: 'failed'));
+      final service = ClipboardService();
+
+      await service.initialize();
+
+      expect(service.hasSystemPasteControl, isFalse);
+    });
+
+    test('is not queried outside iOS', () async {
+      for (final platform in [TargetPlatform.android, TargetPlatform.macOS]) {
+        debugDefaultTargetPlatformOverride = platform;
+        answer(() => true);
+        final service = ClipboardService();
+
+        await service.initialize();
+
+        expect(service.hasSystemPasteControl, isFalse, reason: '$platform');
+        expect(queries, 0, reason: '$platform');
+      }
+    });
+
+    test('converts and normalizes the native payload', () {
+      final content = ClipboardService.contentFromPasteControl({
+        'text': '  Hello  ',
+        'html': ' <p>Hello</p> ',
+        'image': Uint8List.fromList([1, 2, 3]),
+      });
+
+      expect(content.text, 'Hello');
+      expect(content.html, '<p>Hello</p>');
+      expect(content.imageBytes, [1, 2, 3]);
+    });
+
+    test('converts an empty native payload to empty content', () {
+      final content = ClipboardService.contentFromPasteControl({'text': ' '});
+
+      expect(content.text, isNull);
+      expect(content.html, isNull);
+      expect(content.imageBytes, isNull);
     });
   });
 }
