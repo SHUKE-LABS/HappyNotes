@@ -184,6 +184,8 @@ class _SearchResultsPageState extends State<SearchResultsPage>
             child: NoteList(
               groupedNotes: searchProvider.groupedNotes,
               showDateHeader: true,
+              // The server puts the best match first.
+              newestFirst: false,
               callbacks: ListItemCallbacks<Note>(
                 onTap: (note) async {
                   final result = await Navigator.push(

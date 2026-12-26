@@ -19,6 +19,10 @@ class NoteList extends StatelessWidget {
   final bool showDateHeader;
   final ScrollController? scrollController;
 
+  /// Shows the newest day first. Otherwise the days keep the order of
+  /// [groupedNotes].
+  final bool newestFirst;
+
   /// Empty space below the last note. A page without an add button passes 0.
   final double bottomClearance;
 
@@ -30,6 +34,7 @@ class NoteList extends StatelessWidget {
     this.config = const ListItemConfig(),
     this.showDateHeader = false,
     this.scrollController,
+    this.newestFirst = true,
     this.bottomClearance = SharedFab.listClearance,
   });
 
@@ -54,6 +59,7 @@ class NoteList extends StatelessWidget {
 
     return GroupedListView<Note>(
       groupedItems: groupedNotes,
+      newestFirst: newestFirst,
       scrollController: scrollController,
       onRefresh: noteCallbacks.onRefresh,
       itemBuilder: (note) => NoteListItem(

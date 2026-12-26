@@ -16,6 +16,10 @@ class GroupedListView<T> extends StatefulWidget {
   final bool isAutoLoading;
   final bool pullUpToLoadEnabled;
 
+  /// Shows the newest day first. Otherwise the days keep the order of
+  /// [groupedItems].
+  final bool newestFirst;
+
   /// Empty space below the last item, for a button that floats over the list.
   final double bottomClearance;
 
@@ -38,6 +42,7 @@ class GroupedListView<T> extends StatefulWidget {
     this.canAutoLoadNext = false,
     this.isAutoLoading = false,
     this.pullUpToLoadEnabled = false,
+    this.newestFirst = true,
     this.bottomClearance = 0,
     this.onLoadPrevious,
     this.canAutoLoadPrevious = false,
@@ -65,7 +70,8 @@ class _GroupedListViewState<T> extends State<GroupedListView<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final sortedDates = widget.groupedItems.keys.toList()..sort((a, b) => b.compareTo(a)); // Newest first
+    final sortedDates = widget.groupedItems.keys.toList();
+    if (widget.newestFirst) sortedDates.sort((a, b) => b.compareTo(a));
 
     return RefreshIndicator(
       onRefresh: widget.onRefresh ?? () async {},
