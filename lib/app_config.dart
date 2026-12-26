@@ -74,6 +74,15 @@ class AppConfig {
         'https://staging-happynotes-img-uploader.dev.shukebeta.com';
   }
 
+  /// Address of the web app, without a trailing slash. Native builds open its
+  /// pages in the browser.
+  static String get webBaseUrl {
+    final url = _overrides[AppConstants.webBaseUrl] ??
+        _env['WEB_BASE_URL'] ??
+        'https://staging.happynotes.today';
+    return url.trim().replaceFirst(RegExp(r'/+$'), '');
+  }
+
   static String get seqServerUrl {
     final override = _overrides[AppConstants.seqApiUrl];
     if (override != null) return override;
@@ -249,6 +258,7 @@ class AppConfig {
     AppConstants.apiBaseUrl: () => apiBaseUrl,
     AppConstants.imgBaseUrl: () => imgBaseUrl,
     AppConstants.uploaderBaseUrl: () => uploaderBaseUrl,
+    AppConstants.webBaseUrl: () => webBaseUrl,
     AppConstants.pageSize: () => pageSize,
     AppConstants.markdownIsEnabled: () => markdownIsEnabled,
     AppConstants.privateNoteOnlyIsEnabled: () => privateNoteOnlyIsEnabled,
