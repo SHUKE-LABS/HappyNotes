@@ -1001,14 +1001,14 @@ void main() {
       (
         Locale('en'),
         'Import history',
-        'Bring your past Fanfou or Mastodon posts into Happy Notes.',
+        'Bring your past Fanfou or Mastodon posts into Happy Notes',
         'No linked Fanfou or Mastodon accounts',
         'Could not launch Import history',
       ),
       (
         Locale('zh'),
         '导入历史',
-        '将你过去发布在饭否或 Mastodon 上的内容导入快乐笔记。',
+        '将你过去发布在饭否或 Mastodon 上的内容导入快乐笔记',
         '没有已关联的饭否或 Mastodon 账号',
         '无法打开 导入历史',
       ),
