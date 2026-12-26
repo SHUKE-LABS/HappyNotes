@@ -1,4 +1,5 @@
 // ignore_for_file: deprecated_member_use, avoid_web_libraries_in_flutter
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:html' as html;
 import '../app_config.dart';
@@ -29,28 +30,27 @@ bool downloadImageOnWeb(Uint8List? imageBytes, String imageUrl) {
 
 bool _downloadImageWithBlob(Uint8List imageBytes, String originalUrl) {
   try {
-    // Create blob from image bytes
-    final blob = html.Blob([imageBytes], 'image/jpeg');
-    final url = html.Url.createObjectUrlFromBlob(blob);
-
-    // Create anchor element with download attribute
-    final anchor = html.AnchorElement()
-      ..href = url
-      ..download = _getImageFileName(originalUrl)
-      ..style.display = 'none';
-
-    // Add to document, click, and remove
-    html.document.body!.children.add(anchor);
-    anchor.click();
-    html.document.body!.children.remove(anchor);
-
-    // Clean up object URL
-    html.Url.revokeObjectUrl(url);
-
+    downloadBytesOnWeb([imageBytes], _getImageFileName(originalUrl), 'image/jpeg');
     return true;
   } catch (e) {
     return false;
   }
+}
+
+/// Makes the browser download [parts], joined, as a file named [fileName].
+void downloadBytesOnWeb(List<Uint8List> parts, String fileName, String mimeType) {
+  final url = html.Url.createObjectUrlFromBlob(html.Blob(parts, mimeType));
+  final anchor = html.AnchorElement()
+    ..href = url
+    ..download = fileName
+    ..style.display = 'none';
+
+  html.document.body!.children.add(anchor);
+  anchor.click();
+  anchor.remove();
+
+  // Safari reads the blob only after the click returns.
+  Timer(const Duration(minutes: 1), () => html.Url.revokeObjectUrl(url));
 }
 
 String _getImageFileName(String imageUrl) {

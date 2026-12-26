@@ -14,6 +14,7 @@ import 'package:happy_notes/screens/settings/telegram_sync_settings.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 import 'package:happy_notes/screens/settings/delete_account_page.dart';
+import 'package:happy_notes/screens/settings/export_notes_page.dart';
 import 'package:happy_notes/entities/user.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
@@ -341,6 +342,20 @@ class SettingsState extends State<Settings> {
                 trailing: Icon(
                     widget.isWeb ? Icons.chevron_right : Icons.open_in_new),
                 onTap: () => _openImportHistory(context),
+              ),
+              ListTile(
+                leading: Icon(Icons.archive_outlined, color: colors.accent),
+                title: Text(l10n.exportNotes),
+                subtitle: Text(l10n.exportNotesDescription),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => ExportNotesPage(
+                            accountApi: _accountApi, isWeb: widget.isWeb)),
+                  );
+                },
               ),
             ],
           ),
