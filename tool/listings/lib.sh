@@ -34,20 +34,6 @@ cleanup() {
   exit "$status"
 }
 
-# The app must not see the operator's own settings, but the build needs its caches.
-use_temporary_home() {
-  export PUB_CACHE="${PUB_CACHE:-$HOME/.pub-cache}"
-  export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
-  export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
-  PYTHONUSERBASE="${PYTHONUSERBASE:-$(python3 -c 'import site; print(site.getuserbase())')}"
-  export PYTHONUSERBASE
-  export HOME="$run_tmp_dir/home"
-  export XDG_DATA_HOME="$run_tmp_dir/xdg-data"
-  export XDG_CONFIG_HOME="$run_tmp_dir/xdg-config"
-  export XDG_CACHE_HOME="$run_tmp_dir/xdg-cache"
-  mkdir -p -- "$HOME" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
-}
-
 # The notes point at the photos on this machine, so nothing is uploaded.
 start_photo_server() {
   local port
@@ -115,7 +101,6 @@ listing_main() {
     run_tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/happynotes-listing-XXXXXX")"
     trap cleanup EXIT INT TERM
 
-    use_temporary_home
     start_photo_server
     python3 "$script_dir/seed_capture_account.py" --api "$api_base_url" \
       --username "$LISTING_USERNAME" --photo-base-url "$photo_base_url" \
