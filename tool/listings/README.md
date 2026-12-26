@@ -106,3 +106,6 @@ sync check, the host check and the caption band without the app.
 on `PATH` it uses the rustup toolchain `1.99.0`, or `LISTING_RUST_TOOLCHAIN`.
 Flutter keeps the password in the ignored build settings of the checkout, so
 delete the checkout, or use a new password, on a shared host.
+
+macOS asks on its own screen before each program of a new Homebrew Flutter runs
+for the first time. A run over ssh hangs until someone allows them there.
