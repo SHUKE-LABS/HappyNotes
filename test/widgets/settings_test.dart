@@ -8,17 +8,23 @@ import 'package:happy_notes/app_config.dart';
 import 'package:happy_notes/app_constants.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/apis/entitlement_api.dart';
+import 'package:happy_notes/apis/fanfou_user_account_api.dart';
+import 'package:happy_notes/apis/mastodon_user_account_api.dart';
 import 'package:happy_notes/apis/user_settings_api.dart';
 import 'package:happy_notes/dependency_injection.dart' as di;
 import 'package:happy_notes/entities/entitlement_status.dart';
+import 'package:happy_notes/entities/fanfou_user_account.dart';
+import 'package:happy_notes/entities/mastodon_user_account.dart';
 import 'package:happy_notes/entities/user.dart';
 import 'package:happy_notes/entities/user_settings.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/providers/auth_provider.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/providers/locale_provider.dart';
 import 'package:happy_notes/providers/theme_mode_provider.dart';
 import 'package:happy_notes/providers/trash_provider.dart';
 import 'package:happy_notes/screens/account/user_session.dart';
+import 'package:happy_notes/screens/import/import_page.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
 import 'package:happy_notes/screens/settings/settings_controller.dart';
@@ -27,17 +33,21 @@ import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
 import 'package:happy_notes/screens/trash_bin/trash_bin_page.dart';
 import 'package:happy_notes/services/account_service.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
+import 'package:happy_notes/services/fanfou_user_account_service.dart';
+import 'package:happy_notes/services/mastodon_user_account_service.dart';
 import 'package:happy_notes/services/notes_services.dart';
 import 'package:happy_notes/services/subscription_service.dart';
 import 'package:happy_notes/services/user_settings_service.dart';
 import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
+import 'package:happy_notes/utils/app_route.dart';
 import 'package:happy_notes/utils/token_utils.dart';
 import 'package:happy_notes/widgets/entitlement_status_card.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 
 import '../test_helpers/seq_logger_setup.dart';
 
@@ -132,6 +142,21 @@ class _FakeAccountApi extends AccountApi {
     final error = sendVerificationEmailError;
     if (error != null) throw error;
   }
+}
+
+class _NoFanfouAccounts extends FanfouUserAccountService {
+  _NoFanfouAccounts() : super(fanfouUserAccountApi: FanfouUserAccountApi());
+
+  @override
+  Future<List<FanfouUserAccount>> getAll() async => const [];
+}
+
+class _NoMastodonAccounts extends MastodonUserAccountService {
+  _NoMastodonAccounts()
+      : super(mastodonUserAccountApi: MastodonUserAccountApi());
+
+  @override
+  Future<List<MastodonUserAccount>> getAll() async => const [];
 }
 
 class _RecordingSettingsController extends SettingsController {
@@ -970,6 +995,149 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Get the app'), findsNothing);
+    });
+
+    for (final (locale, title, description, noAccounts, failure) in const [
+      (
+        Locale('en'),
+        'Import history',
+        'Bring your past Fanfou or Mastodon posts into Happy Notes.',
+        'No linked Fanfou or Mastodon accounts',
+        'Could not launch Import history',
+      ),
+      (
+        Locale('zh'),
+        '导入历史',
+        '将你过去发布在饭否或 Mastodon 上的内容导入快乐笔记。',
+        '没有已关联的饭否或 Mastodon 账号',
+        '无法打开 导入历史',
+      ),
+    ]) {
+      group('import history entry in ${locale.languageCode}', () {
+        /// Shows Settings above another page, so that a wrong pop is visible,
+        /// and scrolls to the entry.
+        Future<void> pumpEntry(
+          WidgetTester tester, {
+          required bool isWeb,
+          required SettingsUrlLauncher urlLauncher,
+        }) async {
+          final navigatorKey = GlobalKey<NavigatorState>();
+          await tester.pumpWidget(
+            ChangeNotifierProvider<AuthProvider>.value(
+              value: _AuthenticatedAuthProvider(),
+              child: MaterialApp(
+                navigatorKey: navigatorKey,
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                onGenerateRoute: (settings) =>
+                    generateAppRoute(settings, isWeb: isWeb),
+                home: const Text('page below'),
+              ),
+            ),
+          );
+          navigatorKey.currentState!.push(
+            MaterialPageRoute<void>(
+              builder: (_) => Settings(
+                isWeb: isWeb,
+                urlLauncher: urlLauncher,
+                accountApi:
+                    _FakeAccountApi(user: _settingsUser(emailVerified: true)),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text(title),
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.ensureVisible(find.text(title));
+          await tester.pumpAndSettle();
+        }
+
+        testWidgets('opens the import page on the web, and back returns',
+            (tester) async {
+          di.locator
+            ..unregister<FanfouUserAccountService>()
+            ..registerSingleton<FanfouUserAccountService>(_NoFanfouAccounts())
+            ..unregister<MastodonUserAccountService>()
+            ..registerSingleton<MastodonUserAccountService>(
+                _NoMastodonAccounts());
+          final launchedUrls = <String>[];
+          await pumpEntry(
+            tester,
+            isWeb: true,
+            urlLauncher: (url, mode) async {
+              launchedUrls.add(url);
+              return true;
+            },
+          );
+          expect(find.text(description), findsOneWidget);
+
+          await tester.tap(find.text(title));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(ImportPage), findsOneWidget);
+          expect(find.text(noAccounts), findsOneWidget);
+          expect(launchedUrls, isEmpty);
+
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(ImportPage), findsNothing);
+          expect(find.byType(Settings), findsOneWidget);
+        });
+
+        testWidgets('opens the configured web address elsewhere',
+            (tester) async {
+          AppConfig.setConfigValue(
+              AppConstants.webBaseUrl, 'https://web.example');
+          final launches = <(String, LaunchMode)>[];
+          await pumpEntry(
+            tester,
+            isWeb: false,
+            urlLauncher: (url, mode) async {
+              launches.add((url, mode));
+              return true;
+            },
+          );
+          expect(find.text(description), findsOneWidget);
+
+          await tester.tap(find.text(title));
+          await tester.pumpAndSettle();
+
+          expect(launches, [
+            ('https://web.example/import', LaunchMode.externalApplication),
+          ]);
+          expect(find.byType(Settings), findsOneWidget);
+          expect(find.byType(SnackBar), findsNothing);
+        });
+
+        for (final (name, launcher) in <(String, SettingsUrlLauncher)>[
+          ('returns false', (_, __) async => false),
+          ('throws', (_, __) async => throw StateError('blocked')),
+        ]) {
+          testWidgets('shows a message when the launch $name', (tester) async {
+            await pumpEntry(tester, isWeb: false, urlLauncher: launcher);
+
+            await tester.tap(find.text(title));
+            await tester.pump();
+
+            expect(find.textContaining(failure), findsOneWidget);
+            expect(find.byType(Settings), findsOneWidget);
+          });
+        }
+      });
+    }
+
+    test('the web address follows configuration, without a trailing slash', () {
+      AppConfig.setConfigValue(
+          AppConstants.webBaseUrl, ' https://web.example/ ');
+
+      expect(AppConfig.webBaseUrl, 'https://web.example');
+      expect(AppConfig.getProperty(AppConstants.webBaseUrl),
+          'https://web.example');
     });
 
     testWidgets('logs out without showing a confirmation dialog',

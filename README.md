@@ -57,7 +57,7 @@ Private, soft-deleted, malformed, and nonexistent IDs all show the same not-foun
 
 ### Importing Fanfou or Mastodon history
 
-On the web build, signed-in users can open `https://happynotes.shukebeta.com/import` to import history from a linked Fanfou or Mastodon account. Imported notes start private, photos are re-hosted, and the page shows resumable imported/skipped/failed progress. The import does not post notes back to its source account. Link the source account in the app first; the import page is not part of native builds.
+Settings -> Import history imports past posts from a linked Fanfou or Mastodon account. The import page is part of the web app only: the web app opens it directly, and the other apps open `https://happynotes.shukelabs.com/import` in the browser, where you sign in as usual. Imported notes start private, photos are re-hosted, and the page shows resumable imported/skipped/failed progress. The import does not post notes back to its source account. Link the source account in the app first.
 
 ### Supports uploading or pasting images
 

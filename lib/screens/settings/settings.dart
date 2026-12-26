@@ -334,6 +334,14 @@ class SettingsState extends State<Settings> {
                   );
                 },
               ),
+              ListTile(
+                leading: Icon(Icons.history, color: colors.accent),
+                title: Text(l10n.importHistory),
+                subtitle: Text(l10n.importHistoryDescription),
+                trailing: Icon(
+                    widget.isWeb ? Icons.chevron_right : Icons.open_in_new),
+                onTap: () => _openImportHistory(context),
+              ),
             ],
           ),
           Padding(
@@ -676,6 +684,21 @@ class SettingsState extends State<Settings> {
     );
   }
 
+  /// The import page exists only in the web app, so other platforms open it in
+  /// the browser.
+  Future<void> _openImportHistory(BuildContext context) async {
+    if (widget.isWeb) {
+      await Navigator.pushNamed(context, '/import');
+      return;
+    }
+    await _openUrl(
+      context,
+      context.l10n.importHistory,
+      '${AppConfig.webBaseUrl}/import',
+      LaunchMode.externalApplication,
+    );
+  }
+
   void _showContactDialog(BuildContext context) {
     final colors = happyColors(context);
     showModalBottomSheet(
@@ -789,7 +812,19 @@ class SettingsState extends State<Settings> {
         context, 'email client', url, LaunchMode.platformDefault);
   }
 
+  /// Opens [url] from a bottom sheet and closes the sheet on success.
   Future<void> _launchService(
+    BuildContext context,
+    String service,
+    String url,
+    LaunchMode mode,
+  ) async {
+    final opened = await _openUrl(context, service, url, mode);
+    if (opened && context.mounted) Navigator.pop(context);
+  }
+
+  /// Returns whether [url] opened. Shows a message naming [service] if not.
+  Future<bool> _openUrl(
     BuildContext context,
     String service,
     String url,
@@ -803,7 +838,7 @@ class SettingsState extends State<Settings> {
       if (!launched) {
         throw StateError('launchUrlString returned false');
       }
-      if (context.mounted) Navigator.pop(context);
+      return true;
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -812,6 +847,7 @@ class SettingsState extends State<Settings> {
                   context.l10n.errorLaunchingService(service, e.toString()))),
         );
       }
+      return false;
     }
   }
 }
