@@ -1,105 +1,76 @@
 #!/usr/bin/env python3
-"""Validate the committed App Store screenshot set."""
+"""Check a composed screenshot set: files, sizes, format, corners and content."""
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageColor
 
-SCENES = ("day-view", "note-editor", "tags", "search")
-PROFILES = {
-    "iphone-6.9": ("iphone-6.9", (1320, 2868)),
-    "ipad-13": ("ipad-13", (2064, 2752)),
-}
-BLACK = (0, 0, 0, 255)
-CORNER_SIZE = 8
-CORNER_REFERENCE = (CORNER_SIZE, CORNER_SIZE)
+from compose_screenshots import Shot, all_shots, load_json
 
-
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--profile",
-        choices=("all", *PROFILES),
-        default="all",
-        help="profile to validate; all requires the complete eight-file set",
-    )
-    parser.add_argument("--input-dir", type=Path, required=True)
-    return parser.parse_args()
+MAX_BAND = 0.20
+BOTTOM = 0.10
+# Share of the pixels in the bottom strip that must stand out from its background.
+MIN_CONTENT = 0.005
+CORNER = 8
 
 
-def expected_names(profile_names: list[str]) -> set[str]:
-    return {
-        f"{PROFILES[profile][0]}-{scene}.png"
-        for profile in profile_names
-        for scene in SCENES
-    }
+def content_share(strip: Image.Image) -> float:
+    """Return how much of the strip stands out from its most common colour."""
+    colours = strip.getcolors(strip.width * strip.height)
+    background = Image.new("RGB", strip.size, max(colours)[1])
+    difference = ImageChops.difference(strip, background).convert("L")
+    return sum(difference.histogram()[25:]) / (strip.width * strip.height)
 
 
-def validate_profile(input_dir: Path, profile: str) -> None:
-    prefix, expected_size = PROFILES[profile]
-    for scene in SCENES:
-        path = input_dir / f"{prefix}-{scene}.png"
-        if not path.is_file():
-            raise SystemExit(f"missing screenshot: {path}")
+def check(shot: Shot, path: Path, profile: dict, settings: dict) -> str:
+    width, height = profile["width"], profile["height"]
+    band = profile["bandHeight"] if shot.captioned else 0
+    with Image.open(path) as image:
+        if image.format != "PNG" or image.mode != "RGB":
+            raise SystemExit(f"{path} must be an RGB PNG without alpha, got {image.mode}")
+        if image.size != (width, height):
+            raise SystemExit(f"{path} must be {width}x{height}, got {image.size}")
+        image.load()
 
-        with Image.open(path) as image:
-            if image.format != "PNG":
-                raise SystemExit(f"{path} is not a PNG")
-            if image.size != expected_size:
-                raise SystemExit(
-                    f"{path} must be {expected_size[0]}x{expected_size[1]}, "
-                    f"got {image.size[0]}x{image.size[1]}"
-                )
-            rgba = image.convert("RGBA")
-            corner = rgba.getpixel((0, 0))
-            background = rgba.getpixel(CORNER_REFERENCE)
-            corner_pixels = [
-                rgba.getpixel((x, y))
-                for y in range(CORNER_SIZE)
-                for x in range(CORNER_SIZE)
-            ]
+    if band >= MAX_BAND * height:
+        raise SystemExit(f"{path}: the caption band is {band / height:.1%} of the height")
+    corner = image.crop((0, 0, CORNER, CORNER)).getcolors()
+    if len(corner) != 1 or corner[0][1] == (0, 0, 0):
+        raise SystemExit(f"{path}: the top left corner is not one background colour")
+    if band:
+        row = image.crop((0, 0, width, 1)).getcolors()
+        if row != [(width, ImageColor.getrgb(settings["band"]))]:
+            raise SystemExit(f"{path}: there is no caption band at the top")
 
-        if corner == BLACK:
-            raise SystemExit(f"{path} has a black corner artefact: {corner}")
-        if background == BLACK:
-            raise SystemExit(
-                f"{path} has a black corner background at "
-                f"{CORNER_REFERENCE}: {background}"
-            )
-        if any(pixel != background for pixel in corner_pixels):
-            raise SystemExit(
-                f"{path} corner is not a uniform {CORNER_SIZE}x{CORNER_SIZE} "
-                f"background: (0,0)={corner}, "
-                f"{CORNER_REFERENCE}={background}"
-            )
-
-        print(
-            f"{path}: size={expected_size[0]}x{expected_size[1]} "
-            f"corner={corner} background@{CORNER_REFERENCE}={background}"
-        )
+    bottom = height - (profile["navBarHeight"] if shot.scene in settings["navBarScenes"] else 0)
+    top = bottom - round((height - band) * BOTTOM)
+    # The left half: the round button at the right is there on an empty page too.
+    share = content_share(image.crop((0, top, width // 2, bottom)))
+    if share < MIN_CONTENT:
+        raise SystemExit(f"{path}: the lowest {BOTTOM:.0%} of the screen is empty ({share:.2%})")
+    return f"{path.name} {'captioned' if band else 'plain'} bottom={share:.1%}"
 
 
 def main() -> None:
-    args = parse_args()
-    input_dir = args.input_dir
-    profiles = list(PROFILES) if args.profile == "all" else [args.profile]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("profiles", nargs="+")
+    args = parser.parse_args()
+    captions = load_json("captions.json")
+    settings = load_json("profiles.json")
 
-    if args.profile == "all":
-        expected = expected_names(profiles)
-        actual = {path.name for path in input_dir.glob("*.png")}
-        if actual != expected:
-            missing = sorted(expected - actual)
-            unexpected = sorted(actual - expected)
-            raise SystemExit(
-                f"screenshot set must contain exactly {len(expected)} files; "
-                f"missing={missing}, unexpected={unexpected}"
-            )
-
-    for profile in profiles:
-        validate_profile(input_dir, profile)
+    for name in args.profiles:
+        shots = {shot.output_path(args.root, name): shot for shot in all_shots(captions)}
+        found = set((args.root / "screenshots" / name).rglob("*.png"))
+        if found != set(shots):
+            missing = sorted(map(str, set(shots) - found))
+            unexpected = sorted(map(str, found - set(shots)))
+            raise SystemExit(f"{name}: missing={missing}, unexpected={unexpected}")
+        for path, shot in shots.items():
+            print(name, shot.language, check(shot, path, settings["profiles"][name], settings))
 
 
 if __name__ == "__main__":

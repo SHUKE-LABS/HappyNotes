@@ -1,87 +1,46 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/main.dart' as app;
-import 'package:intl/intl.dart';
+import 'package:happy_notes/screens/components/memory_list.dart';
+import 'package:happy_notes/screens/main_menu.dart';
+import 'package:happy_notes/screens/memories/memories_on_day.dart';
+import 'package:happy_notes/screens/navigation/bottom_navigation.dart';
+import 'package:happy_notes/screens/note_detail/note_detail.dart';
+import 'package:happy_notes/screens/search/search_results_page.dart';
+import 'package:happy_notes/screens/tag_notes/tag_notes.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_helpers/capture_helpers.dart';
 
-const _usernameEnvironmentKey = 'LISTING_USERNAME';
-const _passwordEnvironmentKey = 'LISTING_PASSWORD';
-const _captureDateEnvironmentKey = 'LISTING_CAPTURE_DATE';
-const _evidenceEnvironmentKey = 'LISTING_CAPTURE_EVIDENCE_DIR';
-const _profileEnvironmentKey = 'LISTING_CAPTURE_PROFILE';
-const _useDriverEnvironmentKey = 'LISTING_CAPTURE_USE_DRIVER';
+const String _planKey = 'LISTING_CAPTURE_PLAN';
+const String _passwordKey = 'LISTING_PASSWORD';
+const String _evidenceKey = 'LISTING_CAPTURE_EVIDENCE_DIR';
 
-const _definedUsername = String.fromEnvironment(_usernameEnvironmentKey);
-const _definedPassword = String.fromEnvironment(_passwordEnvironmentKey);
-const _definedCaptureDate = String.fromEnvironment(_captureDateEnvironmentKey);
-const _definedEvidencePath = String.fromEnvironment(_evidenceEnvironmentKey);
-const _definedProfile = String.fromEnvironment(_profileEnvironmentKey);
-const _definedUseDriver = bool.fromEnvironment(_useDriverEnvironmentKey);
+const String _definedPlan = String.fromEnvironment(_planKey);
+const String _definedPassword = String.fromEnvironment(_passwordKey);
+const String _definedEvidence = String.fromEnvironment(_evidenceKey);
 
-const _loginUsernameKey = ValueKey<String>('e2e-login-username');
-const _loginPasswordKey = ValueKey<String>('e2e-login-password');
-const _loginSubmitKey = ValueKey<String>('e2e-login-submit');
-const _newNoteEntryKey = ValueKey<String>('e2e-new-note-entry');
-const _noteEditorKey = ValueKey<String>('e2e-note-editor');
+const Duration _networkTimeout = Duration(seconds: 90);
 
-class _ListingCaptureProfile {
-  final String name;
-  final Size logicalViewport;
-  final Size physicalViewport;
-  final double pixelRatio;
+/// One screen of the listing. [open] shows it, and [arrange] scrolls it into
+/// place after each change of the screen size.
+class _Scene {
+  final Future<void> Function() open;
+  final Future<void> Function()? arrange;
 
-  const _ListingCaptureProfile({
-    required this.name,
-    required this.logicalViewport,
-    required this.physicalViewport,
-    required this.pixelRatio,
-  });
-
-  String outputName(String scene) =>
-      name == 'iphone-6.9' ? '$scene.raw' : '$name-$scene';
+  const _Scene(this.open, {this.arrange});
 }
 
-const _iphoneProfile = _ListingCaptureProfile(
-  name: 'iphone-6.9',
-  logicalViewport: Size(440, 897),
-  physicalViewport: Size(1320, 2691),
-  pixelRatio: 3.0,
-);
-
-const _ipadProfile = _ListingCaptureProfile(
-  name: 'ipad-13',
-  logicalViewport: Size(1032, 1376),
-  physicalViewport: Size(2064, 2752),
-  pixelRatio: 2.0,
-);
-
-const _markdownSample = '''# A gentle Saturday
-
-**Three small joys**
-
-- Coffee on the balcony
-- A chapter before lunch
-- Time to make plans slowly
-
-> Small rituals make a day feel like yours.
-
-#journaling #weekend''';
-
 void main() {
-  const useScreenshotDriver = _definedUseDriver;
-  final evidencePath = _captureValue(
-    _evidenceEnvironmentKey,
-    _definedEvidencePath,
-  );
-  if ((evidencePath == null || evidencePath.isEmpty) && !useScreenshotDriver) {
+  final String plan = _value(_planKey, _definedPlan);
+  if (plan.isEmpty) {
     testWidgets(
       'listing capture is opt-in through tool/listings/run.sh or run_ipad.sh',
-      (tester) async {},
+      (WidgetTester tester) async {},
       skip: true,
     );
     return;
@@ -89,183 +48,229 @@ void main() {
 
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('capture listing scenes from the real Flutter UI',
-      (tester) async {
-    final profile = _captureProfile();
-    final username = _requiredCaptureValue(
-      _usernameEnvironmentKey,
-      _definedUsername,
+  testWidgets('capture the listing scenes from the real app',
+      (WidgetTester tester) async {
+    final _Capture capture = _Capture(
+      tester,
+      jsonDecode(plan) as Map<String, dynamic>,
+      Directory(_value(_evidenceKey, _definedEvidence)),
     );
-    final password = _requiredCaptureValue(
-      _passwordEnvironmentKey,
-      _definedPassword,
-    );
-    final captureDate = DateTime.parse(_requiredCaptureValue(
-      _captureDateEnvironmentKey,
-      _definedCaptureDate,
-    ));
-    final evidenceDirectory = Directory(evidencePath ?? '.');
-    if (!useScreenshotDriver) {
-      await evidenceDirectory.create(recursive: true);
+    addTearDown(tester.view.reset);
+    await capture.signIn(_value(_passwordKey, _definedPassword));
+
+    final Map<String, _Scene> scenes = capture.scenes();
+    expect(capture.plan['scenes'], unorderedEquals(scenes.keys));
+    for (final MapEntry<String, _Scene> scene in scenes.entries) {
+      await capture.captureScene(scene.key, scene.value);
     }
-
-    final view = tester.view;
-    view.physicalSize = profile.physicalViewport;
-    view.devicePixelRatio = profile.pixelRatio;
-    addTearDown(() {
-      view.resetPhysicalSize();
-      view.resetDevicePixelRatio();
-    });
-
-    app.main();
-    await pumpUntilFound(tester, find.byKey(_loginUsernameKey));
-    await tester.enterText(find.byKey(_loginUsernameKey), username);
-    await tester.enterText(find.byKey(_loginPasswordKey), password);
-    await tester.tap(find.byKey(_loginSubmitKey));
-    await pumpUntilFound(
-      tester,
-      find.byKey(_newNoteEntryKey),
-      timeout: const Duration(seconds: 90),
-    );
-
-    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
-    await pumpUntilFound(
-      tester,
-      find.textContaining('Golden-hour walk'),
-      timeout: const Duration(seconds: 90),
-    );
-    await tester.tap(find.textContaining('Golden-hour walk').first);
-    await pumpUntilFound(
-      tester,
-      find.byTooltip('Previous Day'),
-      timeout: const Duration(seconds: 60),
-    );
-    await pumpUntilFound(
-      tester,
-      find.textContaining(DateFormat('MMM d, yyyy').format(captureDate)),
-      timeout: const Duration(seconds: 30),
-    );
-    await pumpUntilFound(
-      tester,
-      find.textContaining('Golden-hour walk'),
-      timeout: const Duration(seconds: 60),
-    );
-    await tester.pumpAndSettle();
-    _expectViewport(tester, profile.logicalViewport);
-    await captureAppScreenshot(
-      tester,
-      evidenceDirectory,
-      profile.outputName('day-view'),
-      pixelRatio: profile.pixelRatio,
-    );
-
-    await tester.tap(find.text('Add Memory'));
-    await pumpUntilFound(
-      tester,
-      find.byKey(_noteEditorKey),
-      timeout: const Duration(seconds: 30),
-    );
-    await tester.tap(find.text('M↓'));
-    await tester.pump();
-    await tester.enterText(find.byKey(_noteEditorKey), _markdownSample);
-    await tester.pumpAndSettle();
-    _expectViewport(tester, profile.logicalViewport);
-    await captureAppScreenshot(
-      tester,
-      evidenceDirectory,
-      profile.outputName('note-editor'),
-      pixelRatio: profile.pixelRatio,
-    );
-
-    await tester.pageBack();
-    await pumpUntilFound(
-      tester,
-      find.text('Unsaved changes'),
-      timeout: const Duration(seconds: 30),
-    );
-    await tester.tap(find.text('Yes'));
-    await pumpUntilAbsent(
-      tester,
-      find.byKey(_noteEditorKey),
-      timeout: const Duration(seconds: 90),
-    );
-
-    await tester.pageBack();
-    await pumpUntilAbsent(
-      tester,
-      find.byTooltip('Previous Day'),
-      timeout: const Duration(seconds: 30),
-    );
-    final tagsNavigation = find.text('Tags');
-    await pumpUntilFound(tester, tagsNavigation,
-        timeout: const Duration(seconds: 30));
-    expect(tagsNavigation, findsOneWidget);
-    await tester.tap(tagsNavigation);
-    await pumpUntilFound(
-      tester,
-      find.text('walks'),
-      timeout: const Duration(seconds: 90),
-    );
-    _expectViewport(tester, profile.logicalViewport);
-    await captureAppScreenshot(
-      tester,
-      evidenceDirectory,
-      profile.outputName('tags'),
-      pixelRatio: profile.pixelRatio,
-    );
-
-    const searchQuery = 'Golden-hour walk';
-    await openSearchTab(tester);
-    await searchUntilFound(tester, searchQuery);
-    expect(
-      searchResultText(searchQuery),
-      findsAtLeastNWidgets(1),
-      reason: 'the listing search capture must show a real seeded result',
-    );
-    await tester.pumpAndSettle();
-    _expectViewport(tester, profile.logicalViewport);
-    await captureAppScreenshot(
-      tester,
-      evidenceDirectory,
-      profile.outputName('search'),
-      pixelRatio: profile.pixelRatio,
-    );
   });
 }
 
-_ListingCaptureProfile _captureProfile() {
-  switch (_captureValue(_profileEnvironmentKey, _definedProfile) ??
-      _iphoneProfile.name) {
-    case 'iphone-6.9':
-      return _iphoneProfile;
-    case 'ipad-13':
-      return _ipadProfile;
-    default:
-      throw StateError(
-        '$_profileEnvironmentKey must be iphone-6.9 or ipad-13',
+/// Values come from the environment on Linux and from defines on iOS, where an
+/// app does not get the environment of the runner.
+String _value(String key, String defined) =>
+    defined.isNotEmpty ? defined : Platform.environment[key] ?? '';
+
+class _Capture {
+  final WidgetTester tester;
+  final Map<String, dynamic> plan;
+  final Directory evidence;
+
+  late final MainMenuState _menu;
+  late final NavigatorState _navigator;
+
+  _Capture(this.tester, this.plan, this.evidence);
+
+  Map<String, dynamic> get _profiles =>
+      plan['profiles'] as Map<String, dynamic>;
+
+  String _text(String key) => plan[key] as String;
+
+  Map<String, _Scene> scenes() {
+    return <String, _Scene>{
+      '1-memories': _Scene(
+        () => _openTab(indexMemories, find.byType(MemoryPostcard)),
+        arrange: _showFiveYearsAgo,
+      ),
+      '2-sync': _Scene(
+        () => _openTab(indexSettings, find.byIcon(Icons.view_list_outlined)),
+        // The last row of the sync card at the bottom keeps the plan, the
+        // account and the version rows below it off the screen.
+        arrange: () => _scrollTo(
+          find.byIcon(Icons.archive_outlined),
+          alignment: 0.95,
+        ),
+      ),
+      '8-private': _Scene(() => _openTab(indexNotes, noteListItems())),
+      '3-backfill': _Scene(
+        () => _openPage(
+          MemoriesOnDay(date: DateTime.parse(_text('photoDay'))),
+          noteListItems(),
+        ),
+      ),
+      '5-linked': _Scene(
+        () => _openPage(
+          NoteDetail(noteId: plan['linkedNoteId'] as int),
+          noteListItems(),
+        ),
+      ),
+      '6-tag': _Scene(
+        () => _openPage(
+          TagNotes(tag: _text('tag'), myNotesOnly: true),
+          noteListItems(),
+        ),
+      ),
+      '7-day': _Scene(
+        () => _openPage(
+          MemoriesOnDay(date: DateTime.parse(_text('dayPage'))),
+          noteListItems(),
+        ),
+      ),
+      // Last, so that the search index has had the most time to catch up.
+      '4-search': _Scene(_openSearchResults),
+    };
+  }
+
+  Future<void> signIn(String password) async {
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    // The run before this one was signed in as the account of another language.
+    await preferences.clear();
+    await preferences.setString('app_locale', _text('language'));
+    await preferences.setBool('app_locale_auto_detect', false);
+    await preferences.setString('app_theme_mode', 'light');
+    _resize(_profiles.values.first as Map<String, dynamic>, captioned: false);
+
+    app.main();
+    final Finder username =
+        find.byKey(const ValueKey<String>('e2e-login-username'));
+    await pumpUntilFound(tester, username);
+    await tester.enterText(username, _text('username'));
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('e2e-login-password')),
+      password,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('e2e-login-submit')));
+    await pumpUntilFound(tester, find.byType(MainMenu),
+        timeout: _networkTimeout);
+    _menu = tester.state<MainMenuState>(find.byType(MainMenu));
+    _navigator = Navigator.of(_menu.context);
+  }
+
+  /// Captures [scene] at every size: the full screen, and the shorter screen
+  /// that goes under the caption band.
+  Future<void> captureScene(String name, _Scene scene) async {
+    await scene.open();
+    for (final MapEntry<String, dynamic> profile in _profiles.entries) {
+      final Map<String, dynamic> sizes = profile.value as Map<String, dynamic>;
+      for (final bool captioned in <bool>[false, true]) {
+        final Size size = _resize(sizes, captioned: captioned);
+        await tester.pumpAndSettle();
+        await scene.arrange?.call();
+        await _waitForImages();
+        expect(
+          tester.renderObject<RenderBox>(find.byKey(appBoundaryKey)).size,
+          size,
+        );
+        final String kind = captioned ? 'short' : 'full';
+        await captureAppScreenshot(
+          tester,
+          evidence,
+          '${profile.key}-$name-$kind',
+          pixelRatio: tester.view.devicePixelRatio,
+        );
+      }
+    }
+    _navigator.popUntil((Route<dynamic> route) => route.isFirst);
+    await tester.pumpAndSettle();
+  }
+
+  /// Sets the size of the app body and returns it in logical pixels.
+  Size _resize(Map<String, dynamic> sizes, {required bool captioned}) {
+    final int band = captioned ? sizes['bandHeight'] as int : 0;
+    final int statusBar = sizes['statusBarHeight'] as int? ?? 0;
+    final Size physicalSize = Size(
+      (sizes['width'] as int).toDouble(),
+      ((sizes['height'] as int) - band - statusBar).toDouble(),
+    );
+    final double pixelRatio = (sizes['pixelRatio'] as int).toDouble();
+    tester.view.physicalSize = physicalSize;
+    tester.view.devicePixelRatio = pixelRatio;
+    // No status bar is drawn over the app here, so it needs no room for one.
+    tester.view.padding = FakeViewPadding.zero;
+    tester.view.viewPadding = FakeViewPadding.zero;
+    return physicalSize / pixelRatio;
+  }
+
+  Future<void> _openTab(int index, Finder content) async {
+    _menu.switchToPage(index);
+    await pumpUntilFound(tester, content, timeout: _networkTimeout);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> _openPage(Widget page, Finder content) async {
+    _navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+    await pumpUntilFound(tester, content, timeout: _networkTimeout);
+    await tester.pumpAndSettle();
+  }
+
+  /// The search shares no word with the notes it must find, so this only passes
+  /// when the server searches by meaning.
+  Future<void> _openSearchResults() async {
+    // Markdown notes are drawn as RichText.
+    final Finder expected = find.descendant(
+      of: find.byKey(e2eSearchResultsKey),
+      matching: find.textContaining(_text('searchText'), findRichText: true),
+    );
+    final DateTime deadline = DateTime.now().add(_networkTimeout);
+    while (true) {
+      _navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => SearchResultsPage(query: _text('query')),
+        ),
       );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      if (expected.evaluate().isNotEmpty) return;
+      if (DateTime.now().isAfter(deadline)) {
+        throw TestFailure('Timed out: the search by meaning found no note. '
+            'Is semantic search on at this server?');
+      }
+      _navigator.pop();
+      await tester.pump(const Duration(seconds: 3));
+    }
   }
-}
 
-String? _captureValue(String key, String definedValue) {
-  final environmentValue = Platform.environment[key];
-  if (environmentValue != null && environmentValue.isNotEmpty) {
-    return environmentValue;
+  Future<void> _showFiveYearsAgo() async {
+    final Finder card = find.ancestor(
+      of: find.textContaining(_text('memoryText')),
+      matching: find.byType(MemoryPostcard),
+    );
+    final Finder list = find
+        .descendant(
+          of: find.byType(MemoryList),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(card, 200, scrollable: list);
+    await _scrollTo(card, alignment: 0.55);
   }
-  return definedValue.isEmpty ? null : definedValue;
-}
 
-String _requiredCaptureValue(String key, String definedValue) {
-  final value = _captureValue(key, definedValue);
-  if (value == null || value.trim().isEmpty) {
-    throw StateError('$key must be set by the capture runner');
+  Future<void> _scrollTo(Finder target, {required double alignment}) async {
+    await Scrollable.ensureVisible(
+      tester.element(target),
+      alignment: alignment,
+    );
+    await tester.pumpAndSettle();
   }
-  return value;
-}
 
-void _expectViewport(WidgetTester tester, Size logicalViewport) {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(appBoundaryKey),
-  );
-  expect(boundary.size, logicalViewport);
+  Future<void> _waitForImages() async {
+    await pumpUntil(
+      tester,
+      () => tester
+          .widgetList<RawImage>(find.byType(RawImage))
+          .every((RawImage image) => image.image != null),
+      timeout: _networkTimeout,
+    );
+    await tester.pumpAndSettle();
+  }
 }
