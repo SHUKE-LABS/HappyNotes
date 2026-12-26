@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.37.1 … v2.34.0 (2026-12-26)
+## v2.37.2 … v2.34.0 (2026-12-26)
 
 ### Features
 - feat: show more days and more text on the Memories tab (#308) (#309)
@@ -12,6 +12,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Fixes
 - fix: one back from a shared note reaches home (#316) (#317)
+- fix: give the web app its real name and description (#318)
 
 ## v2.33.3 … v2.32.0 (2026-12-25)
 
