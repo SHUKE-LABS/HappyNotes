@@ -48,8 +48,7 @@ void main() {
 
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('capture the listing scenes from the real app',
-      (WidgetTester tester) async {
+  testWidgets('capture the listing scenes from the real app', (WidgetTester tester) async {
     final _Capture capture = _Capture(
       tester,
       jsonDecode(plan) as Map<String, dynamic>,
@@ -68,8 +67,7 @@ void main() {
 
 /// Values come from the environment on Linux and from defines on iOS, where an
 /// app does not get the environment of the runner.
-String _value(String key, String defined) =>
-    defined.isNotEmpty ? defined : Platform.environment[key] ?? '';
+String _value(String key, String defined) => defined.isNotEmpty ? defined : Platform.environment[key] ?? '';
 
 class _Capture {
   final WidgetTester tester;
@@ -81,8 +79,7 @@ class _Capture {
 
   _Capture(this.tester, this.plan, this.evidence);
 
-  Map<String, dynamic> get _profiles =>
-      plan['profiles'] as Map<String, dynamic>;
+  Map<String, dynamic> get _profiles => plan['profiles'] as Map<String, dynamic>;
 
   String _text(String key) => plan[key] as String;
 
@@ -141,8 +138,7 @@ class _Capture {
     _resize(_profiles.values.first as Map<String, dynamic>, captioned: false);
 
     app.main();
-    final Finder username =
-        find.byKey(const ValueKey<String>('e2e-login-username'));
+    final Finder username = find.byKey(const ValueKey<String>('e2e-login-username'));
     await pumpUntilFound(tester, username);
     await tester.enterText(username, _text('username'));
     await tester.enterText(
@@ -150,8 +146,7 @@ class _Capture {
       password,
     );
     await tester.tap(find.byKey(const ValueKey<String>('e2e-login-submit')));
-    await pumpUntilFound(tester, find.byType(MainMenu),
-        timeout: _networkTimeout);
+    await pumpUntilFound(tester, find.byType(MainMenu), timeout: _networkTimeout);
     _menu = tester.state<MainMenuState>(find.byType(MainMenu));
     _navigator = Navigator.of(_menu.context);
   }
@@ -266,9 +261,7 @@ class _Capture {
   Future<void> _waitForImages() async {
     await pumpUntil(
       tester,
-      () => tester
-          .widgetList<RawImage>(find.byType(RawImage))
-          .every((RawImage image) => image.image != null),
+      () => tester.widgetList<RawImage>(find.byType(RawImage)).every((RawImage image) => image.image != null),
       timeout: _networkTimeout,
     );
     await tester.pumpAndSettle();

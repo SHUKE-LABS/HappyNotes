@@ -41,20 +41,18 @@ class NoteList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<NoteListProvider>(context, listen: false);
-    final void Function(DateTime) onDateHeaderTap =
-        noteCallbacks.onDateHeaderTap ??
-            (date) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => MemoriesOnDay(date: date),
-                ),
-              );
-            };
+    final void Function(DateTime) onDateHeaderTap = noteCallbacks.onDateHeaderTap ??
+        (date) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MemoriesOnDay(date: date),
+            ),
+          );
+        };
 
     // Enable pull gestures for mobile platforms or web environments with touch capability
-    final isMobile = (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS) ||
+    final isMobile = (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) ||
         kIsWeb; // Simplified web check - assume web users have touch capability
 
     return GroupedListView<Note>(

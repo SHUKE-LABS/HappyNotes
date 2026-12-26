@@ -75,8 +75,7 @@ Future<void> captureAppScreenshot(
 
     final file = File('${evidenceDirectory.path}/$name.png');
     await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
-    expect(file.existsSync(), isTrue,
-        reason: 'Screenshot was not written: ${file.path}');
+    expect(file.existsSync(), isTrue, reason: 'Screenshot was not written: ${file.path}');
   } finally {
     image.dispose();
   }
@@ -121,17 +120,14 @@ Future<void> searchUntilFound(WidgetTester tester, String query) async {
     Navigator.of(tester.element(searchResultsPage)).pop();
     await pumpUntil(
       tester,
-      () =>
-          searchResultsPage.evaluate().isEmpty &&
-          searchEntry.evaluate().isNotEmpty,
+      () => searchResultsPage.evaluate().isEmpty && searchEntry.evaluate().isNotEmpty,
       timeout: const Duration(seconds: 5),
     );
     await tester.ensureVisible(searchEntry);
     await tester.pump();
   }
 
-  throw TestFailure(
-      'Timed out waiting for the note to appear in search results');
+  throw TestFailure('Timed out waiting for the note to appear in search results');
 }
 
 Finder searchResultText(String query) {
@@ -151,7 +147,6 @@ Finder noteListContent(String query) {
 Finder noteListItems() {
   return find.byWidgetPredicate((widget) {
     final key = widget.key;
-    return key is ValueKey<String> &&
-        key.value.startsWith('e2e-note-list-item-');
+    return key is ValueKey<String> && key.value.startsWith('e2e-note-list-item-');
   });
 }

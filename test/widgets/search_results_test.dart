@@ -35,8 +35,7 @@ class _TestSearchProvider extends SearchProvider {
   final List<Note> _notes;
 
   @override
-  Future<NotesResult> fetchNotes(int pageSize, int pageNumber) async =>
-      NotesResult(_notes, _totalNotes);
+  Future<NotesResult> fetchNotes(int pageSize, int pageNumber) async => NotesResult(_notes, _totalNotes);
 
   @override
   bool canAutoLoadNext() => false;
@@ -76,8 +75,7 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  testWidgets('uses the current width when choosing pagination',
-      (WidgetTester tester) async {
+  testWidgets('uses the current width when choosing pagination', (WidgetTester tester) async {
     addTearDown(tester.view.reset);
     final originalIsDesktop = UserSession().isDesktop;
     addTearDown(() => UserSession().isDesktop = originalIsDesktop);
@@ -107,8 +105,7 @@ void main() {
     _expectFloatingPagination(tester);
   });
 
-  testWidgets('hides pagination when there is only one page',
-      (WidgetTester tester) async {
+  testWidgets('hides pagination when there is only one page', (WidgetTester tester) async {
     addTearDown(tester.view.reset);
     final originalIsDesktop = UserSession().isDesktop;
     addTearDown(() => UserSession().isDesktop = originalIsDesktop);
@@ -133,8 +130,7 @@ void main() {
     expect(find.byType(FloatingPagination), findsNothing);
   });
 
-  testWidgets('shows the best match first, also when it is older',
-      (WidgetTester tester) async {
+  testWidgets('shows the best match first, also when it is older', (WidgetTester tester) async {
     final _TestSearchProvider provider = _TestSearchProvider(
       2,
       notes: <Note>[_note(1, 'best match', 2020), _note(2, 'weak match', 2024)],
@@ -157,8 +153,7 @@ void main() {
     );
   });
 
-  testWidgets('SearchResultsPage uses the shared date-header navigation',
-      (WidgetTester tester) async {
+  testWidgets('SearchResultsPage uses the shared date-header navigation', (WidgetTester tester) async {
     final searchProvider = _TestSearchProvider(1);
     final memoriesProvider = _NoopMemoriesProvider();
     addTearDown(searchProvider.dispose);
@@ -169,8 +164,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider<SearchProvider>.value(value: searchProvider),
-            ChangeNotifierProvider<MemoriesProvider>.value(
-                value: memoriesProvider),
+            ChangeNotifierProvider<MemoriesProvider>.value(value: memoriesProvider),
           ],
           child: const SearchResultsPage(query: 'x'),
         ),
