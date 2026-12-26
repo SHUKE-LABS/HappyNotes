@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/apis/account_api.dart';
 import 'package:happy_notes/entities/user.dart';
+import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/screens/settings/change_password_page.dart';
 import 'package:happy_notes/screens/settings/profile_controller.dart';
 import 'package:happy_notes/screens/settings/profile_page.dart';
@@ -81,19 +82,30 @@ void main() {
     expect(find.byType(Card), findsNWidgets(2));
   });
 
-  testWidgets('hides the password action for passwordless users',
-      (tester) async {
-    final controller = _FakeProfileController()
-      ..user = _user(hasPassword: false);
-    await tester.pumpWidget(
-      MaterialApp(home: ProfilePage(controller: controller)),
-    );
+  for (final (locale, setPassword, changePassword) in const [
+    (Locale('en'), 'Set Password', 'Change Password'),
+    (Locale('zh'), '设置密码', '修改密码'),
+  ]) {
+    for (final hasPassword in [true, false]) {
+      testWidgets(
+          'offers the right password action in ${locale.languageCode}, '
+          'hasPassword: $hasPassword', (tester) async {
+        final controller = _FakeProfileController()
+          ..user = _user(hasPassword: hasPassword);
+        await tester.pumpWidget(MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ProfilePage(controller: controller),
+        ));
 
-    expect(find.text('shuke'), findsOneWidget);
-    expect(find.text('shuke@example.com'), findsOneWidget);
-    expect(find.text('Change Password'), findsNothing);
-    expect(find.byType(Card), findsOneWidget);
-  });
+        expect(find.text(changePassword),
+            hasPassword ? findsOneWidget : findsNothing);
+        expect(
+            find.text(setPassword), hasPassword ? findsNothing : findsOneWidget);
+      });
+    }
+  }
 
   testWidgets('shows success feedback after changing the password',
       (tester) async {
@@ -158,5 +170,10 @@ void main() {
     expect(textOf(0), 'wrong-password');
     expect(textOf(1), 'new-password');
     expect(textOf(2), 'new-password');
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('shuke@example.com'), findsOneWidget);
+    expect(find.text('Change Password'), findsOneWidget);
   });
 }

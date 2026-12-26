@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/apis/account_api.dart';
@@ -86,6 +88,30 @@ void main() {
           'Too many verification emails have been requested',
         ),
       ),
+    );
+  });
+
+  test('posts the first password without exposing it to the request log',
+      () async {
+    final dio = _RecordingDio();
+
+    await AccountApi(dio: dio).setPassword('new-password', 'id-token');
+
+    expect(dio.requestedPath, '/Account/SetPassword');
+    expect(jsonDecode(jsonEncode(dio.postedData)),
+        {'newPassword': 'new-password', 'idToken': 'id-token'});
+    expect('${dio.postedData}', isNot(contains('new-password')));
+    expect('${dio.postedData}', isNot(contains('id-token')));
+  });
+
+  test('reports a refused first password as an ApiException', () async {
+    final dio = _RecordingDio()
+      ..responseData = {'successful': false, 'errorCode': 121};
+
+    await expectLater(
+      AccountApi(dio: dio).setPassword('new-password', 'id-token'),
+      throwsA(isA<ApiException>()
+          .having((error) => error.errorCode, 'errorCode', 121)),
     );
   });
 
