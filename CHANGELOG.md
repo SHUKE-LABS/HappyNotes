@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.38.1 … v2.34.0 (2026-12-26)
+## v2.38.2 … v2.34.0 (2026-12-26)
 
 ### Features
 - feat: show more days and more text on the Memories tab (#308) (#309)
@@ -16,6 +16,9 @@ _Generated from release tags with `bash bin/generate-changelog`._
 - fix: give the web app its real name and description (#318)
 - fix: support 16 KB memory pages on Android (#319)
 - fix(android): show the app as "Happy Notes" on the home screen (#322)
+
+### Other Changes
+- ci: let Play review HappyNotes uploads automatically (#323)
 
 ## v2.33.3 … v2.32.0 (2026-12-25)
 
