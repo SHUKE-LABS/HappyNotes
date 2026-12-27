@@ -2,13 +2,14 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.42.2 … v2.39.0 (2026-12-27)
+## v2.43.0 … v2.39.0 (2026-12-27)
 
 ### Features
 - feat: reach Import history from Settings (#325) (#326)
 - feat: export my notes from Settings (#324) (#330)
 - feat: set a first password from the profile page (#328) (#332)
 - feat: capture eight captioned store scenes per language (#329) (#333)
+- feat: lead web visitors to the phone app (#337) (#338)
 
 ### Fixes
 - fix: label Fanfou's "All" sync option as public notes (#327) (#331)
