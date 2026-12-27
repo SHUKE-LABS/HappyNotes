@@ -7,6 +7,7 @@ import 'package:happy_notes/apis/entitlement_api.dart';
 import 'package:happy_notes/entities/entitlement_status.dart';
 import 'package:happy_notes/providers/entitlement_provider.dart';
 import 'package:happy_notes/screens/subscription/subscription_paywall.dart';
+import 'package:happy_notes/widgets/download_qr.dart';
 import 'package:happy_notes/services/legal_link_launcher.dart';
 import 'package:happy_notes/services/entitlement_service.dart';
 import 'package:happy_notes/services/subscription_service.dart';
@@ -165,6 +166,33 @@ void main() {
     expect(find.text('Terms of Use'), findsNothing);
     expect(find.text('Privacy Policy'), findsNothing);
     expect(find.text('Store links are not available yet.'), findsNothing);
+  });
+
+  for (final (platform, matcher) in [
+    (TargetPlatform.windows, findsOneWidget),
+    (TargetPlatform.android, findsNothing),
+    (TargetPlatform.iOS, findsNothing),
+  ]) {
+    testWidgets('web paywall QR code in a ${platform.name} browser',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SubscriptionPaywall(isWeb: true, platform: platform),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.bySemanticsLabel('QR code for the HappyNotes download page'),
+        matcher,
+      );
+    });
+  }
+
+  testWidgets('mobile paywall has no QR code', (tester) async {
+    await _pumpMobilePaywall(tester, _FakeEntitlementProvider());
+
+    expect(find.byType(DownloadQr), findsNothing);
   });
 
   testWidgets('web paywall selects the platform store badge', (tester) async {

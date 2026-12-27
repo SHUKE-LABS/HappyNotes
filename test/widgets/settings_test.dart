@@ -970,6 +970,46 @@ void main() {
       );
     });
 
+    for (final (platform, matcher) in [
+      (TargetPlatform.windows, findsOneWidget),
+      (TargetPlatform.android, findsNothing),
+      (TargetPlatform.iOS, findsNothing),
+    ]) {
+      testWidgets('app sheet QR code in a ${platform.name} browser',
+          (tester) async {
+        // Short enough that the sheet has to scroll.
+        tester.view.physicalSize = const Size(800, 320);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        AppConfig.setConfigValues({
+          AppConstants.googlePlayUrl: 'https://play.example/happynotes',
+          AppConstants.appStoreUrl: '',
+        });
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<AuthProvider>.value(
+            value: StubAuthProvider(),
+            child: MaterialApp(home: Settings(isWeb: true, platform: platform)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Get the app'),
+          200,
+          scrollable: find.byType(Scrollable),
+        );
+        await tester.tap(find.text('Get the app'));
+        await tester.pumpAndSettle();
+
+        expect(find.bySemanticsLabel('Google Play'), findsOneWidget);
+        expect(find.bySemanticsLabel('App Store'), findsNothing);
+        expect(
+          find.bySemanticsLabel('QR code for the HappyNotes download page'),
+          matcher,
+        );
+      });
+    }
+
     testWidgets('hides the app entry without URLs or on native builds',
         (tester) async {
       await tester.pumpWidget(

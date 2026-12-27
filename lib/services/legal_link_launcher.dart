@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 const String appleTermsOfUseUrl =
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 const String androidTermsOfUseUrl = 'https://shukelabs.com/happynotes/terms/';
+/// The permanent address that leads to every way to get the app.
+const String happyNotesHomeUrl = 'https://shukelabs.com/happynotes/';
 const String privacyPolicyUrl = 'https://shukelabs.com/happynotes/privacy/';
 
 typedef LegalLinkLauncher = Future<bool> Function(String url, LaunchMode mode);
