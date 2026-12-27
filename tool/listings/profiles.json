@@ -12,7 +12,7 @@
       "bandHeight": 414, "navBarHeight": 174
     },
     "ipad-13": {
-      "width": 2064, "height": 2752, "pixelRatio": 2,
+      "width": 2064, "height": 2752, "pixelRatio": 3,
       "bandHeight": 496, "navBarHeight": 0
     }
   }

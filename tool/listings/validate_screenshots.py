@@ -13,7 +13,8 @@ from compose_screenshots import Shot, all_shots, load_json
 MAX_BAND = 0.20
 BOTTOM = 0.10
 # Share of the pixels in the bottom strip that must stand out from its background.
-MIN_CONTENT = 0.005
+# One line of small text is 0.4% or more; an empty page is 0%.
+MIN_CONTENT = 0.002
 CORNER = 8
 
 

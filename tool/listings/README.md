@@ -54,6 +54,11 @@ one font in all sets, copy the `raw/` files of the iPad to Linux and run
 
 Sizes and the band colour are in `profiles.json`.
 
+All sets draw the app at three pixels per point. A real 13-inch iPad uses two:
+there the notes fill only part of the page, the text is too small for a store
+page, and Settings shows the plan card. The iPad images therefore show the app
+larger than the device does by default.
+
 ## Scenes
 
 | Scene | Screen |
