@@ -1,0 +1,22 @@
+{
+  "en": {
+    "1-memories": "What were you doing on this day, five years ago?",
+    "2-sync": "They can delete the post. You keep the original.",
+    "3-backfill": "Missed a day? Add it now, photos too.",
+    "4-search": "Forgot the words? Find it anyway.",
+    "5-linked": "One note leads to another.",
+    "6-tag": "One tag, years of the same trail.",
+    "7-day": "One page a day, like a paper diary.",
+    "8-private": "Private until you say otherwise."
+  },
+  "zh": {
+    "1-memories": "往年今日，你在做什么？",
+    "2-sync": "平台删得了帖子，删不了你的原件",
+    "3-backfill": "哪天忘了记？现在补上，照片也行",
+    "4-search": "记不清原话，也找得到",
+    "5-linked": "一条笔记，牵出另一条",
+    "6-tag": "一个标签，串起好几年",
+    "7-day": "像翻纸质日记，一天一页",
+    "8-private": "默认私密，公开由你"
+  }
+}

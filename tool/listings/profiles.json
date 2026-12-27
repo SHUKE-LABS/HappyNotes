@@ -1,0 +1,19 @@
+{
+  "band": "#FF7A45",
+  "navBarScenes": ["1-memories", "2-sync", "8-private"],
+  "profiles": {
+    "iphone-6.9": {
+      "width": 1320, "height": 2868, "pixelRatio": 3,
+      "bandHeight": 516, "navBarHeight": 174,
+      "statusBar": "assets/iphone-6.9-status-bar.png", "statusBarHeight": 177
+    },
+    "play-phone": {
+      "width": 1296, "height": 2304, "pixelRatio": 3,
+      "bandHeight": 414, "navBarHeight": 174
+    },
+    "ipad-13": {
+      "width": 2064, "height": 2752, "pixelRatio": 3,
+      "bandHeight": 496, "navBarHeight": 0
+    }
+  }
+}

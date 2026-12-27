@@ -19,6 +19,10 @@ class NoteList extends StatelessWidget {
   final bool showDateHeader;
   final ScrollController? scrollController;
 
+  /// Shows the newest day first. Otherwise the days keep the order of
+  /// [groupedNotes].
+  final bool newestFirst;
+
   /// Empty space below the last note. A page without an add button passes 0.
   final double bottomClearance;
 
@@ -30,30 +34,30 @@ class NoteList extends StatelessWidget {
     this.config = const ListItemConfig(),
     this.showDateHeader = false,
     this.scrollController,
+    this.newestFirst = true,
     this.bottomClearance = SharedFab.listClearance,
   });
 
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<NoteListProvider>(context, listen: false);
-    final void Function(DateTime) onDateHeaderTap =
-        noteCallbacks.onDateHeaderTap ??
-            (date) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => MemoriesOnDay(date: date),
-                ),
-              );
-            };
+    final void Function(DateTime) onDateHeaderTap = noteCallbacks.onDateHeaderTap ??
+        (date) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MemoriesOnDay(date: date),
+            ),
+          );
+        };
 
     // Enable pull gestures for mobile platforms or web environments with touch capability
-    final isMobile = (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS) ||
+    final isMobile = (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) ||
         kIsWeb; // Simplified web check - assume web users have touch capability
 
     return GroupedListView<Note>(
       groupedItems: groupedNotes,
+      newestFirst: newestFirst,
       scrollController: scrollController,
       onRefresh: noteCallbacks.onRefresh,
       itemBuilder: (note) => NoteListItem(

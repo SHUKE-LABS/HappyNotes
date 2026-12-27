@@ -30,8 +30,7 @@ class SearchResultsPage extends StatefulWidget {
   State<SearchResultsPage> createState() => _SearchResultsPageState();
 }
 
-class _SearchResultsPageState extends State<SearchResultsPage>
-    with RouteAware {
+class _SearchResultsPageState extends State<SearchResultsPage> with RouteAware {
   /// The page number to return to when the page on top closes.
   int _coveredPageNumber = 1;
 
@@ -52,8 +51,7 @@ class _SearchResultsPageState extends State<SearchResultsPage>
 
   bool _isOwnList(SearchProvider provider) => provider.currentQuery == widget.query;
 
-  Future<void> _load(int pageNumber) =>
-      context.read<SearchProvider>().searchNotes(widget.query, pageNumber);
+  Future<void> _load(int pageNumber) => context.read<SearchProvider>().searchNotes(widget.query, pageNumber);
 
   @override
   void didPushNext() {
@@ -67,8 +65,7 @@ class _SearchResultsPageState extends State<SearchResultsPage>
   void didPopNext() {
     if (UserSession().id == null) return;
     final provider = context.read<SearchProvider>();
-    if (!_isOwnList(provider) ||
-        provider.requestedPage != _coveredPageNumber) {
+    if (!_isOwnList(provider) || provider.requestedPage != _coveredPageNumber) {
       _load(_coveredPageNumber);
     }
   }
@@ -77,9 +74,7 @@ class _SearchResultsPageState extends State<SearchResultsPage>
   Future<bool> navigateToPage(int pageNumber) async {
     if (!mounted) return false;
     final provider = context.read<SearchProvider>();
-    if (_isOwnList(provider) &&
-        pageNumber >= 1 &&
-        pageNumber <= provider.totalPages) {
+    if (_isOwnList(provider) && pageNumber >= 1 && pageNumber <= provider.totalPages) {
       await _load(pageNumber);
       return true;
     }
@@ -90,22 +85,19 @@ class _SearchResultsPageState extends State<SearchResultsPage>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isDesktop = MediaQuery.sizeOf(context).width >= 600;
-    final hasPaginationBar = isDesktop &&
-        context.select<SearchProvider, bool>((provider) => provider.totalPages > 1);
+    final hasPaginationBar = isDesktop && context.select<SearchProvider, bool>((provider) => provider.totalPages > 1);
     return Scaffold(
       key: const ValueKey<String>('e2e-search-results-page'),
       appBar: AppBar(
         title: TappableAppBarTitle(
           title: l10n.searchFor(widget.query),
-          onTap: () =>
-              NavigationHelper.showTagInputDialog(context, replacePage: true),
+          onTap: () => NavigationHelper.showTagInputDialog(context, replacePage: true),
           onLongPress: () async {
             final navigator = Navigator.of(context);
             final tagCloudController = TagCloudController();
             final tagData = await tagCloudController.loadTagCloud(context);
             if (!mounted) return;
-            NavigationHelper.showTagDiagram(navigator.context, tagData,
-                myNotesOnly: true);
+            NavigationHelper.showTagDiagram(navigator.context, tagData, myNotesOnly: true);
           },
         ),
         actions: [
@@ -118,8 +110,7 @@ class _SearchResultsPageState extends State<SearchResultsPage>
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        TagNotes(tag: widget.query, myNotesOnly: true),
+                    builder: (context) => TagNotes(tag: widget.query, myNotesOnly: true),
                   ),
                 );
               },
@@ -184,12 +175,12 @@ class _SearchResultsPageState extends State<SearchResultsPage>
             child: NoteList(
               groupedNotes: searchProvider.groupedNotes,
               showDateHeader: true,
+              // The server puts the best match first.
+              newestFirst: false,
               callbacks: ListItemCallbacks<Note>(
                 onTap: (note) async {
-                  final result = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => NoteDetail(note: note)));
+                  final result =
+                      await Navigator.push(context, MaterialPageRoute(builder: (context) => NoteDetail(note: note)));
                   if (result == true && mounted) {
                     final searchProvider = context.read<SearchProvider>();
                     navigateToPage(searchProvider.currentPage);
@@ -199,9 +190,7 @@ class _SearchResultsPageState extends State<SearchResultsPage>
                   final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (context) => NoteDetail(
-                              note: note,
-                              enterEditing: note.userId == UserSession().id)));
+                          builder: (context) => NoteDetail(note: note, enterEditing: note.userId == UserSession().id)));
                   if (result == true && mounted) {
                     final searchProvider = context.read<SearchProvider>();
                     navigateToPage(searchProvider.currentPage);
@@ -209,35 +198,27 @@ class _SearchResultsPageState extends State<SearchResultsPage>
                 },
                 onDelete: (note) async {
                   final result = await searchProvider.deleteNote(note.id);
-                  final homeUpdate = result.isSuccess
-                      ? locator<NoteUpdateCoordinator>()
-                          .notifyNoteDeleted(note.id)
-                      : null;
+                  final homeUpdate =
+                      result.isSuccess ? locator<NoteUpdateCoordinator>().notifyNoteDeleted(note.id) : null;
                   if (result.isSuccess && mounted) {
-                    Util.showInfo(ScaffoldMessenger.of(context),
-                        l10n.noteDeletedSuccessfully);
+                    Util.showInfo(ScaffoldMessenger.of(context), l10n.noteDeletedSuccessfully);
                   } else if (result.isError && mounted) {
-                    Util.showError(
-                        ScaffoldMessenger.of(context), result.errorMessage!);
+                    Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
                   }
                   await homeUpdate;
                 },
                 onTogglePrivacy: (note) async {
-                  final result = await searchProvider.setNotePrivacy(
-                      note.id, !note.isPrivate);
+                  final result = await searchProvider.setNotePrivacy(note.id, !note.isPrivate);
                   if (result.isSuccess) {
-                    await locator<NoteUpdateCoordinator>()
-                        .notifyNotePrivacyChanged(note.id, !note.isPrivate);
+                    await locator<NoteUpdateCoordinator>().notifyNotePrivacyChanged(note.id, !note.isPrivate);
                   }
                   if (result.isError && mounted) {
-                    Util.showError(
-                        ScaffoldMessenger.of(context), result.errorMessage!);
+                    Util.showError(ScaffoldMessenger.of(context), result.errorMessage!);
                   }
                 },
               ),
               noteCallbacks: NoteListCallbacks(
-                onTagTap: (note, tag) =>
-                    NavigationHelper.onTagTap(context, note, tag),
+                onTagTap: (note, tag) => NavigationHelper.onTagTap(context, note, tag),
                 onRefresh: () {
                   final searchProvider = context.read<SearchProvider>();
                   return navigateToPage(searchProvider.currentPage);

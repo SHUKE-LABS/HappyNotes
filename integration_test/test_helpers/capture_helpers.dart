@@ -4,15 +4,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:integration_test/integration_test.dart';
 
 const appBoundaryKey = ValueKey<String>('e2e-app-boundary');
 const e2eSearchNavigationKey = ValueKey<String>('e2e-nav-search');
 const e2eSearchEntryKey = ValueKey<String>('e2e-search-entry');
 const e2eSearchResultsKey = ValueKey<String>('e2e-search-results-page');
-const _useScreenshotDriver = bool.fromEnvironment(
-  'LISTING_CAPTURE_USE_DRIVER',
-);
 
 String requiredEnvironment(String key) {
   final value = Platform.environment[key];
@@ -66,11 +62,6 @@ Future<void> captureAppScreenshot(
   String name, {
   double pixelRatio = 1.0,
 }) async {
-  if (_useScreenshotDriver) {
-    await IntegrationTestWidgetsFlutterBinding.instance.takeScreenshot(name);
-    return;
-  }
-
   final boundaryFinder = find.byKey(appBoundaryKey);
   expect(boundaryFinder, findsOneWidget);
 
@@ -84,8 +75,7 @@ Future<void> captureAppScreenshot(
 
     final file = File('${evidenceDirectory.path}/$name.png');
     await file.writeAsBytes(byteData.buffer.asUint8List(), flush: true);
-    expect(file.existsSync(), isTrue,
-        reason: 'Screenshot was not written: ${file.path}');
+    expect(file.existsSync(), isTrue, reason: 'Screenshot was not written: ${file.path}');
   } finally {
     image.dispose();
   }
@@ -130,17 +120,14 @@ Future<void> searchUntilFound(WidgetTester tester, String query) async {
     Navigator.of(tester.element(searchResultsPage)).pop();
     await pumpUntil(
       tester,
-      () =>
-          searchResultsPage.evaluate().isEmpty &&
-          searchEntry.evaluate().isNotEmpty,
+      () => searchResultsPage.evaluate().isEmpty && searchEntry.evaluate().isNotEmpty,
       timeout: const Duration(seconds: 5),
     );
     await tester.ensureVisible(searchEntry);
     await tester.pump();
   }
 
-  throw TestFailure(
-      'Timed out waiting for the note to appear in search results');
+  throw TestFailure('Timed out waiting for the note to appear in search results');
 }
 
 Finder searchResultText(String query) {
@@ -160,7 +147,6 @@ Finder noteListContent(String query) {
 Finder noteListItems() {
   return find.byWidgetPredicate((widget) {
     final key = widget.key;
-    return key is ValueKey<String> &&
-        key.value.startsWith('e2e-note-list-item-');
+    return key is ValueKey<String> && key.value.startsWith('e2e-note-list-item-');
   });
 }

@@ -16,28 +16,26 @@ import 'package:happy_notes/services/notes_services.dart';
 import 'package:provider/provider.dart';
 import '../test_helpers/widget_test_harness.dart';
 
+Note _note(int id, String content, int year) => Note(
+      id: id,
+      userId: 1,
+      content: content,
+      isPrivate: false,
+      isLong: false,
+      isMarkdown: false,
+      createdAt: DateTime(year, 1, 1).millisecondsSinceEpoch ~/ 1000,
+    );
+
 class _TestSearchProvider extends SearchProvider {
-  _TestSearchProvider(this._totalNotes) : super(NotesService());
+  _TestSearchProvider(this._totalNotes, {List<Note>? notes})
+      : _notes = notes ?? <Note>[_note(1, 'Test search result', 2024)],
+        super(NotesService());
 
   final int _totalNotes;
+  final List<Note> _notes;
 
   @override
-  Future<NotesResult> fetchNotes(int pageSize, int pageNumber) async {
-    return NotesResult(
-      [
-        Note(
-          id: 1,
-          userId: 1,
-          content: 'Test search result',
-          isPrivate: false,
-          isLong: false,
-          isMarkdown: false,
-          createdAt: DateTime(2024, 1, 1).millisecondsSinceEpoch ~/ 1000,
-        ),
-      ],
-      _totalNotes,
-    );
-  }
+  Future<NotesResult> fetchNotes(int pageSize, int pageNumber) async => NotesResult(_notes, _totalNotes);
 
   @override
   bool canAutoLoadNext() => false;
@@ -77,8 +75,7 @@ void main() {
     await GetIt.instance.reset();
   });
 
-  testWidgets('uses the current width when choosing pagination',
-      (WidgetTester tester) async {
+  testWidgets('uses the current width when choosing pagination', (WidgetTester tester) async {
     addTearDown(tester.view.reset);
     final originalIsDesktop = UserSession().isDesktop;
     addTearDown(() => UserSession().isDesktop = originalIsDesktop);
@@ -108,8 +105,7 @@ void main() {
     _expectFloatingPagination(tester);
   });
 
-  testWidgets('hides pagination when there is only one page',
-      (WidgetTester tester) async {
+  testWidgets('hides pagination when there is only one page', (WidgetTester tester) async {
     addTearDown(tester.view.reset);
     final originalIsDesktop = UserSession().isDesktop;
     addTearDown(() => UserSession().isDesktop = originalIsDesktop);
@@ -134,8 +130,30 @@ void main() {
     expect(find.byType(FloatingPagination), findsNothing);
   });
 
-  testWidgets('SearchResultsPage uses the shared date-header navigation',
-      (WidgetTester tester) async {
+  testWidgets('shows the best match first, also when it is older', (WidgetTester tester) async {
+    final _TestSearchProvider provider = _TestSearchProvider(
+      2,
+      notes: <Note>[_note(1, 'best match', 2020), _note(2, 'weak match', 2024)],
+    );
+    addTearDown(provider.dispose);
+
+    await tester.pumpWidget(
+      buildWidgetTestHarness(
+        ChangeNotifierProvider<SearchProvider>.value(
+          value: provider,
+          child: const SearchResultsPage(query: 'x'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('best match')).dy,
+      lessThan(tester.getTopLeft(find.text('weak match')).dy),
+    );
+  });
+
+  testWidgets('SearchResultsPage uses the shared date-header navigation', (WidgetTester tester) async {
     final searchProvider = _TestSearchProvider(1);
     final memoriesProvider = _NoopMemoriesProvider();
     addTearDown(searchProvider.dispose);
@@ -146,8 +164,7 @@ void main() {
         MultiProvider(
           providers: [
             ChangeNotifierProvider<SearchProvider>.value(value: searchProvider),
-            ChangeNotifierProvider<MemoriesProvider>.value(
-                value: memoriesProvider),
+            ChangeNotifierProvider<MemoriesProvider>.value(value: memoriesProvider),
           ],
           child: const SearchResultsPage(query: 'x'),
         ),
