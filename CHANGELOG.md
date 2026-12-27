@@ -2,7 +2,7 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.42.0 … v2.39.0 (2026-12-27)
+## v2.42.1 … v2.39.0 (2026-12-27)
 
 ### Features
 - feat: reach Import history from Settings (#325) (#326)
@@ -12,6 +12,7 @@ _Generated from release tags with `bash bin/generate-changelog`._
 
 ### Fixes
 - fix: label Fanfou's "All" sync option as public notes (#327) (#331)
+- fix: open HappyNotes' own privacy and terms pages (#334) (#335)
 
 ## v2.38.2 … v2.34.0 (2026-12-26)
 
