@@ -310,7 +310,7 @@ void main() {
     expect(launcher.mode, LaunchMode.externalApplication);
 
     await tester.tap(find.text('Privacy Policy'));
-    expect(launcher.url, 'https://shukelabs.com/privacy/');
+    expect(launcher.url, 'https://shukelabs.com/happynotes/privacy/');
     expect(launcher.mode, LaunchMode.externalApplication);
   });
 
@@ -332,7 +332,7 @@ void main() {
 
     expect(find.textContaining('Google Play account'), findsOneWidget);
     await tester.tap(find.text('Terms of Use'));
-    expect(launcher.url, 'https://shukelabs.com/terms/');
+    expect(launcher.url, 'https://shukelabs.com/happynotes/terms/');
     expect(launcher.mode, LaunchMode.externalApplication);
   });
 

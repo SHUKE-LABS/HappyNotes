@@ -3,8 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 const String appleTermsOfUseUrl =
     'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
-const String androidTermsOfUseUrl = 'https://shukelabs.com/terms/';
-const String privacyPolicyUrl = 'https://shukelabs.com/privacy/';
+const String androidTermsOfUseUrl = 'https://shukelabs.com/happynotes/terms/';
+const String privacyPolicyUrl = 'https://shukelabs.com/happynotes/privacy/';
 
 typedef LegalLinkLauncher = Future<bool> Function(String url, LaunchMode mode);
 
