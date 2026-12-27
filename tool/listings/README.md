@@ -8,7 +8,7 @@ test suite.
 | Script | Host | Sets |
 | --- | --- | --- |
 | `run.sh` | Linux with `xvfb-run` | iPhone 6.9″ (1320×2868), Play phone (1296×2304, 9:16) |
-| `run_ipad.sh` | macOS with a Simulator (macmini or mbp15) | iPad 13″ (2064×2752) |
+| `run_ipad.sh` | macOS with a Simulator (macmini; mbp15 only when macmini is down) | iPad 13″ (2064×2752) |
 
 ## Run it
 
