@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/localizations.dart';
 import '../../providers/entitlement_provider.dart';
 import '../../services/legal_link_launcher.dart';
+import '../../widgets/download_qr.dart';
 import '../../widgets/entitlement_status_card.dart';
 import '../../widgets/store_badges.dart';
 
@@ -71,6 +72,10 @@ class SubscriptionPaywall extends StatelessWidget {
               isWeb: isWeb,
               platform: platform ?? defaultTargetPlatform,
               urlLauncher: legalLinkLauncher,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: DownloadQr(isWeb: isWeb, platform: platform),
             ),
           ] else
             _MobilePurchaseContent(

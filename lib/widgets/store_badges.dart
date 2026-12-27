@@ -10,6 +10,14 @@ import '../l10n/localizations.dart';
 import '../services/legal_link_launcher.dart';
 import '../theme/happy_theme.dart';
 
+/// Whether the app runs in a browser on a computer, not on a phone or tablet.
+bool isDesktopBrowser({required bool isWeb, TargetPlatform? platform}) {
+  final currentPlatform = platform ?? defaultTargetPlatform;
+  return isWeb &&
+      currentPlatform != TargetPlatform.android &&
+      currentPlatform != TargetPlatform.iOS;
+}
+
 /// Official store badges for the web-to-native-app entry points.
 class StoreBadges extends StatelessWidget {
   final bool isWeb;
@@ -50,9 +58,8 @@ class StoreBadges extends StatelessWidget {
       ),
     ];
     final currentPlatform = platform ?? defaultTargetPlatform;
-    final showAll = showBoth ||
-        (currentPlatform != TargetPlatform.android &&
-            currentPlatform != TargetPlatform.iOS);
+    final showAll =
+        showBoth || isDesktopBrowser(isWeb: isWeb, platform: currentPlatform);
     final visibleBadges = badges.where((badge) {
       if (badge.url.isEmpty) return false;
       if (showAll) return true;

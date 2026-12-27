@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/app_config.dart';
@@ -52,6 +54,18 @@ void main() {
     _configureStoreUrls();
     expect(AppConfig.getProperty(AppConstants.googlePlayUrl), _googlePlayUrl);
     expect(AppConfig.getProperty(AppConstants.appStoreUrl), _appStoreUrl);
+  });
+
+  test('production settings carry the Play listing and no App Store address',
+      () {
+    final lines = File('.env.production').readAsLinesSync();
+
+    expect(
+      lines,
+      contains('GOOGLE_PLAY_URL=https://play.google.com/store/apps/details'
+          '?id=com.shukebeta.happynotes'),
+    );
+    expect(lines, contains('APP_STORE_URL='));
   });
 
   testWidgets('shows only Google Play for Android web visitors',

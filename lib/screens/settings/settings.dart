@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, kIsWeb;
 import 'package:dio/dio.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
@@ -32,6 +32,7 @@ import '../../utils/timezone_helper.dart';
 import '../components/timezone_dropdown_item.dart';
 import '../trash_bin/trash_bin_page.dart';
 import '../../screens/subscription/subscription_paywall.dart';
+import '../../widgets/download_qr.dart';
 import '../../widgets/entitlement_status_card.dart';
 import '../../widgets/store_badges.dart';
 
@@ -41,6 +42,7 @@ typedef SettingsUrlLauncher = Future<bool> Function(
 class Settings extends StatefulWidget {
   final VoidCallback? onLogout;
   final bool isWeb;
+  final TargetPlatform? platform;
   final SettingsUrlLauncher? urlLauncher;
   final ProfileController? profileController;
   final AccountApi? accountApi;
@@ -49,6 +51,7 @@ class Settings extends StatefulWidget {
     super.key,
     this.onLogout,
     this.isWeb = kIsWeb,
+    this.platform,
     this.urlLauncher,
     this.profileController,
     this.accountApi,
@@ -770,39 +773,44 @@ class SettingsState extends State<Settings> {
     final colors = happyColors(context);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: HappyTheme.sheetRadius),
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.line,
-                  borderRadius: HappyTheme.compactRadius,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.line,
+                    borderRadius: HappyTheme.compactRadius,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                sheetContext.l10n.getTheApp,
-                style: Theme.of(sheetContext).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 16),
-              StoreBadges(
-                isWeb: widget.isWeb,
-                showBoth: true,
-                onOpen: (url, label) => _launchService(
-                  sheetContext,
-                  label,
-                  url,
-                  LaunchMode.externalApplication,
+                const SizedBox(height: 20),
+                Text(
+                  sheetContext.l10n.getTheApp,
+                  style: Theme.of(sheetContext).textTheme.headlineSmall,
                 ),
-              ),
-              const SizedBox(height: 12),
-            ],
+                const SizedBox(height: 16),
+                StoreBadges(
+                  isWeb: widget.isWeb,
+                  showBoth: true,
+                  onOpen: (url, label) => _launchService(
+                    sheetContext,
+                    label,
+                    url,
+                    LaunchMode.externalApplication,
+                  ),
+                ),
+                DownloadQr(isWeb: widget.isWeb, platform: widget.platform),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
       ),

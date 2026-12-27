@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../dependency_injection.dart';
 import '../../entities/public_note.dart';
 import '../../exceptions/public_note_not_found_exception.dart';
+import '../../services/legal_link_launcher.dart';
 import '../../services/notes_services.dart';
 import '../../services/seq_logger.dart';
 import '../components/markdown_body_here.dart';
@@ -16,8 +18,16 @@ enum _PublicNoteLoadState { loading, loaded, notFound, error }
 class PublicNotePage extends StatefulWidget {
   final int? noteId;
   final NotesService? notesService;
+  final bool isWeb;
+  final LegalLinkLauncher? linkLauncher;
 
-  const PublicNotePage({super.key, required this.noteId, this.notesService});
+  const PublicNotePage({
+    super.key,
+    required this.noteId,
+    this.notesService,
+    this.isWeb = kIsWeb,
+    this.linkLauncher,
+  });
 
   @override
   State<PublicNotePage> createState() => _PublicNotePageState();
@@ -115,11 +125,34 @@ class _PublicNotePageState extends State<PublicNotePage> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: SelectionArea(
-            child: SizedBox(width: double.infinity, child: content),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectionArea(
+                child: SizedBox(width: double.infinity, child: content),
+              ),
+              if (widget.isWeb) ...[
+                const SizedBox(height: 24),
+                _buildWrittenInLink(),
+              ],
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildWrittenInLink() {
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+        textStyle: Theme.of(context).textTheme.bodySmall,
+        padding: EdgeInsets.zero,
+      ),
+      onPressed: () => unawaited(
+        launchLegalLink(happyNotesHomeUrl, launcher: widget.linkLauncher),
+      ),
+      child: Text(context.l10n.writtenInHappyNotes),
     );
   }
 }

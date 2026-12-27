@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:happy_notes/entities/public_note.dart';
@@ -12,11 +14,13 @@ import '../test_helpers/seq_logger_setup.dart';
 class _FakeNotesService extends NotesService {
   PublicNote? note;
   Object? error;
+  Future<void>? delay;
   int calls = 0;
 
   @override
   Future<PublicNote> getPublic(int noteId) async {
     calls++;
+    await delay;
     if (error != null) throw error!;
     return note!;
   }
@@ -150,5 +154,81 @@ void main() {
 
     expect(find.text('loaded after retry'), findsOneWidget);
     expect(fakeService.calls, 2);
+  });
+
+  group('"Written in HappyNotes" line', () {
+    final line = find.text('Written in HappyNotes');
+
+    Future<void> pumpPage(
+      WidgetTester tester,
+      _FakeNotesService service, {
+      bool isWeb = true,
+      List<String>? opened,
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          home: PublicNotePage(
+            noteId: 42,
+            notesService: service,
+            isWeb: isWeb,
+            linkLauncher: (url, _) async {
+              opened?.add(url);
+              return true;
+            },
+          ),
+        ),
+      );
+    }
+
+    testWidgets('appears under a loaded note and opens the home page', (
+      tester,
+    ) async {
+      final loading = Completer<void>();
+      final opened = <String>[];
+      await pumpPage(
+        tester,
+        _FakeNotesService()
+          ..note = _note()
+          ..delay = loading.future,
+        opened: opened,
+      );
+      await tester.pump();
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(line, findsNothing);
+
+      loading.complete();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(line).dy,
+        greaterThan(tester.getBottomLeft(find.text('public content')).dy),
+      );
+
+      await tester.tap(line);
+      expect(opened, ['https://shukelabs.com/happynotes/']);
+    });
+
+    for (final (name, error) in [
+      ('a missing note', const PublicNoteNotFoundException()),
+      ('a load error', Exception('network failure')),
+    ]) {
+      testWidgets('is absent on $name', (tester) async {
+        await pumpPage(tester, _FakeNotesService()..error = error);
+        await tester.pumpAndSettle();
+
+        expect(line, findsNothing);
+      });
+    }
+
+    testWidgets('is absent in the mobile apps', (tester) async {
+      await pumpPage(
+        tester,
+        _FakeNotesService()..note = _note(),
+        isWeb: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('public content'), findsOneWidget);
+      expect(line, findsNothing);
+    });
   });
 }
