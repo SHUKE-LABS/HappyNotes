@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.46.0 (2026-12-31)
+
+### Features
+- feat: switch each Mastodon and Fanfou sync rule on or off (#343) (#344)
+
 ## v2.45.0 … v2.44.0 (2026-12-30)
 
 ### Features
