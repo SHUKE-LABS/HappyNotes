@@ -561,4 +561,8 @@
     }
   }
   ,"gotIt": "知道了"
+  ,"publicChannelWarningTitle": "把私密笔记发到公开频道？"
+  ,"publicChannelWarningBody": "{channel} 是公开频道，任何人都能看到。保存后，你的私密笔记也会发到那里。"
+  ,"goBack": "返回修改"
+  ,"sendPrivateNotesAnyway": "仍要发送"
 }

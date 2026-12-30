@@ -73,7 +73,7 @@ Settings -> Export my notes downloads all your notes, private ones too, as one Z
 
 ### Supports syncing notes to Telegram channels
 
-You can choose to sync all notes, or only public notes, or only private notes, or only notes with specific Tags to a Telegram channel. I don't recommend syncing your private notes to a public Telegram channel. However, if you insist on doing so, HappyNotes won't stop you. I usually create a private channel to sync all my notes, which serves as a backup.
+You can choose to sync all notes, or only public notes, or only private notes, or only notes with specific Tags to a Telegram channel. I don't recommend syncing your private notes to a public Telegram channel. If the channel ID starts with `@`, the channel is public, so HappyNotes warns you before saving. However, if you insist on doing so, HappyNotes won't stop you. I usually create a private channel to sync all my notes, which serves as a backup.
 
 ### Supports syncing specified notes to Mastodon
 
