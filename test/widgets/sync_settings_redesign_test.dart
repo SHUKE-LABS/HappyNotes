@@ -53,13 +53,14 @@ TelegramSettings _telegramSetting({String status = 'Disabled'}) => TelegramSetti
 MastodonUserAccount _mastodonAccount({
   String status = 'Disabled',
   String instanceUrl = 'https://mastodon.social',
+  int syncType = 2,
 }) =>
     MastodonUserAccount(
       instanceUrl: instanceUrl,
       scope: 'read',
       accessToken: 'token',
       tokenType: 'Bearer',
-      syncType: 1,
+      syncType: syncType,
       statusText: status,
     );
 
@@ -545,6 +546,34 @@ void main() {
     expect(controller.deleteCalled, isTrue);
   });
 
+  for (final (languageCode, syncType, label) in [
+    ('en', 1, 'Public note only'),
+    ('en', 2, 'Public note only'),
+    ('en', 3, 'Note with tag Mastodon only'),
+    ('zh', 1, '仅公开笔记'),
+    ('zh', 2, '仅公开笔记'),
+    ('zh', 3, '仅包含 Mastodon 标签的笔记'),
+  ]) {
+    testWidgets('Mastodon never offers all notes for sync type $syncType in $languageCode', (tester) async {
+      GetIt.instance.registerSingleton<MastodonSyncSettingsController>(
+        GateMastodonController([_mastodonAccount(syncType: syncType)]),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(languageCode),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const MastodonSyncSettings(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final l10n = tester.element(find.byType(MastodonSyncSettings)).l10n;
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(l10n.allNotes), findsNothing);
+    });
+  }
+
   testWidgets('Mastodon cycles sync type and reloads after the action', (tester) async {
     final controller = GateMastodonController([_mastodonAccount()]);
     GetIt.instance.registerSingleton<MastodonSyncSettingsController>(controller);
@@ -552,7 +581,7 @@ void main() {
     await tester.pumpAndSettle();
     final initialLoadCalls = controller.loadCalls;
 
-    await tester.tap(find.text('All Notes (Public + Private)'));
+    await tester.tap(find.text('Public note only'));
     await tester.pumpAndSettle();
 
     expect(controller.nextSyncTypeCalls, 1);

@@ -198,8 +198,8 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
 
   String _syncTypeText(int syncType, AppLocalizations l10n) {
     return switch (syncType) {
-      1 => l10n.allNotes,
-      2 => l10n.publicNotesOnly,
+      // Older servers can still return 1; private notes are never synced to Mastodon.
+      1 || 2 => l10n.publicNotesOnly,
       3 => l10n.notesWithServiceTag('Mastodon'),
       _ => l10n.unknown,
     };
