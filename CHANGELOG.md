@@ -2,10 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.44.0 (2026-12-30)
+## v2.45.0 … v2.44.0 (2026-12-30)
 
 ### Features
 - feat: warn before private notes go to a public Telegram channel (#339) (#340)
+- feat: drop the All Notes choice from Mastodon sync settings (#341) (#342)
 
 ## v2.43.0 … v2.39.0 (2026-12-27)
 
