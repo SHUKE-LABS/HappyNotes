@@ -48,7 +48,12 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSyncTypeRow(setting),
+          SyncRuleSwitches(
+            syncType: setting.syncType,
+            tagRuleLabel: l10n.notesWithServiceTag('Mastodon'),
+            tagRuleHint: l10n.mastodonTagRuleHint,
+            onChanged: (syncType) => _setSyncType(setting, syncType),
+          ),
           const SizedBox(height: 8),
           SyncInfoRow(
             label: l10n.instance,
@@ -89,33 +94,11 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
     );
   }
 
-  Widget _buildSyncTypeRow(MastodonUserAccount setting) {
-    final l10n = context.l10n;
-    final labelStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 100, child: Text(l10n.syncType, style: labelStyle)),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () async {
-                await _settingsController.nextSyncType(context, setting);
-                if (mounted) await _loadSyncSettings();
-              },
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(_syncTypeText(setting.syncType, l10n)),
-            ),
-          ),
-        ),
-      ],
-    );
+  Future<void> _setSyncType(MastodonUserAccount setting, int syncType) async {
+    // Hides the switches while saving, so a second tap cannot send a rule based on the old state.
+    setState(() => _isLoading = true);
+    await _settingsController.setSyncType(context, setting, syncType);
+    if (mounted) await _loadSyncSettings();
   }
 
   Future<void> _toggleSetting(MastodonUserAccount setting) async {
@@ -194,15 +177,6 @@ class MastodonSyncSettingsState extends State<MastodonSyncSettings> {
         onRefresh: _loadSyncSettings,
       ),
     );
-  }
-
-  String _syncTypeText(int syncType, AppLocalizations l10n) {
-    return switch (syncType) {
-      // Older servers can still return 1; private notes are never synced to Mastodon.
-      1 || 2 => l10n.publicNotesOnly,
-      3 => l10n.notesWithServiceTag('Mastodon'),
-      _ => l10n.unknown,
-    };
   }
 
   SyncStatusPillVariant _statusVariant(MastodonUserAccount setting) {

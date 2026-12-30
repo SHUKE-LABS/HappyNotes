@@ -77,9 +77,9 @@ You can choose to sync all notes, or only public notes, or only private notes, o
 
 ### Supports syncing specified notes to Mastodon
 
-You can choose to sync all public notes, or only public notes with the Mastodon tag, to a Mastodon instance. Private notes are never synced, even with the tag. Notes longer than 500 characters will be published as long images.
+Two rules decide which notes go to a Mastodon instance: public notes, and notes with the Mastodon tag. You can switch on either one or both. Every toot is public, so everyone can read a private note that is posted because of its tag. Other private notes are never synced. Fanfou has the same two rules, with the Fanfou tag. Notes longer than 500 characters will be published as long images.
 
-- If you make a synced note private, its toot is deleted. If you make the note public again, it is posted as a new toot. Therefore, the Mastodon timeline may not be consistent with your note timeline.
+- If you make a synced note private, its toot is deleted, unless the tag rule is on and the note has the Mastodon tag. If you make the note public again, it is posted as a new toot. Therefore, the Mastodon timeline may not be consistent with your note timeline.
 - Since Mastodon doesn't support Markdown, the first four images in Markdown notes will be synced to the media server of the Mastodon instance. To some extent, this Mastodon instance serves as a backup for your note images.
 
 ### Supports "Discovering" others' public notes

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/localizations.dart';
 import '../theme/happy_colors.dart';
 import '../theme/happy_theme.dart';
 
@@ -131,6 +132,85 @@ class SyncInfoRow extends StatelessWidget {
         Expanded(child: Text(value, style: textStyle)),
       ],
     );
+  }
+}
+
+/// The two sync rules of a Mastodon or Fanfou account, each with its own switch.
+///
+/// The API stores both rules in one value: 2 = public notes, 3 = notes with the
+/// service's tag, 4 = both. An older server can still return 1, which works as 2.
+class SyncRuleSwitches extends StatelessWidget {
+  const SyncRuleSwitches({
+    super.key,
+    required this.syncType,
+    required this.tagRuleLabel,
+    required this.tagRuleHint,
+    required this.onChanged,
+  });
+
+  final int syncType;
+  final String tagRuleLabel;
+  final String tagRuleHint;
+
+  /// Called with the new value: 2, 3 or 4.
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final publicOn = syncType == 1 || syncType == 2 || syncType == 4;
+    final tagOn = syncType == 3 || syncType == 4;
+
+    void save({required bool public, required bool tag}) => onChanged(public && tag ? 4 : (tag ? 3 : 2));
+
+    // At least one rule stays on, so the only rule that is on cannot be switched
+    // off. The card's Disable action stops the sync.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildRule(
+          context,
+          label: context.l10n.publicNotes,
+          isOn: publicOn,
+          onChanged: publicOn && !tagOn ? null : (isOn) => save(public: isOn, tag: tagOn),
+        ),
+        _buildRule(
+          context,
+          label: tagRuleLabel,
+          hint: tagRuleHint,
+          isOn: tagOn,
+          onChanged: tagOn && !publicOn ? null : (isOn) => save(public: publicOn, tag: isOn),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRule(
+    BuildContext context, {
+    required String label,
+    required bool isOn,
+    required ValueChanged<bool>? onChanged,
+    String? hint,
+  }) {
+    final colors = happyColors(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(label, style: textTheme.bodyMedium?.copyWith(color: colors.ink)),
+      subtitle: hint == null ? null : Text(hint, style: textTheme.bodySmall?.copyWith(color: colors.muted)),
+      value: isOn,
+      thumbColor: _onColor(colors.accent, lockedAlpha: 0.6),
+      trackColor: _onColor(colors.accent.withValues(alpha: 0.5), lockedAlpha: 0.25),
+      onChanged: onChanged,
+    );
+  }
+
+  /// A locked switch is still on, so it keeps a fainter [color] instead of the default grey.
+  WidgetStateProperty<Color?> _onColor(Color color, {required double lockedAlpha}) {
+    return WidgetStateProperty.resolveWith((states) {
+      if (!states.contains(WidgetState.selected)) return null;
+      return states.contains(WidgetState.disabled) ? color.withValues(alpha: lockedAlpha) : color;
+    });
   }
 }
 

@@ -10,19 +10,6 @@ class MastodonUserAccount {
   String tokenType;
   String? statusText = '';
 
-  String? get syncTypeText {
-    switch (syncType) {
-      case 1:
-        return 'All';
-      case 2:
-        return 'Public note only';
-      case 3:
-        return 'Note with tag Mastodon only';
-      default:
-        return 'Unknown';
-    }
-  }
-
   bool get isActive {
     return statusText == 'Normal';
   }

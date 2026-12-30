@@ -21,15 +21,6 @@ void main() {
       expect(account.statusText, 'Normal');
     });
 
-    test('syncTypeText reflects the sync rule', () {
-      FanfouUserAccount withSyncType(int syncType) => FanfouUserAccount(syncType: syncType, statusText: 'Normal');
-
-      expect(withSyncType(1).syncTypeText, 'All');
-      expect(withSyncType(2).syncTypeText, 'Public note only');
-      expect(withSyncType(3).syncTypeText, 'Note with tag Fanfou only');
-      expect(withSyncType(99).syncTypeText, 'Unknown');
-    });
-
     test('isActive / isDisabled derive from statusText', () {
       expect(FanfouUserAccount(syncType: 1, statusText: 'Normal').isActive, isTrue);
       expect(FanfouUserAccount(syncType: 1, statusText: 'Normal').isDisabled, isFalse);

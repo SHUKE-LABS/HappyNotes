@@ -25,14 +25,14 @@ class FanfouSyncSettingsController {
     }
   }
 
-  Future<void> nextSyncType(BuildContext context) async {
+  Future<void> setSyncType(BuildContext context, int syncType) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     try {
-      await _fanfouSettingService.nextSyncType();
+      await _fanfouSettingService.setSyncType(syncType);
     } catch (error) {
       if (!context.mounted) return;
-      Util.showError(scaffoldContext, l10n.testFailed(error.toString()));
+      Util.showError(scaffoldContext, l10n.failedToSaveSettings(error.toString()));
     }
   }
 

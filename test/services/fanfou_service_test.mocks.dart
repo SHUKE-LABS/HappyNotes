@@ -57,10 +57,10 @@ class MockFanfouUserAccountService extends _i1.Mock implements _i2.FanfouUserAcc
       ) as _i3.Future<String>);
 
   @override
-  _i3.Future<void> nextSyncType() => (super.noSuchMethod(
+  _i3.Future<void> setSyncType(int? syncType) => (super.noSuchMethod(
         Invocation.method(
-          #nextSyncType,
-          [],
+          #setSyncType,
+          [syncType],
         ),
         returnValue: _i3.Future<void>.value(),
         returnValueForMissingStub: _i3.Future<void>.value(),
