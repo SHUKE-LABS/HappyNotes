@@ -22,9 +22,9 @@ class MastodonUserAccountApi {
     return await _dio.post('/mastodonUserAccount/add', data: data);
   }
 
-  Future<Response> nextSyncType(MastodonUserAccount account) async {
-    var data = _getPostData(account);
-    return await _dio.post('/mastodonUserAccount/nextSyncType', data: data);
+  Future<Response> setSyncType(MastodonUserAccount account, int syncType) async {
+    final data = {'accountId': account.id, 'syncType': syncType};
+    return await _dio.post('/mastodonUserAccount/setSyncType', data: data);
   }
 
   Future<Response> activate(MastodonUserAccount account) async {

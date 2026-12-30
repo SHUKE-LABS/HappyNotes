@@ -72,16 +72,16 @@ class MockFanfouUserAccountApi extends _i1.Mock implements _i3.FanfouUserAccount
       ) as _i4.Future<_i2.Response<dynamic>>);
 
   @override
-  _i4.Future<_i2.Response<dynamic>> nextSyncType() => (super.noSuchMethod(
+  _i4.Future<_i2.Response<dynamic>> setSyncType(int? syncType) => (super.noSuchMethod(
         Invocation.method(
-          #nextSyncType,
-          [],
+          #setSyncType,
+          [syncType],
         ),
         returnValue: _i4.Future<_i2.Response<dynamic>>.value(_FakeResponse_0<dynamic>(
           this,
           Invocation.method(
-            #nextSyncType,
-            [],
+            #setSyncType,
+            [syncType],
           ),
         )),
       ) as _i4.Future<_i2.Response<dynamic>>);

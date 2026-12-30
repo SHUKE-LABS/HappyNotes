@@ -12,7 +12,6 @@ import 'package:happy_notes/entities/fanfou_user_account.dart';
 import 'package:happy_notes/entities/mastodon_user_account.dart';
 import 'package:happy_notes/entities/telegram_settings.dart';
 import 'package:happy_notes/exceptions/api_exception.dart';
-import 'package:happy_notes/l10n/localizations.dart';
 import 'package:happy_notes/screens/settings/add_fanfou_user_account.dart';
 import 'package:happy_notes/screens/settings/add_mastodon_user_account.dart';
 import 'package:happy_notes/screens/settings/ember_sync_settings.dart';
@@ -53,14 +52,13 @@ TelegramSettings _telegramSetting({String status = 'Disabled'}) => TelegramSetti
 MastodonUserAccount _mastodonAccount({
   String status = 'Disabled',
   String instanceUrl = 'https://mastodon.social',
-  int syncType = 2,
 }) =>
     MastodonUserAccount(
       instanceUrl: instanceUrl,
       scope: 'read',
       accessToken: 'token',
       tokenType: 'Bearer',
-      syncType: syncType,
+      syncType: 2,
       statusText: status,
     );
 
@@ -122,24 +120,16 @@ class GateMastodonController extends MastodonSyncSettingsController {
   }
 
   final List<MastodonUserAccount> items;
-  int loadCalls = 0;
-  int nextSyncTypeCalls = 0;
   bool deleteCalled = false;
 
   @override
   Future<void> getMastodonSettings(BuildContext context) async {
-    loadCalls++;
     mastodonSettings = items;
   }
 
   @override
   Future<bool> activateMastodonSetting(MastodonUserAccount setting) async {
     throw _entitlementError;
-  }
-
-  @override
-  Future<void> nextSyncType(BuildContext context, MastodonUserAccount setting) async {
-    nextSyncTypeCalls++;
   }
 
   @override
@@ -400,27 +390,6 @@ void main() {
     expect(find.textContaining('subscription required'), findsOneWidget);
   });
 
-  for (final (languageCode, label) in [('en', 'All public notes'), ('zh', '全部公开笔记')]) {
-    testWidgets('Fanfou labels the All option as public notes in $languageCode', (tester) async {
-      GetIt.instance.registerSingleton<FanfouSyncSettingsController>(
-        GateFanfouController([_fanfouAccount()]),
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: Locale(languageCode),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const FanfouSyncSettings(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final l10n = tester.element(find.byType(FanfouSyncSettings)).l10n;
-      expect(find.text(label), findsOneWidget);
-      expect(find.text(l10n.allNotes), findsNothing);
-    });
-  }
-
   testWidgets('Fanfou add shows its description and handles authorization errors', (tester) async {
     final service = RecordingFanfouService(error: _entitlementError);
     await tester.pumpWidget(
@@ -544,48 +513,6 @@ void main() {
     await tester.tap(find.text('Yes'));
     await tester.pumpAndSettle();
     expect(controller.deleteCalled, isTrue);
-  });
-
-  for (final (languageCode, syncType, label) in [
-    ('en', 1, 'Public note only'),
-    ('en', 2, 'Public note only'),
-    ('en', 3, 'Note with tag Mastodon only'),
-    ('zh', 1, '仅公开笔记'),
-    ('zh', 2, '仅公开笔记'),
-    ('zh', 3, '仅包含 Mastodon 标签的笔记'),
-  ]) {
-    testWidgets('Mastodon never offers all notes for sync type $syncType in $languageCode', (tester) async {
-      GetIt.instance.registerSingleton<MastodonSyncSettingsController>(
-        GateMastodonController([_mastodonAccount(syncType: syncType)]),
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: Locale(languageCode),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const MastodonSyncSettings(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final l10n = tester.element(find.byType(MastodonSyncSettings)).l10n;
-      expect(find.text(label), findsOneWidget);
-      expect(find.text(l10n.allNotes), findsNothing);
-    });
-  }
-
-  testWidgets('Mastodon cycles sync type and reloads after the action', (tester) async {
-    final controller = GateMastodonController([_mastodonAccount()]);
-    GetIt.instance.registerSingleton<MastodonSyncSettingsController>(controller);
-    await tester.pumpWidget(const MaterialApp(home: MastodonSyncSettings()));
-    await tester.pumpAndSettle();
-    final initialLoadCalls = controller.loadCalls;
-
-    await tester.tap(find.text('Public note only'));
-    await tester.pumpAndSettle();
-
-    expect(controller.nextSyncTypeCalls, 1);
-    expect(controller.loadCalls, initialLoadCalls + 1);
   });
 
   testWidgets('Mastodon delete waits for confirmation', (tester) async {

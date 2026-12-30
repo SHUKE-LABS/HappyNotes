@@ -47,7 +47,12 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSyncTypeRow(setting),
+          SyncRuleSwitches(
+            syncType: setting.syncType,
+            tagRuleLabel: l10n.notesWithServiceTag('Fanfou'),
+            tagRuleHint: l10n.fanfouTagRuleHint,
+            onChanged: _setSyncType,
+          ),
           const SizedBox(height: 8),
           SyncInfoRow(
             label: l10n.account,
@@ -88,33 +93,11 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
     );
   }
 
-  Widget _buildSyncTypeRow(FanfouUserAccount setting) {
-    final l10n = context.l10n;
-    final labelStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 100, child: Text(l10n.syncType, style: labelStyle)),
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () async {
-                await _settingsController.nextSyncType(context);
-                if (mounted) await _loadSyncSettings();
-              },
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(_syncTypeText(setting.syncType, l10n)),
-            ),
-          ),
-        ),
-      ],
-    );
+  Future<void> _setSyncType(int syncType) async {
+    // Hides the switches while saving, so a second tap cannot send a rule based on the old state.
+    setState(() => _isLoading = true);
+    await _settingsController.setSyncType(context, syncType);
+    if (mounted) await _loadSyncSettings();
   }
 
   Future<void> _toggleSetting(FanfouUserAccount setting) async {
@@ -186,15 +169,6 @@ class FanfouSyncSettingsState extends State<FanfouSyncSettings> {
         onRefresh: _loadSyncSettings,
       ),
     );
-  }
-
-  String _syncTypeText(int syncType, AppLocalizations l10n) {
-    return switch (syncType) {
-      1 => l10n.allPublicNotes,
-      2 => l10n.publicNotesOnly,
-      3 => l10n.notesWithServiceTag('Fanfou'),
-      _ => l10n.unknown,
-    };
   }
 
   SyncStatusPillVariant _statusVariant(FanfouUserAccount setting) {

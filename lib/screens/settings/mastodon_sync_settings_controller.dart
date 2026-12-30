@@ -32,15 +32,15 @@ class MastodonSyncSettingsController {
     return await _mastodonSettingService.add(setting);
   }
 
-  Future<void> nextSyncType(BuildContext context, MastodonUserAccount setting) async {
+  Future<void> setSyncType(BuildContext context, MastodonUserAccount setting, int syncType) async {
     final scaffoldContext = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     try {
-      await _mastodonSettingService.nextSyncType(setting);
+      await _mastodonSettingService.setSyncType(setting, syncType);
     } catch (error) {
       if (!context.mounted) return;
       if (await EntitlementGate.present(context, error)) return;
-      Util.showError(scaffoldContext, l10n.testFailed(error.toString()));
+      Util.showError(scaffoldContext, l10n.failedToSaveSettings(error.toString()));
     }
   }
 

@@ -19,8 +19,9 @@ class FanfouUserAccountService {
     return apiResult['data'] as String;
   }
 
-  Future<void> nextSyncType() async {
-    final apiResult = (await _fanfouUserAccountApi.nextSyncType()).data;
+  /// Saves the sync rule: 2 = public notes, 3 = notes with the #fanfou tag, 4 = both.
+  Future<void> setSyncType(int syncType) async {
+    final apiResult = (await _fanfouUserAccountApi.setSyncType(syncType)).data;
     if (!apiResult['successful']) throw ApiException(apiResult);
   }
 

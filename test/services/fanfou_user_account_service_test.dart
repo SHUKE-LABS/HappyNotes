@@ -66,13 +66,13 @@ void main() {
     });
   });
 
-  group('bodyless mutations', () {
-    test('nextSyncType completes on success and calls the endpoint', () async {
-      when(api.nextSyncType()).thenAnswer((_) async => _resp({'successful': true}));
+  group('mutations', () {
+    test('setSyncType sends the wanted value', () async {
+      when(api.setSyncType(4)).thenAnswer((_) async => _resp({'successful': true}));
 
-      await service.nextSyncType();
+      await service.setSyncType(4);
 
-      verify(api.nextSyncType()).called(1);
+      verify(api.setSyncType(4)).called(1);
     });
 
     test('activate returns true on success', () async {

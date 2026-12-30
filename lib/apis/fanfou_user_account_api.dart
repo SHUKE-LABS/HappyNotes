@@ -14,10 +14,10 @@ class FanfouUserAccountApi {
     return await _dio.get('/fanfouUserAccount/getAll');
   }
 
-  // The mutating endpoints act on the current user's single Fanfou account and
-  // take no request body.
-  Future<Response> nextSyncType() async {
-    return await _dio.post('/fanfouUserAccount/nextSyncType');
+  // The mutating endpoints act on the current user's single Fanfou account, so
+  // none of them takes an account id.
+  Future<Response> setSyncType(int syncType) async {
+    return await _dio.post('/fanfouUserAccount/setSyncType', data: {'syncType': syncType});
   }
 
   Future<Response> activate() async {
