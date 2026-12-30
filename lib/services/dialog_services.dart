@@ -51,6 +51,9 @@ class DialogService {
     );
   }
 
+  /// Asks a yes/no question. Closing the dialog without an answer returns null.
+  ///
+  /// [emphasizeNo] makes "no" the filled button, for a "yes" that is risky.
   static Future<bool?> showConfirmDialog(
     BuildContext context, {
     String? title,
@@ -59,24 +62,28 @@ class DialogService {
     String? yesText,
     Function? yesCallback,
     Function? noCallback,
+    bool emphasizeNo = false,
   }) async {
     final l10n = context.l10n;
+    final noLabel = Text(noText ?? l10n.cancel);
     var result = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => HappyDialog(
-        title: title ?? l10n.yesToConfirm,
-        content: Text(text ?? l10n.areYouSure),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(noText ?? l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(yesText ?? l10n.yes),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        void answerNo() => Navigator.of(dialogContext).pop(false);
+        return HappyDialog(
+          title: title ?? l10n.yesToConfirm,
+          content: Text(text ?? l10n.areYouSure),
+          actions: [
+            emphasizeNo
+                ? FilledButton(onPressed: answerNo, child: noLabel)
+                : TextButton(onPressed: answerNo, child: noLabel),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(yesText ?? l10n.yes),
+            ),
+          ],
+        );
+      },
     );
     if (result != null) {
       if (result && yesCallback != null) yesCallback();

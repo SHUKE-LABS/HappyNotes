@@ -82,8 +82,28 @@ class AddTelegramSettingState extends State<AddTelegramSetting> {
     );
   }
 
+  /// Whether this setting may post private notes to a channel anyone can read.
+  /// An ID starting with `@` is a public channel's name.
+  bool get _sendsPrivateNotesToPublicChannel =>
+      (_syncType == 2 || _syncType == 3) && _channelIdController.text.trim().startsWith('@');
+
+  Future<bool> _confirmPublicChannel() async {
+    final l10n = context.l10n;
+    final confirmed = await DialogService.showConfirmDialog(
+      context,
+      title: l10n.publicChannelWarningTitle,
+      text: l10n.publicChannelWarningBody(_channelIdController.text.trim()),
+      noText: l10n.goBack,
+      yesText: l10n.sendPrivateNotesAnyway,
+      emphasizeNo: true,
+    );
+    return confirmed == true;
+  }
+
   Future<void> _saveSetting() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_sendsPrivateNotesToPublicChannel && !await _confirmPublicChannel()) return;
+    if (!mounted) return;
 
     setState(() => _isLoading = true);
     final messenger = ScaffoldMessenger.of(context);

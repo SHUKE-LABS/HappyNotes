@@ -617,4 +617,15 @@
     }
   }
   ,"gotIt": "Got it"
+  ,"publicChannelWarningTitle": "Send private notes to a public channel?"
+  ,"publicChannelWarningBody": "{channel} is a public channel that anyone can read. Once you save, your private notes will be posted there too."
+  ,"@publicChannelWarningBody": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  }
+  ,"goBack": "Go back"
+  ,"sendPrivateNotesAnyway": "Send them anyway"
 }

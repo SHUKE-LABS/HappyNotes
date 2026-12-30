@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:happy_notes/apis/telegram_settings_api.dart';
 import 'package:happy_notes/entities/telegram_settings.dart';
+import 'package:happy_notes/generated/app_localizations.dart';
 import 'package:happy_notes/screens/settings/add_telegram_setting.dart';
 import 'package:happy_notes/screens/settings/telegram_sync_settings_controller.dart';
 import 'package:happy_notes/services/telegram_settings_service.dart';
+import 'package:happy_notes/theme/happy_theme.dart';
 
 import '../test_helpers/seq_logger_setup.dart';
 
@@ -16,13 +18,14 @@ class StubTelegramSyncSettingsController extends TelegramSyncSettingsController 
           telegramSettingService: TelegramSettingsService(telegramSettingsApi: TelegramSettingsApi()),
         );
 
-  bool addCalled = false;
+  final List<TelegramSettings> added = [];
+  bool get addCalled => added.isNotEmpty;
   bool testCalled = false;
   bool testResult = true;
 
   @override
   Future<bool> addTelegramSetting(TelegramSettings setting) async {
-    addCalled = true;
+    added.add(setting);
     return true;
   }
 
@@ -108,5 +111,136 @@ void main() {
 
     expect(find.text('Tag is required for tag-based sync'), findsOneWidget);
     expect(stub.addCalled, isFalse);
+  });
+
+  group('private notes to a public channel', () {
+    const privateNotes = 'Private Notes';
+    const allNotes = 'All Notes (Public + Private)';
+    const warningTitle = 'Send private notes to a public channel?';
+
+    Future<void> fillForm(
+      WidgetTester tester, {
+      required String channelId,
+      String source = allNotes,
+      ThemeData? theme,
+    }) async {
+      await tester.pumpWidget(MaterialApp(theme: theme, home: const AddTelegramSetting()));
+      if (source != allNotes) {
+        await tester.tap(find.text(allNotes));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(source).last);
+        await tester.pumpAndSettle();
+      }
+      if (source == 'Notes with Specific Tag') {
+        await tester.enterText(find.widgetWithText(TextFormField, 'Tag'), 'work');
+      }
+      await tester.enterText(find.widgetWithText(TextFormField, 'Channel ID'), channelId);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Channel Name'), 'My Channel');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Telegram Bot Token'), 'token');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Token Remark'), 'remark');
+    }
+
+    Future<void> tapSave(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Save Settings'));
+      await tester.tap(find.text('Save Settings'));
+      await settle(tester);
+    }
+
+    for (final source in [privateNotes, allNotes]) {
+      for (final channelId in ['@name', '  @name ']) {
+        testWidgets('warns before saving "$channelId" with $source', (tester) async {
+          await fillForm(tester, channelId: channelId, source: source);
+          await tapSave(tester);
+
+          expect(find.text(warningTitle), findsOneWidget);
+          expect(
+            find.text(
+              '@name is a public channel that anyone can read. '
+              'Once you save, your private notes will be posted there too.',
+            ),
+            findsOneWidget,
+          );
+          expect(stub.addCalled, isFalse);
+        });
+      }
+    }
+
+    final goBackActions = <String, Future<void> Function(WidgetTester)>{
+      'Go back': (tester) => tester.tap(find.text('Go back')),
+      'a tap outside': (tester) => tester.tapAt(const Offset(5, 5)),
+      'the system back button': (tester) async {
+        await tester.binding.handlePopRoute();
+      },
+    };
+    goBackActions.forEach((name, goBack) {
+      testWidgets('$name sends nothing and keeps the form', (tester) async {
+        await fillForm(tester, channelId: '@name', source: privateNotes);
+        await tapSave(tester);
+        expect(find.text(warningTitle), findsOneWidget);
+
+        await goBack(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text(warningTitle), findsNothing);
+        expect(stub.addCalled, isFalse);
+        expect(find.text(privateNotes), findsOneWidget);
+        for (final typed in ['@name', 'My Channel', 'token', 'remark']) {
+          expect(find.widgetWithText(TextFormField, typed), findsOneWidget);
+        }
+      });
+    });
+
+    testWidgets('Send them anyway saves once and then offers the test', (tester) async {
+      await fillForm(tester, channelId: ' @name ');
+      await tapSave(tester);
+      await tester.tap(find.text('Send them anyway'));
+      await settle(tester);
+
+      expect(stub.added.single.channelId, '@name');
+      expect(stub.added.single.syncType, 3);
+      expect(find.text(warningTitle), findsNothing);
+
+      await tester.tap(find.text('Test now'));
+      await settle(tester);
+      expect(stub.testCalled, isTrue);
+    });
+
+    for (final (channelId, source) in [
+      ('-1001234567890', privateNotes),
+      ('-1001234567890', allNotes),
+      ('@name', 'Public Notes'),
+      ('@name', 'Notes with Specific Tag'),
+    ]) {
+      testWidgets('saves $channelId with $source without a warning', (tester) async {
+        await fillForm(tester, channelId: channelId, source: source);
+        await tapSave(tester);
+
+        expect(find.text(warningTitle), findsNothing);
+        expect(stub.added.single.channelId, channelId);
+      });
+    }
+
+    for (final (name, theme) in [('light', HappyTheme.light()), ('dark', HappyTheme.dark())]) {
+      testWidgets('Go back is the emphasised button in the $name theme', (tester) async {
+        await fillForm(tester, channelId: '@name', theme: theme);
+        await tapSave(tester);
+
+        expect(find.widgetWithText(FilledButton, 'Go back'), findsOneWidget);
+        expect(find.widgetWithText(TextButton, 'Send them anyway'), findsOneWidget);
+        final button = tester.widget<Material>(
+          find.descendant(of: find.widgetWithText(FilledButton, 'Go back'), matching: find.byType(Material)),
+        );
+        expect(button.color, theme.colorScheme.primary);
+      });
+    }
+
+    test('has the agreed Chinese text', () async {
+      final zh = await AppLocalizations.delegate.load(const Locale('zh'));
+
+      expect(zh.publicChannelWarningTitle, '把私密笔记发到公开频道？');
+      expect(zh.publicChannelWarningBody('@name'), '@name 是公开频道，任何人都能看到。保存后，你的私密笔记也会发到那里。');
+      expect(zh.goBack, '返回修改');
+      expect(zh.sendPrivateNotesAnyway, '仍要发送');
+    });
   });
 }
