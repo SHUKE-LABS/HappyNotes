@@ -11,11 +11,16 @@ class IosPasteButton extends StatefulWidget {
   final Color backgroundColor;
   final ValueChanged<ClipboardContent> onPaste;
 
+  /// Called with the measured state if iOS does not draw the button, which
+  /// leaves it blank and dead.
+  final ValueChanged<String> onNotDrawn;
+
   const IosPasteButton({
     super.key,
     required this.foregroundColor,
     required this.backgroundColor,
     required this.onPaste,
+    required this.onNotDrawn,
   });
 
   @override
@@ -23,8 +28,10 @@ class IosPasteButton extends StatefulWidget {
 }
 
 class _IosPasteButtonState extends State<IosPasteButton> {
-  /// iOS draws a blank, dead button at 28 wide, so small screens use this too.
-  static const double _width = 34;
+  /// The control asks for 41.3 x 34.3 points with bold text. Phones have shown
+  /// it blank and dead below that; the simulator accepts 34 wide and does not
+  /// show the problem.
+  static const double _width = 44;
 
   MethodChannel? _channel;
 
@@ -35,9 +42,14 @@ class _IosPasteButtonState extends State<IosPasteButton> {
   }
 
   Future<void> _handleCall(MethodCall call) async {
-    if (!mounted || call.method != 'paste') return;
-    widget.onPaste(ClipboardService.contentFromPasteControl(
-        call.arguments as Map<Object?, Object?>));
+    if (!mounted) return;
+    switch (call.method) {
+      case 'paste':
+        widget.onPaste(ClipboardService.contentFromPasteControl(
+            call.arguments as Map<Object?, Object?>));
+      case 'notDrawn':
+        widget.onNotDrawn(call.arguments as String);
+    }
   }
 
   @override

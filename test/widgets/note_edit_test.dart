@@ -18,6 +18,7 @@ import 'package:happy_notes/theme/happy_colors.dart';
 import 'package:happy_notes/theme/happy_theme.dart';
 import 'package:happy_notes/l10n/localizations.dart';
 import 'package:provider/provider.dart';
+import '../test_helpers/seq_logger_setup.dart';
 
 class _RecordingClipboardService extends ClipboardService {
   int readCount = 0;
@@ -75,6 +76,8 @@ Future<void> _sendChord(
 
 void main() {
   late _RecordingClipboardService clipboardService;
+
+  setUpAll(setupSeqLoggerForTesting);
 
   setUp(() async {
     await di.locator.reset();
@@ -283,6 +286,38 @@ void main() {
         }
       });
     }
+
+    testWidgets('a blank system button gives way to the app button',
+        (tester) async {
+      try {
+        final noteModel =
+            await pumpEditor(tester, TargetPlatform.iOS, supported: true);
+        // iOS asks for up to 41.3 x 34.3 points, on every screen width.
+        final size = tester.getSize(find.byType(IosPasteButton));
+        expect(size.width, greaterThanOrEqualTo(41.34));
+        expect(size.height, greaterThanOrEqualTo(34.34));
+
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          '${ClipboardService.pasteControlId}_${createdViews.single}',
+          const StandardMethodCodec()
+              .encodeMethodCall(const MethodCall('notDrawn', 'size 1 x 1')),
+          null,
+        );
+        await tester.pump();
+
+        expect(find.byType(IosPasteButton), findsNothing);
+        expect(find.byIcon(Icons.paste), findsOneWidget);
+        expect(clipboardService.hasSystemPasteControl, isFalse);
+        await tester.tap(find.byIcon(Icons.paste));
+        await tester.pump();
+        expect(clipboardService.readCount, 1);
+
+        await tester.pumpWidget(const SizedBox());
+        noteModel.dispose();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
 
     testWidgets('system button pastes, keeps focus and yields to the spinner',
         (tester) async {

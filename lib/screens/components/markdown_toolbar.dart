@@ -25,6 +25,9 @@ class MarkdownToolbar extends StatelessWidget {
   /// Receives content from the system paste button. When set, that button
   /// replaces the one that calls [onPaste].
   final ValueChanged<ClipboardContent>? onSystemPaste;
+
+  /// Receives the measured state if iOS leaves the system paste button blank.
+  final ValueChanged<String>? onSystemPasteNotDrawn;
   final bool isUploading;
   final bool isPasting;
   final bool isSmallScreen;
@@ -45,6 +48,7 @@ class MarkdownToolbar extends StatelessWidget {
     this.onImageUpload,
     this.onPaste,
     this.onSystemPaste,
+    this.onSystemPasteNotDrawn,
     this.isUploading = false,
     this.isPasting = false,
     this.isSmallScreen = false,
@@ -70,7 +74,12 @@ class MarkdownToolbar extends StatelessWidget {
     }
 
     return Container(
-      height: isSmallScreen ? 36.0 : 40.0,
+      // The system paste button needs 34.3 points; 41 leaves it 40.
+      height: onSystemPaste != null
+          ? 41.0
+          : isSmallScreen
+              ? 36.0
+              : 40.0,
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.line)),
@@ -143,6 +152,8 @@ class MarkdownToolbar extends StatelessWidget {
                           onSystemPaste!(content);
                           _refocusEditor();
                         },
+                        onNotDrawn: (state) =>
+                            onSystemPasteNotDrawn?.call(state),
                       )
                     else if (onPaste != null && Util.isPasteBoardSupported())
                       _buildButton(
