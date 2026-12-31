@@ -2,10 +2,13 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
-## v2.46.0 (2026-12-31)
+## v2.46.1 … v2.46.0 (2026-12-31)
 
 ### Features
 - feat: switch each Mastodon and Fanfou sync rule on or off (#343) (#344)
+
+### Fixes
+- fix: keep the iOS paste button visible (#345)
 
 ## v2.45.0 … v2.44.0 (2026-12-30)
 
