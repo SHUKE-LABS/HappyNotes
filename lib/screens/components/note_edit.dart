@@ -97,6 +97,9 @@ class NoteEditState extends State<NoteEdit> {
             ? (content) =>
                 noteEditController.pasteContent(context, noteModel, content)
             : null,
+        onSystemPasteNotDrawn: (state) => setState(() => noteEditController
+            .clipboardService
+            .abandonSystemPasteControl(state)),
         isUploading: noteModel.isUploading,
         isPasting: noteModel.isPasting,
         isSmallScreen: isSmallScreen,

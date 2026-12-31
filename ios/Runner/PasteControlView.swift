@@ -69,22 +69,24 @@ private final class PasteTargetView: UIView {
   private static let textTypes: [UTType] = [.utf8PlainText, .plainText]
 
   private let channel: FlutterMethodChannel
+  private let control: UIPasteControl
   private var isLoading = false
 
   init(frame: CGRect, params: [String: Any], channel: FlutterMethodChannel) {
     self.channel = channel
+
+    let configuration = UIPasteControl.Configuration()
+    configuration.displayMode = .iconOnly
+    configuration.baseForegroundColor = Self.color(params["foreground"])
+    configuration.baseBackgroundColor = Self.color(params["background"])
+    control = UIPasteControl(configuration: configuration)
+
     super.init(frame: frame)
 
     let acceptedTypes = Self.imageTypes + [.html] + Self.textTypes
     pasteConfiguration = UIPasteConfiguration(
       acceptableTypeIdentifiers: acceptedTypes.map(\.identifier))
 
-    let configuration = UIPasteControl.Configuration()
-    configuration.displayMode = .iconOnly
-    configuration.baseForegroundColor = Self.color(params["foreground"])
-    configuration.baseBackgroundColor = Self.color(params["background"])
-
-    let control = UIPasteControl(configuration: configuration)
     // The other toolbar icons do not grow with the text size either. An icon too
     // big for its button leaves it blank and dead.
     control.maximumContentSizeCategory = .large
@@ -97,6 +99,29 @@ private final class PasteTargetView: UIView {
   @available(*, unavailable)
   required init?(coder: NSCoder) {
     fatalError("init(coder:) is not supported")
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    guard window != nil else { return }
+    // The system draws the icon a moment after the control appears.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+      self?.reportIfNotDrawn()
+    }
+  }
+
+  /// iOS refuses to draw a control that it finds too small or covered, and says
+  /// nothing. The app then sees an ordinary placeholder image, or no content, in
+  /// the layer where the system's own drawing belongs.
+  private func reportIfNotDrawn() {
+    guard window != nil, UIApplication.shared.applicationState == .active else { return }
+    let contents = control.layer.sublayers?.compactMap { $0.contents as CFTypeRef? } ?? []
+    guard !contents.contains(where: { CFGetTypeID($0) != CGImage.typeID }) else { return }
+    channel.invokeMethod(
+      "notDrawn",
+      arguments: "size \(control.bounds.size), wants \(control.intrinsicContentSize), "
+        + "layers \(control.layer.sublayers?.count ?? 0), contents \(contents.count), "
+        + "iOS \(UIDevice.current.systemVersion)")
   }
 
   override func paste(itemProviders: [NSItemProvider]) {
