@@ -2,6 +2,11 @@
 
 _Generated from release tags with `bash bin/generate-changelog`._
 
+## v2.46.2 (2027-01-02)
+
+### Fixes
+- fix: retry the iOS paste button and make long tag lists pickable (#346)
+
 ## v2.46.1 … v2.46.0 (2026-12-31)
 
 ### Features
