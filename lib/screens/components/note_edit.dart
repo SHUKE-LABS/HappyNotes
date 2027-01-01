@@ -9,6 +9,7 @@ import '../../models/note_model.dart';
 import '../../services/clipboard_service.dart';
 import '../../services/image_service.dart';
 import '../../services/note_tag_service.dart';
+import '../../services/seq_logger.dart';
 import '../../utils/happy_notes_prompts.dart';
 import 'controllers/note_edit_controller.dart';
 import 'controllers/tag_controller.dart';
@@ -37,6 +38,10 @@ class NoteEditState extends State<NoteEdit> {
   late NoteEditController noteEditController;
   late TagController tagController;
   final UndoHistoryController _undoController = UndoHistoryController();
+
+  /// Whether iOS left the system paste button blank. This editor then shows the
+  /// app's own button; the next one tries the system button again.
+  bool _systemPasteNotDrawn = false;
   String? _editorHint;
   bool? _editorHintPrivacy;
 
@@ -93,13 +98,16 @@ class NoteEditState extends State<NoteEdit> {
             noteEditController.pickAndUploadImage(context, noteModel),
         onPaste: () async =>
             await noteEditController.pasteFromClipboard(context, noteModel),
-        onSystemPaste: noteEditController.clipboardService.hasSystemPasteControl
-            ? (content) =>
-                noteEditController.pasteContent(context, noteModel, content)
-            : null,
-        onSystemPasteNotDrawn: (state) => setState(() => noteEditController
-            .clipboardService
-            .abandonSystemPasteControl(state)),
+        onSystemPaste:
+            noteEditController.clipboardService.hasSystemPasteControl &&
+                    !_systemPasteNotDrawn
+                ? (content) =>
+                    noteEditController.pasteContent(context, noteModel, content)
+                : null,
+        onSystemPasteNotDrawn: (state) {
+          SeqLogger.warning('iOS did not draw the paste control: $state');
+          setState(() => _systemPasteNotDrawn = true);
+        },
         isUploading: noteModel.isUploading,
         isPasting: noteModel.isPasting,
         isSmallScreen: isSmallScreen,

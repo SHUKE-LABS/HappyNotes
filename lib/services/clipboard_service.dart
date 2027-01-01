@@ -69,14 +69,6 @@ class ClipboardService {
     }
   }
 
-  /// Gives up the system paste button until the next start, because iOS left it
-  /// blank. The toolbar then shows the app's own button.
-  void abandonSystemPasteControl(String state) {
-    if (!_hasSystemPasteControl) return;
-    _hasSystemPasteControl = false;
-    SeqLogger.warning('iOS did not draw the paste control: $state');
-  }
-
   /// Converts the payload sent by the native paste control.
   static ClipboardContent contentFromPasteControl(
       Map<Object?, Object?> payload) {
