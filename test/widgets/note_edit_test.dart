@@ -218,6 +218,97 @@ void main() {
     }
   });
 
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('a tag picked from the list goes into the text on $platform',
+        (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      di.locator.unregister<NoteTagService>();
+      di.locator.registerSingleton<NoteTagService>(
+        NoteTagService(
+          noteTagApi: _FakeNoteTagApi([
+            {'tag': 'travel', 'count': 3},
+            {'tag': 'food', 'count': 1},
+          ]),
+        ),
+      );
+      final noteModel = NoteModel();
+      try {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: HappyTheme.light(),
+            home: Scaffold(
+              body: ChangeNotifierProvider<NoteModel>.value(
+                value: noteModel,
+                child: const NoteEdit(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.enterText(find.byType(TextField), 'hello #');
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('food'));
+        await tester.pumpAndSettle();
+
+        final field = tester.widget<TextField>(find.byType(TextField));
+        expect(field.controller!.text, 'hello #food ');
+        expect(field.controller!.selection.baseOffset, 12);
+        expect(noteModel.content, 'hello #food ');
+        expect(find.text('travel'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        await tester.pumpWidget(const SizedBox());
+        noteModel.dispose();
+      }
+    });
+  }
+
+  testWidgets('every tag in a long list can be picked on a small screen',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.reset);
+    final tags = [
+      for (var i = 0; i < 25; i++) {'tag': 'some-tag-$i', 'count': 25 - i},
+    ];
+    di.locator.unregister<NoteTagService>();
+    di.locator.registerSingleton<NoteTagService>(
+      NoteTagService(noteTagApi: _FakeNoteTagApi(tags)),
+    );
+
+    for (final tag in ['some-tag-0', 'some-tag-12', 'some-tag-24']) {
+      final noteModel = NoteModel();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: HappyTheme.light(),
+          home: Scaffold(
+            body: ChangeNotifierProvider<NoteModel>.value(
+              value: noteModel,
+              child: const NoteEdit(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '#');
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text(tag));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text(tag)).bottom, lessThan(640 - 280));
+      await tester.tap(find.text(tag));
+      await tester.pumpAndSettle();
+      expect(noteModel.content, '#$tag ');
+
+      await tester.pumpWidget(const SizedBox());
+      noteModel.dispose();
+    }
+  });
+
   group('paste button choice', () {
     const channel = MethodChannel(ClipboardService.pasteControlId);
     late List<int> createdViews;
@@ -307,13 +398,20 @@ void main() {
 
         expect(find.byType(IosPasteButton), findsNothing);
         expect(find.byIcon(Icons.paste), findsOneWidget);
-        expect(clipboardService.hasSystemPasteControl, isFalse);
         await tester.tap(find.byIcon(Icons.paste));
         await tester.pump();
         expect(clipboardService.readCount, 1);
 
         await tester.pumpWidget(const SizedBox());
         noteModel.dispose();
+
+        // The next editor tries the system button again.
+        final nextNoteModel =
+            await pumpEditor(tester, TargetPlatform.iOS, supported: true);
+        expect(find.byType(IosPasteButton), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox());
+        nextNoteModel.dispose();
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }

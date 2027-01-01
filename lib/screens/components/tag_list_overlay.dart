@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import '../../dependency_injection.dart';
 import '../../services/note_tag_service.dart';
 import '../../models/note_model.dart';
@@ -33,9 +34,8 @@ class TagListOverlayState extends State<TagListOverlay> {
   Timer? _tagListTimer;
   Map<String, int> tagsToShow = {};
   static const int _maxTagsToShow = 25;
-  static const double _overlayHeight = 200.0; // Default fallback height
+  static const double _overlayMargin = 10.0;
   static const double _overlayElevation = 8.0;
-  static const double _standardLineHeight = 24.0;
 
   @override
   void initState() {
@@ -75,26 +75,38 @@ class TagListOverlayState extends State<TagListOverlay> {
     Future.microtask(() {
       if (!mounted) return;
 
-      final overlayWidth = _calculateOverlayWidth(tagsToShow.keys.toList());
-      final (top, left) = _calculateOverlayPosition(
-        widget.noteModel,
-        widget.cursorPosition,
-        overlayWidth,
-        _overlayHeight,
-      );
+      _tagListOverlay = OverlayEntry(builder: _buildTagList);
 
-      _tagListOverlay = OverlayEntry(
-        builder: (context) => Positioned(
-          top: top,
-          left: left,
-          width: overlayWidth,
+      if (mounted) {
+        Overlay.of(context).insert(_tagListOverlay!);
+      }
+    });
+  }
+
+  /// Centres the tags in the space above the keyboard. The box grows with its
+  /// tags; when they need more than most of that space, it scrolls.
+  Widget _buildTagList(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final top = media.padding.top + _overlayMargin;
+    final bottom = media.viewInsets.bottom + _overlayMargin;
+    final maxHeight = math.max(0.0, media.size.height - top - bottom) * 0.8;
+
+    return Positioned(
+      top: top,
+      bottom: bottom,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: Container(
+          width: media.size.width * 0.9,
+          constraints: BoxConstraints(maxHeight: maxHeight),
           child: Material(
             elevation: _overlayElevation,
             borderRadius: HappyTheme.cardRadius,
             color: happyColors(context).surface,
-            child: Container(
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(8.0),
-              height: _calculateOverlayHeight(tagsToShow.length),
               child: TagCloud(
                 tagData: tagsToShow,
                 onTagTap: (tag) {
@@ -110,53 +122,8 @@ class TagListOverlayState extends State<TagListOverlay> {
             ),
           ),
         ),
-      );
-
-      if (mounted) {
-        Overlay.of(context).insert(_tagListOverlay!);
-      }
-    });
-  }
-
-  (double top, double left) _calculateOverlayPosition(
-    NoteModel noteModel,
-    int cursorPosition,
-    double overlayWidth,
-    double overlayHeight,
-  ) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
-    final effectiveScreenHeight = screenHeight - keyboardHeight;
-
-    // Position the overlay in the center of the screen
-    double top = (effectiveScreenHeight - overlayHeight) / 2;
-    double left = (screenWidth - overlayWidth) / 2;
-
-    // Ensure the overlay stays within screen bounds
-    top = top < 10 ? 10 : top;
-    left = left < 10 ? 10 : left;
-
-    return (top, left);
-  }
-
-  double _calculateOverlayWidth(List<String> tags) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    // Use 80% of screen width for the overlay, with min and max constraints
-    return screenWidth * 0.9;
-  }
-
-  double _calculateOverlayHeight(int tagCount) {
-    // Estimate height based on number of tags
-    const int tagsPerRow = 4; // Rough estimate of tags per row
-    const double lineHeight = _standardLineHeight;
-    const double padding = 16.0; // Padding on top and bottom
-    final int estimatedRows = (tagCount / tagsPerRow).ceil();
-    final double calculatedHeight = estimatedRows * lineHeight + padding * 2;
-    // Ensure height is within reasonable bounds
-    const double minHeight = 100.0;
-    final screenHeight = MediaQuery.of(context).size.height;
-    return calculatedHeight.clamp(minHeight, screenHeight);
+      ),
+    );
   }
 
   @override
